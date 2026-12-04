@@ -163,6 +163,13 @@
       background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px; padding: 18px;
     }
     .personal .card p { margin: 6px 0 0; color: var(--muted); font-size: 0.95rem; }
+    /* PC spec sheet: label column + value column */
+    .specs {
+      display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px;
+      margin: 12px 0 0; font-family: var(--mono); font-size: 0.82rem;
+    }
+    .specs dt { color: var(--muted); }
+    .specs dd { margin: 0; color: var(--text); }
 
     /* Contact + footer */
     .contact p { max-width: 640px; }
@@ -436,8 +443,15 @@
           <p>I run a Discord server of 2,000+ members with its own team of administrators and moderators: recruiting staff, setting rules, and handling conflicts.</p>
         </div>
         <div class="card">
-          <h3>Hardware · custom PC build</h3>
-          <p>I built my gaming tower from parts (Ryzen CPU, RTX 2080 Ti, motherboard and all). I also rank in the top 1% in League of Legends and Pokémon Champions.</p>
+          <h3>Hardware · custom PC builds</h3>
+          <p>I've built many PCs from parts. This is my personal build:</p>
+          <dl class="specs">
+            <dt>CPU</dt><dd>AMD Ryzen 5 5600X, 6-core (3.70 GHz)</dd>
+            <dt>RAM</dt><dd>16 GB</dd>
+            <dt>GPU</dt><dd>NVIDIA GeForce RTX 3060 Ti (8 GB)</dd>
+            <dt>Storage</dt><dd>2 TB</dd>
+            <dt>System</dt><dd>64-bit OS, x64-based processor</dd>
+          </dl>
         </div>
       </div>
     </section>
