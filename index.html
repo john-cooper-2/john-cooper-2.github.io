@@ -79,13 +79,15 @@
     }
     .terminal .bar i { width: 11px; height: 11px; border-radius: 50%; background: #3a4352; }
     .terminal pre {
-      margin: 0; padding: 18px 20px; min-height: 200px;
-      font-family: var(--mono); font-size: 0.88rem; line-height: 1.75;
-      white-space: pre-wrap; overflow-x: auto;
+      margin: 0; padding: 18px 20px;
+      font-family: var(--mono); font-size: 0.86rem; line-height: 1.7;
+      white-space: pre; overflow-x: auto;   /* keep the columns lined up; scroll sideways on phones */
     }
     .terminal .prompt { color: var(--accent); }
     .terminal .dim { color: var(--muted); }
-    .terminal .next { color: var(--warn); }
+    .terminal .done { color: var(--accent); }      /* completed classes */
+    .terminal .now { color: var(--heading); font-weight: 700; }  /* in-progress classes */
+    .terminal .pending { color: var(--muted); }    /* classes not started yet */
     .cursor {
       display: inline-block; width: 0.6em; height: 1.1em; vertical-align: text-bottom;
       background: var(--accent); animation: blink 1s steps(1) infinite;
@@ -220,14 +222,28 @@
         <a class="btn" href="#contact">Get in touch</a>
       </div>
 
-      <div class="terminal" aria-label="A traceroute showing each stage of John's career">
+      <!-- Degree progress as a traceroute: each class is a hop.
+           To update it, change the COURSES list in the script at the bottom AND the matching lines below. -->
+      <div class="terminal" aria-label="A traceroute listing John's completed, in-progress, and upcoming classes">
         <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
         <!-- The text below is what shows if JavaScript is off; the script replaces it with a typed version. -->
-        <pre id="term"><span class="prompt">$</span> traceroute next-role
-<span class="dim"> 1</span>  operation-spark.nola   <span class="dim">2017–2020</span>  software dev, teaching
-<span class="dim"> 2</span>  allstate.remote        <span class="dim">2022–2025</span>  managed a team of 12
-<span class="dim"> 3</span>  delgado.edu            <span class="dim">now      </span>  cs + cybersecurity
-<span class="next"> 4</span>  <span class="next">* * *                  next       IT · networking · security</span></pre>
+        <pre id="term"><span class="prompt">$</span> traceroute aas.networking-cybersecurity
+<span class="dim">traceroute to Computer Networking &amp; Cyber Security A.A.S., 13 hops max</span>
+<span class="dim"> 1</span>  <span class="done">Precal 101                            complete</span>
+<span class="dim"> 2</span>  <span class="done">English 101                           complete</span>
+<span class="dim"> 3</span>  <span class="done">Networking 101                        complete</span>
+<span class="dim"> 4</span>  <span class="done">Information Technology 101            complete</span>
+<span class="dim"> 5</span>  <span class="done">Information Technology 111            complete</span>
+<span class="dim"> 6</span>  <span class="now">Python Programming Logic 1            in progress</span>
+<span class="dim"> 7</span>  <span class="now">Windows Server                        in progress</span>
+<span class="dim"> 8</span>  <span class="now">IT Hardware Support                   in progress</span>
+<span class="dim"> 9</span>  <span class="now">Survey of Operating Systems           in progress</span>
+<span class="dim">10</span>  <span class="pending">Cloud Computing Foundations           * * *  pending</span>
+<span class="dim">11</span>  <span class="pending">Virtual Computer Systems              * * *  pending</span>
+<span class="dim">12</span>  <span class="pending">Ethical Hacking and Network Defense   * * *  pending</span>
+<span class="dim">13</span>  <span class="pending">Cyber Security                        * * *  pending</span>
+<span class="dim">next hop → transfer to LSU</span>
+<span class="prompt">$ </span></pre>
       </div>
     </header>
 
@@ -443,18 +459,32 @@
   </main>
 
   <script>
-    // ---------- 1. Typing loop for the traceroute terminal ----------
-    // Each line is [text, cssClass]. Hop lines print instantly (like real output);
-    // only the command after the "$" is typed one character at a time.
-    const term = document.getElementById('term');
-    const command = 'traceroute next-role';
-    const hops = [
-      ['traceroute to next-role, 30 hops max', 'dim'],
-      [' 1  operation-spark.nola   2017–2020  software dev, teaching', ''],
-      [' 2  allstate.remote        2022–2025  managed a team of 12', ''],
-      [' 3  delgado.edu            now        cs + cybersecurity', ''],
-      [' 4  * * *                  next       IT · networking · security', 'next'],
+    // ---------- 1. Typing animation for the traceroute terminal (plays once) ----------
+    // Each class is one "hop". Status is 'done', 'now' (in progress) or 'pending';
+    // it picks the color and the text in the right-hand column.
+    // When a class changes status, update it here AND in the matching <pre id="term"> line above.
+    const COURSES = [
+      ['Precal 101', 'done'],
+      ['English 101', 'done'],
+      ['Networking 101', 'done'],
+      ['Information Technology 101', 'done'],
+      ['Information Technology 111', 'done'],
+      ['Python Programming Logic 1', 'now'],
+      ['Windows Server', 'now'],
+      ['IT Hardware Support', 'now'],
+      ['Survey of Operating Systems', 'now'],
+      ['Cloud Computing Foundations', 'pending'],
+      ['Virtual Computer Systems', 'pending'],
+      ['Ethical Hacking and Network Defense', 'pending'],
+      ['Cyber Security', 'pending'],
     ];
+    const STATUS_TEXT = { done: 'complete', now: 'in progress', pending: '* * *  pending' };
+    const PAUSE = { done: 220, now: 450, pending: 650 };  // ms between hops; pending ones "time out" slower
+
+    const term = document.getElementById('term');
+    const command = 'traceroute aas.networking-cybersecurity';
+    const header = `traceroute to Computer Networking & Cyber Security A.A.S., ${COURSES.length} hops max`;
+    const footer = 'next hop → transfer to LSU';
 
     // sleep(ms) returns a promise, so we can "await" a pause inside an async function.
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -471,29 +501,43 @@
       const cursor = document.createElement('span');
       cursor.className = 'cursor';
 
-      while (true) {
-        term.textContent = '';
-        term.append(line('$ ', 'prompt'));
-        const typed = line('', '');
-        term.append(typed, cursor);
+      // Lock the box at its full height so the page doesn't jump while lines are typed in.
+      term.style.minHeight = term.offsetHeight + 'px';
 
-        // Type the command one character at a time.
-        for (const ch of command) {
-          typed.textContent += ch;
-          await sleep(70 + Math.random() * 60);
-        }
-        await sleep(400);
+      // Print one line on a new row, keeping the cursor at the end.
+      const println = (...parts) => {
+        cursor.remove();
+        term.append('\n', ...parts, cursor);
+      };
 
-        // Print each hop with a short delay, the way traceroute reports each router.
-        for (const [text, cls] of hops) {
-          cursor.remove();
-          term.append('\n', line(text, cls));
-          term.append(cursor);
-          await sleep(cls === 'next' ? 900 : 550);
-        }
+      // Runs once. When it finishes, the output stays on screen.
+      term.textContent = '';
+      term.append(line('$ ', 'prompt'));
+      const typed = line('', '');
+      term.append(typed, cursor);
 
-        await sleep(6000); // hold the finished output, then start over
+      // Type the command one character at a time.
+      for (const ch of command) {
+        typed.textContent += ch;
+        await sleep(70 + Math.random() * 60);
       }
+      await sleep(400);
+
+      println(line(header, 'dim'));
+      await sleep(500);
+
+      // Print each class with a short delay, the way traceroute reports each router.
+      // padStart/padEnd line the columns up: "10  Cloud Computing...   * * *  pending"
+      for (const [i, [name, status]] of COURSES.entries()) {
+        const hopNumber = String(i + 1).padStart(2, ' ');
+        println(line(hopNumber, 'dim'), '  ', line(name.padEnd(38, ' ') + STATUS_TEXT[status], status));
+        await sleep(PAUSE[status]);
+      }
+
+      println(line(footer, 'dim'));
+
+      // Finish on a fresh prompt with the cursor blinking, like a terminal waiting for the next command.
+      println(line('$ ', 'prompt'));
     }
 
     // Respect people who have asked their OS for less motion: leave the static version.
