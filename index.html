@@ -190,10 +190,51 @@
     .reveal { opacity: 0; transform: translateY(14px); transition: opacity 0.6s ease, transform 0.6s ease; }
     .reveal.visible { opacity: 1; transform: none; }
 
+    /* ---------- "New entry" badge (filled in by script section 3) ---------- */
+    .new-badge {
+      position: fixed; top: 68px; right: 16px; z-index: 20;
+      display: flex; align-items: center;
+      background: var(--bg-raised); border: 1px solid var(--accent); border-radius: 999px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+      font-family: var(--mono); font-size: 0.82rem;
+      animation: badge-in 0.5s ease both;
+    }
+    .new-badge[hidden] { display: none; }
+    .new-badge a { display: flex; align-items: center; gap: 8px; padding: 8px 4px 8px 14px; color: var(--accent); }
+    .new-badge a:hover { text-decoration: none; color: var(--heading); }
+    .new-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+    .new-badge button {
+      background: none; border: 0; cursor: pointer; line-height: 1;
+      color: var(--muted); font-size: 1.1rem; padding: 6px 12px 6px 8px;
+    }
+    .new-badge button:hover { color: var(--heading); }
+    @keyframes badge-in { from { opacity: 0; transform: translateY(-8px); } }
+    @keyframes pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(245, 181, 68, 0.6); }
+      70%  { box-shadow: 0 0 0 8px rgba(245, 181, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 181, 68, 0); }
+    }
+
+    /* Items marked new get a small "NEW" tag; clicking the badge makes them glow twice. */
+    .is-new { position: relative; scroll-margin-top: 90px; }
+    .is-new > h3 { padding-right: 56px; }  /* keep the title clear of the tag */
+    .is-new::after {
+      content: "NEW"; position: absolute; top: 14px; right: 16px;
+      font-family: var(--mono); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em;
+      color: var(--bg); background: var(--accent); padding: 2px 7px; border-radius: 4px;
+    }
+    .flash { animation: flash 1.4s ease 2; }
+    @keyframes flash {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 181, 68, 0); }
+      40%      { box-shadow: 0 0 0 3px rgba(245, 181, 68, 0.7), 0 0 28px rgba(245, 181, 68, 0.35); }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       .reveal { opacity: 1; transform: none; transition: none; }
       .cursor { animation: none; }
+      .new-badge, .new-badge .dot { animation: none; }
+      .flash { animation: none; outline: 2px solid var(--accent); outline-offset: 2px; }
     }
 
     @media (max-width: 760px) {
@@ -202,6 +243,7 @@
       .stats { grid-template-columns: repeat(2, 1fr); }
       .certs, .skills, .personal { grid-template-columns: 1fr; }
       .hero { padding-top: 48px; }
+      .new-badge { top: 64px; right: 10px; }
     }
   </style>
 </head>
@@ -219,6 +261,12 @@
       </ul>
     </div>
   </nav>
+
+  <!-- "New entry" badge: hidden until the script finds something marked data-new (see script section 3). -->
+  <div class="new-badge" id="new-badge" role="status" hidden>
+    <a href="#" id="new-badge-link"><span class="dot" aria-hidden="true"></span><span id="new-badge-text">New entry</span></a>
+    <button type="button" id="new-badge-close" aria-label="Dismiss new entry notice">×</button>
+  </div>
 
   <main class="wrap" id="top">
 
@@ -577,6 +625,58 @@
     }, { threshold: 0.12 });
 
     document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+
+    // ---------- 3. "New entry" badge ----------
+    // To flag something as new, add two attributes to it in the HTML:
+    //   data-new="YYYY-MM-DD"            the date it was added
+    //   data-new-label="what it is"      the badge text, e.g. "4 IC3 certifications"
+    // It also needs an id. The badge points at the newest item; every item stays tagged
+    // "NEW" for NEW_FOR_DAYS days, then the tag and badge disappear on their own.
+    const NEW_FOR_DAYS = 30;
+    const DISMISS_KEY = 'newBadgeDismissed';  // remembers which entry a visitor closed
+
+    (function newEntryBadge() {
+      const DAY = 24 * 60 * 60 * 1000;
+      const fresh = [...document.querySelectorAll('[data-new]')].filter((el) => {
+        const added = new Date(el.dataset.new + 'T00:00:00');
+        return (Date.now() - added) / DAY <= NEW_FOR_DAYS;
+      });
+      if (!fresh.length) return;
+      fresh.forEach((el) => el.classList.add('is-new'));
+
+      // ISO dates (YYYY-MM-DD) sort correctly as plain text, so the last one is the newest.
+      const newestDate = fresh.map((el) => el.dataset.new).sort().pop();
+      const newest = fresh.filter((el) => el.dataset.new === newestDate);
+      const target = newest[0];
+
+      // If the visitor already closed the badge for this entry (or a newer one), stay hidden.
+      let dismissed = null;
+      try { dismissed = localStorage.getItem(DISMISS_KEY); } catch (e) { /* storage blocked */ }
+      if (dismissed && dismissed >= newestDate) return;
+
+      const badge = document.getElementById('new-badge');
+      const link = document.getElementById('new-badge-link');
+      document.getElementById('new-badge-text').textContent = 'New: ' + (target.dataset.newLabel || 'entry');
+      link.href = '#' + target.id;
+      badge.hidden = false;
+
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        target.closest('.reveal')?.classList.add('visible');  // don't wait for the fade-in
+        target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+        // Restart the glow even if it's clicked again.
+        newest.forEach((el) => {
+          el.classList.remove('flash');
+          void el.offsetWidth;
+          el.classList.add('flash');
+        });
+      });
+
+      document.getElementById('new-badge-close').addEventListener('click', () => {
+        badge.hidden = true;
+        try { localStorage.setItem(DISMISS_KEY, newestDate); } catch (e) { /* storage blocked */ }
+      });
+    })();
 
     // Keep the footer year current.
     document.getElementById('year').textContent = new Date().getFullYear();
