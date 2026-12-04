@@ -116,6 +116,7 @@
 
     .about p { max-width: 720px; margin: 0 0 14px; }
     .about .alumni { margin-top: 20px; font-size: 0.95rem; }
+    .cert-links a[href^="tel:"]::after { content: ""; }  /* no ↗ arrow on the phone link */
 
     /* Experience timeline: each role is a "hop" */
     .timeline { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--border); }
@@ -359,6 +360,11 @@
         <div class="cert">
           <h3>Software &amp; Web Development, Levels 1–3</h3>
           <div class="meta">Operation Spark · 2020</div>
+          <!-- No PDF for this one, so employers can confirm it with Operation Spark directly. -->
+          <div class="cert-links">
+            <a href="tel:+15042333838">Verify: 504-233-3838</a>
+            <a href="https://www.operationspark.org/" target="_blank" rel="noopener">operationspark.org</a>
+          </div>
         </div>
       </div>
     </section>
