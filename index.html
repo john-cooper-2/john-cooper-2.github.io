@@ -665,7 +665,9 @@
     // It also needs an id. The badge points at the newest item; every item stays tagged
     // "NEW" for NEW_FOR_DAYS days, then the tag and badge disappear on their own.
     const NEW_FOR_DAYS = 30;
-    const DISMISS_KEY = 'newBadgeDismissed';  // remembers which entry a visitor closed
+
+    // Older versions saved "closed" in the browser for good. Clear that so the badge comes back.
+    try { localStorage.removeItem('newBadgeDismissed'); } catch (e) { /* storage blocked */ }
 
     (function newEntryBadge() {
       const DAY = 24 * 60 * 60 * 1000;
@@ -680,11 +682,6 @@
       const newestDate = fresh.map((el) => el.dataset.new).sort().pop();
       const newest = fresh.filter((el) => el.dataset.new === newestDate);
       const target = newest[0];
-
-      // If the visitor already closed the badge for this entry (or a newer one), stay hidden.
-      let dismissed = null;
-      try { dismissed = localStorage.getItem(DISMISS_KEY); } catch (e) { /* storage blocked */ }
-      if (dismissed && dismissed >= newestDate) return;
 
       const badge = document.getElementById('new-badge');
       const link = document.getElementById('new-badge-link');
@@ -704,9 +701,9 @@
         });
       });
 
+      // × hides the badge for this page view only; it shows again on the next load.
       document.getElementById('new-badge-close').addEventListener('click', () => {
         badge.hidden = true;
-        try { localStorage.setItem(DISMISS_KEY, newestDate); } catch (e) { /* storage blocked */ }
       });
     })();
 
