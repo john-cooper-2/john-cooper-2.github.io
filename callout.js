@@ -1,5 +1,5 @@
 // ==========================================================================
-// TEST FEATURE: callout bubbles ("coach marks")
+// Callout bubbles ("coach marks")
 // Small speech bubbles with a pointer tail that sit next to an element.
 // There are two kinds, both set up with HTML attributes:
 //
@@ -23,14 +23,8 @@
 //    switch does this, so the warning only shows in dark mode).
 //
 // Only one bubble is ever on screen: a hover bubble replaces a timed one.
-//
-// To turn it off: set CALLOUTS_ON to false.
-// To remove it: delete callout.css, callout.js and their two tags in index.html.
 // ==========================================================================
 (function callouts() {
-  const CALLOUTS_ON = true;
-  if (!CALLOUTS_ON) return;
-
   const DELAY = 1500;           // ms after page load before a timed hint appears
   const DURATION = 6000;        // ms a timed hint stays up, unless data-callout-duration says otherwise
   const GAP = 10;               // px between the target and the bubble (room for the 6px tail)
