@@ -1,0 +1,123 @@
+/* ==========================================================================
+   TEST FEATURE: callout bubbles ("coach marks")
+   A small speech bubble with a pointer tail that sits next to an element to
+   draw attention to it. callout.js makes them from HTML attributes:
+     data-callout="…"        a timed hint that goes away on its own
+     data-callout-hover="…"  a bubble that shows only while hovering
+   (see the top of callout.js for the details).
+   To turn it off: set CALLOUTS_ON = false in callout.js.
+   To remove it: delete callout.css, callout.js and their two tags in index.html.
+   ========================================================================== */
+
+/* ---------- Colours ----------
+   Change these two to restyle every callout. By default they follow the
+   site's accent colour (filled bubble) and page background (text), so they
+   change with the accent picker and light/dark mode. The fallbacks after the
+   comma are used if the site doesn't define --accent or --bg. */
+:root {
+  --callout-bg: var(--accent, #2563eb);
+  --callout-text: var(--bg, #ffffff);
+}
+
+/* ---------- The bubble ---------- */
+.callout {
+  /* "absolute" = placed at exact page coordinates that callout.js works out
+     from the target's position. It is taken out of the normal flow, so it
+     never pushes or shifts anything else on the page. */
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 9;                 /* above the content, below the sticky top bar (10) */
+  pointer-events: none;       /* nothing to click on it: clicks pass through to the page */
+
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--callout-bg);
+  color: var(--callout-text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+
+  font-size: 0.82rem;         /* slightly smaller than the body text */
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;        /* short hints stay on one line */
+
+  /* Hidden until callout.js adds .is-visible (after the 1.5s delay). */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s linear 0.35s;
+}
+
+/* Before it appears, nudge it 6px away from the target so it slides in
+   towards it. Which way depends on the side it sits on. */
+.callout[data-side="right"]  { transform: translateX(6px); }
+.callout[data-side="left"]   { transform: translateX(-6px); }
+.callout[data-side="top"]    { transform: translateY(-6px); }
+.callout[data-side="bottom"] { transform: translateY(6px); }
+
+.callout.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s;
+}
+
+/* A slow, gentle bob towards the target once it has appeared, tail included.
+   It animates the separate "translate" property, so it doesn't fight the
+   slide-in, which uses "transform". */
+.callout.is-visible { animation: callout-bob 2.4s ease-in-out 0.4s infinite; }
+.callout[data-side="right"]  { --bob-x: 3px;  --bob-y: 0; }
+.callout[data-side="left"]   { --bob-x: -3px; --bob-y: 0; }
+.callout[data-side="top"]    { --bob-x: 0;    --bob-y: -3px; }
+.callout[data-side="bottom"] { --bob-x: 0;    --bob-y: 3px; }
+@keyframes callout-bob {
+  0%, 100% { translate: 0 0; }
+  50%      { translate: var(--bob-x) var(--bob-y); }
+}
+
+/* ---------- The pointer tail ----------
+   A CSS triangle: a 0×0 box with thick borders where only one border is
+   coloured. It sits just outside the bubble on the side facing the target.
+   --tail-x / --tail-y (set by callout.js) slide it along the edge so it keeps
+   pointing at the target's centre even when the bubble had to be moved to
+   stay on screen. */
+.callout::before {
+  content: "";
+  position: absolute;
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+}
+/* Bubble on the right of the target: tail on the bubble's left edge, pointing left. */
+.callout[data-side="right"]::before {
+  right: 100%;
+  top: var(--tail-y, 50%);
+  margin-top: -6px;
+  border-right-color: var(--callout-bg);
+}
+.callout[data-side="left"]::before {
+  left: 100%;
+  top: var(--tail-y, 50%);
+  margin-top: -6px;
+  border-left-color: var(--callout-bg);
+}
+.callout[data-side="top"]::before {
+  top: 100%;
+  left: var(--tail-x, 50%);
+  margin-left: -6px;
+  border-top-color: var(--callout-bg);
+}
+.callout[data-side="bottom"]::before {
+  bottom: 100%;
+  left: var(--tail-x, 50%);
+  margin-left: -6px;
+  border-bottom-color: var(--callout-bg);
+}
+
+/* ---------- Reduced motion ----------
+   Visitors who ask their system for less motion get no slide, no fade timing
+   and no bob: the bubble simply appears. */
+@media (prefers-reduced-motion: reduce) {
+  .callout,
+  .callout.is-visible { transition: none; transform: none; }
+  .callout.is-visible { animation: none; }
+}
