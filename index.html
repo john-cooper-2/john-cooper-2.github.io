@@ -548,6 +548,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <!-- TEST FEATURE: callout bubbles. Styles for the hint bubbles made by callout.js. -->
+  <link rel="stylesheet" href="callout.css">
   <script>
     // ---------- TEST FEATURE: resume theme switch ----------
     // Runs before the page draws, so there's no flash of the wrong colours.
@@ -586,6 +588,9 @@
         control.className = 'theme-control';
         control.setAttribute('role', 'group');
         control.setAttribute('aria-label', 'Theme');
+        // TEST FEATURE: callout bubbles. A hint bubble to the left of this control (callout.js).
+        control.dataset.callout = 'Change the theme';
+        control.dataset.calloutSide = 'left';
 
         // Light/dark button. It shows what you'd switch to: a sun in dark mode, a moon in light.
         const mode = document.createElement('button');
@@ -596,6 +601,14 @@
           mode.innerHTML = dark ? SUN : MOON;
           mode.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
           mode.setAttribute('aria-label', mode.title);
+          // TEST FEATURE: callout bubbles. In dark mode, hovering this button (about to
+          // switch to light) shows a "Warning!" bubble above it. Not in light mode.
+          if (dark) {
+            mode.dataset.calloutHover = 'Warning!';
+            mode.dataset.calloutSide = 'top';
+          } else {
+            delete mode.dataset.calloutHover;
+          }
         };
         mode.addEventListener('click', () => {
           root.dataset.mode = root.dataset.mode === 'dark' ? 'light' : 'dark';
@@ -1479,5 +1492,7 @@
     // Keep the footer year current.
     document.getElementById('year').textContent = new Date().getFullYear();
   </script>
+  <!-- TEST FEATURE: callout bubbles. Attaches a hint bubble to every element with data-callout. -->
+  <script src="callout.js"></script>
 </body>
 </html>
