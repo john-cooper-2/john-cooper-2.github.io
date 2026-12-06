@@ -18,6 +18,7 @@
 //    keyboard focus), and hides as soon as you move away.
 //      data-callout-hover="Warning!"
 //      data-callout-side="top"
+//    A line break in the text (\n when set from a script) starts a new line in the bubble.
 //    Other scripts can add or remove the attribute at any time (the theme
 //    switch does this, so the warning only shows in dark mode).
 //
@@ -172,6 +173,7 @@
     window.addEventListener('resize', schedule);
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('hashchange', schedule);
+    window.addEventListener('transitionend', schedule);  // e.g. a tab that slid out under the mouse
     if ('ResizeObserver' in window) {
       resizeObserver = new ResizeObserver(schedule);
       resizeObserver.observe(target);
@@ -186,6 +188,7 @@
     window.removeEventListener('resize', schedule);
     window.removeEventListener('scroll', schedule);
     window.removeEventListener('hashchange', schedule);
+    window.removeEventListener('transitionend', schedule);
     if (resizeObserver) { resizeObserver.disconnect(); resizeObserver = null; }
     if (target.getAttribute('aria-describedby') === el.id) target.removeAttribute('aria-describedby');
 
