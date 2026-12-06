@@ -197,6 +197,26 @@
       font-family: var(--mono); font-size: 0.8rem; color: var(--muted);
     }
 
+    /* ---------- "Continue" link at the end of the home page (wired by script sections 2b and 5) ----------
+       Like the Continue step at the end of a course lesson, kept small: a "Continue to Portfolio →"
+       link on the right, under the last section. It slides in once you reach it. The script adds
+       .armed (hide the link until reached) and .unlocked (reached). Without the script, it simply shows. */
+    .continue { display: flex; justify-content: flex-end; margin-top: 40px; padding: 0; }
+    .continue .continue-btn {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: 0.95rem; font-weight: 600; color: var(--accent);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .continue .continue-btn .arrow { transition: transform 0.2s ease; }
+    .continue .continue-btn:hover .arrow, .continue .continue-btn:focus-visible .arrow { transform: translateX(4px); }
+    .continue .continue-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+    /* Waiting to be reached: the link sits a little lower and hidden. Keyboard focus still shows it. */
+    .continue.armed:not(.unlocked):not(:focus-within) .continue-btn { opacity: 0; transform: translateY(12px); }
+    @media (prefers-reduced-motion: reduce) {
+      .continue .continue-btn, .continue .continue-btn .arrow { transition: none; }
+      .continue.armed:not(.unlocked):not(:focus-within) .continue-btn { transform: none; }
+    }
+
     /* Fade-in on scroll (the JS adds .visible) */
     .reveal { opacity: 0; transform: translateY(14px); transition: opacity 0.6s ease, transform 0.6s ease; }
     .reveal.visible { opacity: 1; transform: none; }
@@ -1159,6 +1179,11 @@
       </div>
     </section>
 
+    <!-- ---------- Continue: marks the end of the home page and leads on to the portfolio ---------- -->
+    <section class="continue" id="continue" aria-label="Continue to the portfolio">
+      <a class="continue-btn" href="portfolio.html" id="portfolio-continue">Continue to Portfolio <span class="arrow" aria-hidden="true">→</span></a>
+    </section>
+
     <!-- PDF preview window. Script section 4 opens it from any link to a .pdf file. -->
     <dialog class="pdf-viewer" id="pdf-viewer" aria-labelledby="pdf-title">
       <div class="pdf-bar">
@@ -1278,6 +1303,22 @@
     }, { threshold: 0.12 });
 
     document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+
+    // ---------- 2b. Continue link: unlock it once the visitor reaches the end ----------
+    // The link stays hidden (.armed) until it's mostly on screen, then slides in (.unlocked) and stays.
+    // Clicking it opens the portfolio (script section 5).
+    (function continueBlock() {
+      const block = document.getElementById('continue');
+      if (!block || !('IntersectionObserver' in window)) return;  // old browser: the link just shows
+      block.classList.add('armed');
+      const unlock = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          block.classList.add('unlocked');
+          unlock.disconnect();
+        }
+      }, { threshold: 0.6 });
+      unlock.observe(block);
+    })();
 
     // ---------- 3. "New entry" badge ----------
     // To flag something as new, add two attributes to it in the HTML:
@@ -1470,11 +1511,14 @@
         }
       }
 
-      link.addEventListener('click', (event) => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;  // new-tab clicks work as normal
-        event.preventDefault();
-        if (location.hash === '#portfolio') window.scrollTo({ top: 0, behavior: 'instant' });
-        else location.hash = 'portfolio';  // triggers route() below
+      // The menu's Portfolio link and the Continue link at the end of the home page both open it.
+      [link, document.getElementById('portfolio-continue')].filter(Boolean).forEach((opener) => {
+        opener.addEventListener('click', (event) => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;  // new-tab clicks work as normal
+          event.preventDefault();
+          if (location.hash === '#portfolio') window.scrollTo({ top: 0, behavior: 'instant' });
+          else location.hash = 'portfolio';  // triggers route() below
+        });
       });
 
       window.addEventListener('hashchange', route);
