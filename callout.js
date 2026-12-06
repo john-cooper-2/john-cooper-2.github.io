@@ -7,8 +7,11 @@
 //      data-callout="Change the theme"   the text (keep it to 1–4 words)
 //      data-callout-side="left"          top, right, bottom or left (default right)
 //      data-callout-duration="6000"      optional: ms it stays up (default 6000)
-//    It appears 1.5s after the page loads, and leaves early if you click the
-//    target or press Escape. It comes back on the next page load.
+//      data-callout-on="portfolioshown"  optional: show it every time this event
+//                                        happens on the page, instead of on load
+//    It appears 1.5s after the page loads (or after its event), and leaves early
+//    if you click the target, press Escape or move to another part of the site.
+//    It comes back on the next page load (or the next time its event happens).
 //
 // 2. Hover bubble: shows only while the mouse is over the element (or it has
 //    keyboard focus), and hides as soon as you move away.
@@ -39,10 +42,13 @@
 
   const sideOf = (el) => (SIDES.includes(el.dataset.calloutSide) ? el.dataset.calloutSide : 'right');
 
-  // True if the element, or anything it sits inside, is pinned with position: fixed.
+  // True if the element, or anything it sits inside, is pinned to the window:
+  // position: fixed, or position: sticky (like the top bar, which stays at the top).
+  // Its bubble is then pinned too, and drawn above the bar instead of under it.
   function isFixed(el) {
     for (; el && el !== document.body; el = el.parentElement) {
-      if (getComputedStyle(el).position === 'fixed') return true;
+      const p = getComputedStyle(el).position;
+      if (p === 'fixed' || p === 'sticky') return true;
     }
     return false;
   }
@@ -140,7 +146,7 @@
     el.textContent = text;                     // textContent: the text is never treated as code
 
     const fixed = isFixed(target);
-    if (fixed) el.style.position = 'fixed';
+    if (fixed) el.classList.add('is-pinned');   // position: fixed, above the top bar (callout.css)
     document.body.appendChild(el);
     active = { el, target, side: sideOf(target), fixed, kind, timer: null };
 
@@ -181,23 +187,33 @@
   }
 
   // ---------- 1. Timed hints ----------
-  // Shown one after another, each for its own duration, starting 1.5s after load.
-  function runTimed(queue) {
-    const target = queue.shift();
-    if (!target) return;
+  // Shows one timed hint; calls next() when it has gone (if given).
+  function showTimed(target, next) {
     show(target, target.dataset.callout, 'timed');
     const me = active;
     const done = () => {
       clearTimeout(me.timer);
       target.removeEventListener('click', done);
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('hashchange', done);
       if (active === me) hide();
-      if (queue.length) setTimeout(() => runTimed(queue), DELAY);
+      if (next) next();
     };
     const onKey = (e) => { if (e.key === 'Escape') done(); };
     me.timer = setTimeout(done, Number(target.dataset.calloutDuration) || DURATION);
-    target.addEventListener('click', done);    // clicking the target means the hint did its job
+    target.addEventListener('click', done);      // clicking the target means the hint did its job
     document.addEventListener('keydown', onKey);
+    window.addEventListener('hashchange', done); // moved to another part of the site: no longer relevant
+  }
+
+  // Page-load hints are shown one after another, starting 1.5s after load.
+  // They never push aside a bubble that's already up (e.g. the logo hint that
+  // appears when the portfolio opens): they wait until the screen is clear.
+  function runQueue(queue) {
+    if (!queue.length) return;
+    if (active) { setTimeout(() => runQueue(queue), 1000); return; }
+    const target = queue.shift();
+    showTimed(target, () => { if (queue.length) setTimeout(() => runQueue(queue), DELAY); });
   }
 
   // ---------- 2. Hover bubbles ----------
@@ -229,11 +245,25 @@
   }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-callout-hover'] });
 
   // ---------- Start ----------
-  // Look for timed hints once the page has fully loaded, so ones added by other
-  // scripts (like the theme control) are found too.
+  const hasText = (t) => t.dataset.callout;
+
+  // Hints with data-callout-on wait for their event, every time it happens. They're
+  // hooked up right away (not at page load), so an event that fires early, like the
+  // portfolio opening straight from a #portfolio link, isn't missed.
+  // The 1.5s wait starts after the event, and a quick second event restarts it.
+  for (const target of [...document.querySelectorAll('[data-callout][data-callout-on]')].filter(hasText)) {
+    let wait = null;
+    document.addEventListener(target.dataset.calloutOn, () => {
+      clearTimeout(wait);
+      wait = setTimeout(() => showTimed(target), DELAY);
+    });
+  }
+
+  // Page-load hints are looked for once the page has fully loaded, so ones added
+  // by other scripts (like the theme control) are found too.
   function start() {
-    const queue = [...document.querySelectorAll('[data-callout]')].filter((t) => t.dataset.callout);
-    if (queue.length) setTimeout(() => runTimed(queue), DELAY);
+    const queue = [...document.querySelectorAll('[data-callout]:not([data-callout-on])')].filter(hasText);
+    if (queue.length) setTimeout(() => runQueue(queue), DELAY);
   }
   if (document.readyState === 'complete') start();
   else window.addEventListener('load', start);
