@@ -23,6 +23,9 @@
 //    switch does this, so the warning only shows in dark mode).
 //
 // Only one bubble is ever on screen: a hover bubble replaces a timed one.
+//
+// The target gets a "calloutshow" event when its bubble appears and "callouthide"
+// when it goes (both bubble up), for scripts that need to react.
 // ==========================================================================
 (function callouts() {
   const DELAY = 1500;           // ms after page load before a timed hint appears
@@ -166,6 +169,9 @@
     target.setAttribute('aria-describedby', el.id);
     position();
 
+    // Let other scripts know (e.g. to slide out a hidden panel so the target can be seen).
+    target.dispatchEvent(new CustomEvent('calloutshow', { bubbles: true }));
+
     // Fade/slide in on the next frame, so the browser sees the hidden state first.
     requestAnimationFrame(() => el.classList.add('is-visible'));
 
@@ -192,6 +198,7 @@
     window.removeEventListener('transitionend', schedule);
     if (resizeObserver) { resizeObserver.disconnect(); resizeObserver = null; }
     if (target.getAttribute('aria-describedby') === el.id) target.removeAttribute('aria-describedby');
+    target.dispatchEvent(new CustomEvent('callouthide', { bubbles: true }));
 
     // Fade out, then remove it from the page.
     el.classList.remove('is-visible');
