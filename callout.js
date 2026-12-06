@@ -14,6 +14,8 @@
 //                                        happens on the page, instead of on load
 //    It appears 1.5s after the page loads (or after its event), and leaves early
 //    if you click the target, press Escape or move to another part of the site.
+//    Moving to another part of the site before it appears cancels it, and it never
+//    shows for a target that isn't on the page at that moment.
 //    It comes back on the next page load (or the next time its event happens).
 //
 // 2. Hover bubble: shows only while the mouse is over the element (or it has
@@ -209,8 +211,15 @@
   }
 
   // ---------- 1. Timed hints ----------
+  // Is the target drawn on the page right now? (Not inside a hidden view, like the main page
+  // while the portfolio is showing.)
+  const onPage = (target) => target.getClientRects().length > 0;
+
   // Shows one timed hint; calls next() when it has gone (if given).
+  // A hint whose target isn't on the page any more is skipped, so a hint that was waiting
+  // to appear never shows up in the wrong place after a quick switch between views.
   function showTimed(target, next) {
+    if (!onPage(target)) { if (next) next(); return; }
     show(target, target.dataset.callout, 'timed');
     const me = active;
     const done = () => {
@@ -273,12 +282,15 @@
   // hooked up right away (not at page load), so an event that fires early, like the
   // portfolio opening straight from a #portfolio link, isn't missed.
   // The 1.5s wait starts after the event, and a quick second event restarts it.
+  // Moving to another part of the site during the wait cancels it: the hint belonged to the
+  // view that was just left (e.g. "Click to return home" after already going back home).
   for (const target of [...document.querySelectorAll('[data-callout][data-callout-on]')].filter(hasText)) {
     let wait = null;
     document.addEventListener(target.dataset.calloutOn, () => {
       clearTimeout(wait);
       wait = setTimeout(() => showTimed(target), Number(target.dataset.calloutDelay) || DELAY);
     });
+    window.addEventListener('hashchange', () => clearTimeout(wait));
   }
 
   // Page-load hints are looked for once the page has fully loaded, so ones added
