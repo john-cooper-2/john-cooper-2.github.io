@@ -1,0 +1,240 @@
+// ==========================================================================
+// TEST FEATURE: callout bubbles ("coach marks")
+// Small speech bubbles with a pointer tail that sit next to an element.
+// There are two kinds, both set up with HTML attributes:
+//
+// 1. Timed hint: shows once per page load, then goes away on its own.
+//      data-callout="Change the theme"   the text (keep it to 1–4 words)
+//      data-callout-side="left"          top, right, bottom or left (default right)
+//      data-callout-duration="6000"      optional: ms it stays up (default 6000)
+//    It appears 1.5s after the page loads, and leaves early if you click the
+//    target or press Escape. It comes back on the next page load.
+//
+// 2. Hover bubble: shows only while the mouse is over the element (or it has
+//    keyboard focus), and hides as soon as you move away.
+//      data-callout-hover="Warning!"
+//      data-callout-side="top"
+//    Other scripts can add or remove the attribute at any time (the theme
+//    switch does this, so the warning only shows in dark mode).
+//
+// Only one bubble is ever on screen: a hover bubble replaces a timed one.
+//
+// To turn it off: set CALLOUTS_ON to false.
+// To remove it: delete callout.css, callout.js and their two tags in index.html.
+// ==========================================================================
+(function callouts() {
+  const CALLOUTS_ON = true;
+  if (!CALLOUTS_ON) return;
+
+  const DELAY = 1500;           // ms after page load before a timed hint appears
+  const DURATION = 6000;        // ms a timed hint stays up, unless data-callout-duration says otherwise
+  const GAP = 10;               // px between the target and the bubble (room for the 6px tail)
+  const EDGE = 8;               // px the bubble keeps away from the window edges
+  const SIDES = ['top', 'right', 'bottom', 'left'];
+
+  let active = null;            // the bubble on screen right now: { el, target, side, fixed, kind, timer }
+  let queued = false;           // a reposition is already waiting for the next frame
+  let resizeObserver = null;
+  let count = 0;                // gives each bubble a unique id
+
+  const sideOf = (el) => (SIDES.includes(el.dataset.calloutSide) ? el.dataset.calloutSide : 'right');
+
+  // True if the element, or anything it sits inside, is pinned with position: fixed.
+  function isFixed(el) {
+    for (; el && el !== document.body; el = el.parentElement) {
+      if (getComputedStyle(el).position === 'fixed') return true;
+    }
+    return false;
+  }
+
+  // ---------- Positioning ----------
+  // Where would the bubble go on a given side? Returns its top-left corner, or
+  // null if it wouldn't fit inside the window there.
+  //   t = the target's box, from getBoundingClientRect() (relative to the window)
+  //   w, h = the bubble's own width and height
+  function placeOn(side, t, w, h, fixed) {
+    const vw = document.documentElement.clientWidth;   // window width without the scrollbar
+    let x, y;                                           // window coordinates first
+
+    if (side === 'right') {
+      x = t.right + GAP;                    // just past the target's right edge
+      y = t.top + t.height / 2 - h / 2;     // centres lined up vertically
+    } else if (side === 'left') {
+      x = t.left - GAP - w;                 // bubble's right edge just before the target's left edge
+      y = t.top + t.height / 2 - h / 2;
+    } else if (side === 'top') {
+      x = t.left + t.width / 2 - w / 2;     // centres lined up horizontally
+      y = t.top - GAP - h;                  // bubble's bottom edge just above the target
+    } else {                                // bottom
+      x = t.left + t.width / 2 - w / 2;
+      y = t.bottom + GAP;
+    }
+
+    // Left/right bubbles can't slide sideways without covering the target, so
+    // if they'd poke out of the window that side simply doesn't fit.
+    if ((side === 'right' || side === 'left') && (x < EDGE || x + w > vw - EDGE)) return null;
+
+    // Top/bottom bubbles CAN slide sideways to stay on screen (the tail then
+    // moves along the edge to keep pointing at the target's centre).
+    if (side === 'top' || side === 'bottom') {
+      const min = EDGE, max = vw - EDGE - w;
+      if (max < min) return null;                       // wider than the window itself
+      x = Math.min(Math.max(x, min), max);
+    }
+
+    // A normal bubble is position: absolute on the page, so convert window
+    // coordinates to page coordinates by adding how far the page is scrolled.
+    // Then it scrolls along with its target by itself.
+    // A bubble for a target pinned to the window (position: fixed) is fixed too,
+    // and window coordinates are exactly what it needs.
+    const sx = fixed ? 0 : window.scrollX, sy = fixed ? 0 : window.scrollY;
+    return { x: x + sx, y: y + sy, side };
+  }
+
+  function position() {
+    if (!active) return;
+    const { el, target, side, fixed } = active;
+    const t = target.getBoundingClientRect();
+
+    // Target not on the page right now (e.g. the portfolio view is showing): hide.
+    if (t.width === 0 && t.height === 0) { el.style.display = 'none'; return; }
+    el.style.display = '';
+
+    const w = el.offsetWidth, h = el.offsetHeight;
+
+    // Try the side asked for first, then the opposite side, then the other two.
+    const opposite = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+    let spot = null;
+    for (const s of [side, opposite[side], ...SIDES]) { spot = placeOn(s, t, w, h, fixed); if (spot) break; }
+
+    // No room anywhere (a very narrow screen): stay hidden rather than cover things.
+    if (!spot) { el.style.display = 'none'; return; }
+
+    el.dataset.side = spot.side;
+    el.style.left = spot.x + 'px';
+    el.style.top = spot.y + 'px';
+
+    // Point the tail at the target's centre, measured from the bubble's own corner.
+    const sx = fixed ? 0 : window.scrollX, sy = fixed ? 0 : window.scrollY;
+    const cx = t.left + t.width / 2 + sx - spot.x;
+    const cy = t.top + t.height / 2 + sy - spot.y;
+    el.style.setProperty('--tail-x', Math.min(Math.max(cx, 12), w - 12) + 'px');
+    el.style.setProperty('--tail-y', Math.min(Math.max(cy, 10), h - 10) + 'px');
+  }
+
+  // Reposition at most once per frame, however many events fire.
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; position(); });
+  }
+
+  // ---------- Showing and hiding ----------
+  function show(target, text, kind) {
+    hide();                                    // only one bubble at a time
+
+    const el = document.createElement('div');
+    el.className = 'callout';
+    el.id = 'callout-' + (++count);
+    el.setAttribute('role', 'note');
+    el.textContent = text;                     // textContent: the text is never treated as code
+
+    const fixed = isFixed(target);
+    if (fixed) el.style.position = 'fixed';
+    document.body.appendChild(el);
+    active = { el, target, side: sideOf(target), fixed, kind, timer: null };
+
+    // Screen readers hear the hint as a description of the target.
+    // Nothing moves keyboard focus: the bubble never steals or traps it.
+    target.setAttribute('aria-describedby', el.id);
+    position();
+
+    // Fade/slide in on the next frame, so the browser sees the hidden state first.
+    requestAnimationFrame(() => el.classList.add('is-visible'));
+
+    // Stay attached when the window resizes, the page scrolls, or the target or
+    // page changes size.
+    window.addEventListener('resize', schedule);
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('hashchange', schedule);
+    if ('ResizeObserver' in window) {
+      resizeObserver = new ResizeObserver(schedule);
+      resizeObserver.observe(target);
+      resizeObserver.observe(document.body);
+    }
+  }
+
+  function hide() {
+    if (!active) return;
+    const { el, target, timer } = active;
+    clearTimeout(timer);
+    window.removeEventListener('resize', schedule);
+    window.removeEventListener('scroll', schedule);
+    window.removeEventListener('hashchange', schedule);
+    if (resizeObserver) { resizeObserver.disconnect(); resizeObserver = null; }
+    if (target.getAttribute('aria-describedby') === el.id) target.removeAttribute('aria-describedby');
+
+    // Fade out, then remove it from the page.
+    el.classList.remove('is-visible');
+    setTimeout(() => el.remove(), 400);
+    active = null;
+  }
+
+  // ---------- 1. Timed hints ----------
+  // Shown one after another, each for its own duration, starting 1.5s after load.
+  function runTimed(queue) {
+    const target = queue.shift();
+    if (!target) return;
+    show(target, target.dataset.callout, 'timed');
+    const me = active;
+    const done = () => {
+      clearTimeout(me.timer);
+      target.removeEventListener('click', done);
+      document.removeEventListener('keydown', onKey);
+      if (active === me) hide();
+      if (queue.length) setTimeout(() => runTimed(queue), DELAY);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') done(); };
+    me.timer = setTimeout(done, Number(target.dataset.calloutDuration) || DURATION);
+    target.addEventListener('click', done);    // clicking the target means the hint did its job
+    document.addEventListener('keydown', onKey);
+  }
+
+  // ---------- 2. Hover bubbles ----------
+  // Watches the whole page, so it also works for elements added later and for
+  // attributes another script adds or removes.
+  const hoverTarget = (node) => (node instanceof Element ? node.closest('[data-callout-hover]') : null);
+
+  function enter(e) {
+    const target = hoverTarget(e.target);
+    if (target && !(active && active.target === target && active.kind === 'hover')) {
+      show(target, target.dataset.calloutHover, 'hover');
+    }
+  }
+  function leave(e) {
+    if (!active || active.kind !== 'hover') return;
+    // Still inside the same target (e.g. moved onto its icon)? Keep it.
+    if (e.relatedTarget instanceof Node && active.target.contains(e.relatedTarget)) return;
+    if (hoverTarget(e.target) === active.target) hide();
+  }
+  document.addEventListener('mouseover', enter);
+  document.addEventListener('mouseout', leave);
+  document.addEventListener('focusin', enter);
+  document.addEventListener('focusout', leave);
+
+  // If the attribute is removed while its bubble is showing (e.g. the click just
+  // switched to light mode), hide the bubble straight away.
+  new MutationObserver(() => {
+    if (active && active.kind === 'hover' && !active.target.hasAttribute('data-callout-hover')) hide();
+  }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-callout-hover'] });
+
+  // ---------- Start ----------
+  // Look for timed hints once the page has fully loaded, so ones added by other
+  // scripts (like the theme control) are found too.
+  function start() {
+    const queue = [...document.querySelectorAll('[data-callout]')].filter((t) => t.dataset.callout);
+    if (queue.length) setTimeout(() => runTimed(queue), DELAY);
+  }
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start);
+})();
