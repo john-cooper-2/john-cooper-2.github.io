@@ -47,6 +47,10 @@
   transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s linear 0.35s;
 }
 
+/* A bubble whose target is pinned to the window (the theme control, or the logo in
+   the sticky top bar) is pinned too, and drawn above the top bar. */
+.callout.is-pinned { position: fixed; z-index: 11; }
+
 /* Before it appears, nudge it 6px away from the target so it slides in
    towards it. Which way depends on the side it sits on. */
 .callout[data-side="right"]  { transform: translateX(6px); }
