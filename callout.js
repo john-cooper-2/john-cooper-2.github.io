@@ -155,6 +155,13 @@
     el.setAttribute('role', 'note');
     el.textContent = text;                     // textContent: the text is never treated as code
 
+    // Take the colours from where the target sits, not the page as a whole, so a bubble in a
+    // differently coloured area (like a dark top bar on a light page) stands out there too.
+    const local = getComputedStyle(target);
+    const fill = local.getPropertyValue('--accent').trim(), ink = local.getPropertyValue('--bg').trim();
+    if (fill) el.style.setProperty('--callout-bg', fill);
+    if (ink) el.style.setProperty('--callout-text', ink);
+
     const fixed = isFixed(target);
     if (fixed) el.classList.add('is-pinned');   // position: fixed, above the top bar (callout.css)
     document.body.appendChild(el);
