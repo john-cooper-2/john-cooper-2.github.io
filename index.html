@@ -323,11 +323,10 @@
       #portfolio-view header { padding-top: 40px; }
     }
 
-    /* ---------- TEST FEATURE: name flies into the logo (script section 6) ----------
+    /* ---------- Name flies into the logo (script section 6) ----------
        At the top of the page the menu-bar logo is hidden and the big "John Cooper II" shows.
        Scrolling down shrinks the name up into the logo's spot, where it turns into the logo.
-       To turn it off: set BRAND_MORPH = false in script section 6. To remove it: delete this
-       block and script section 6. The classes are added by the script, so without it nothing here applies. */
+       The classes are added by the script, so without it nothing here applies. */
     html.brand-morph nav .brand { opacity: 0; pointer-events: none; }
     html.brand-morph.brand-docked nav .brand { pointer-events: auto; }
     html.brand-morph .hero h1 {
@@ -343,7 +342,6 @@
     html.brand-morph .new-badge.make-way { opacity: 0; pointer-events: none; }
     /* The portfolio view has no big name, so the logo always shows there. */
     html.brand-morph body.viewing-portfolio nav .brand { opacity: 1 !important; pointer-events: auto; }
-    /* ---------- end of test feature ---------- */
 
     /* ---------- TEST FEATURE: section wheel, desktop only (script section 7) ----------
        A wheel in the empty space left of the content. The section you're reading sits in the
@@ -1054,13 +1052,10 @@
       if (location.hash === '#portfolio') route();
     })();
 
-    // ---------- 6. TEST FEATURE: name flies into the logo ----------
+    // ---------- 6. Name flies into the logo ----------
     // As you scroll down, the hero's "John Cooper II" shrinks and rises into the menu-bar logo's spot,
     // then fades into the logo. Scrolling back to the top reverses it.
-    // Set BRAND_MORPH to false to switch it off (the page goes back to how it was before).
-    const BRAND_MORPH = true;
     (function brandMorph() {
-      if (!BRAND_MORPH) return;
       const name = document.querySelector('.hero h1');
       const brand = document.querySelector('nav .brand');
       if (!name || !brand) return;
