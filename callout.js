@@ -6,6 +6,7 @@
 // 1. Timed hint: shows once per page load, then goes away on its own.
 //      data-callout="Change the theme"   the text (keep it to 1–4 words)
 //      data-callout-side="left"          top, right, bottom or left (default right)
+//      data-callout-side-mobile="bottom" optional: the side to use on screens up to 600px wide
 //      data-callout-duration="6000"      optional: ms it stays up (default 6000)
 //      data-callout-on="portfolioshown"  optional: show it every time this event
 //                                        happens on the page, instead of on load
@@ -40,7 +41,14 @@
   let resizeObserver = null;
   let count = 0;                // gives each bubble a unique id
 
-  const sideOf = (el) => (SIDES.includes(el.dataset.calloutSide) ? el.dataset.calloutSide : 'right');
+  // Which side a target's bubble goes on. On phones (up to 600px wide) a
+  // data-callout-side-mobile attribute, if there is one, takes over.
+  const phone = window.matchMedia('(max-width: 600px)');
+  function sideOf(el) {
+    const mobile = el.dataset.calloutSideMobile;
+    if (phone.matches && SIDES.includes(mobile)) return mobile;
+    return SIDES.includes(el.dataset.calloutSide) ? el.dataset.calloutSide : 'right';
+  }
 
   // True if the element, or anything it sits inside, is pinned to the window:
   // position: fixed, or position: sticky (like the top bar, which stays at the top).
@@ -99,7 +107,8 @@
 
   function position() {
     if (!active) return;
-    const { el, target, side, fixed } = active;
+    const { el, target, fixed } = active;
+    const side = sideOf(target);               // checked every time: the window may have been resized
     const t = target.getBoundingClientRect();
 
     // Target not on the page right now (e.g. the portfolio view is showing): hide.
@@ -148,7 +157,7 @@
     const fixed = isFixed(target);
     if (fixed) el.classList.add('is-pinned');   // position: fixed, above the top bar (callout.css)
     document.body.appendChild(el);
-    active = { el, target, side: sideOf(target), fixed, kind, timer: null };
+    active = { el, target, fixed, kind, timer: null };
 
     // Screen readers hear the hint as a description of the target.
     // Nothing moves keyboard focus: the bubble never steals or traps it.
