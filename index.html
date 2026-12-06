@@ -755,6 +755,11 @@
           b.textContent = label;
           b.dataset.style = id;
           b.setAttribute('aria-pressed', String(root.dataset.lightAccent === id));
+          if (id === 'mono') {
+            // Hover bubble (callout.js) above the Charcoal button.
+            b.dataset.calloutHover = "You're boring. Unless you're a potential employer.\nIn which case... I LOVE MONOCHROME THEMES!";
+            b.dataset.calloutSide = 'top';
+          }
           b.addEventListener('click', () => setLightStyle(id));
           style.appendChild(b);
         }
