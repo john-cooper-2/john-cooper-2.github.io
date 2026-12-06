@@ -8,6 +8,8 @@ A static web page for working out IPv4 subnet details. Open `index.html` in a br
 
 **Practice:** **Random** fills in a random address and mask (an ordinary unicast address, /8 to /30, with the mask written as `/n` or dotted). Turn on **Practice mode** to hide the answers, then work them out yourself and reveal each one with **Show**, or all at once with **Show all answers**. Answers hide again whenever the address or mask changes.
 
+**Light/dark mode:** the button at the top right switches between them. The choice is remembered; with nothing saved, the page follows the device's setting.
+
 Edge cases: `/31` is treated as a point-to-point link (RFC 3021, both addresses usable) and `/32` as a single host.
 
 ## Files
@@ -15,7 +17,8 @@ Edge cases: `/31` is treated as a point-to-point link (RFC 3021, both addresses 
 | File | Contents |
 | --- | --- |
 | `index.html` | Page structure and inputs |
-| `style.css` | Layout (follows the system light/dark setting) |
+| `style.css` | Layout, light and dark colours |
+| `theme.js` | Light/dark mode: sets it before the page draws and runs the switch |
 | `subnet.js` | Math: `isValidIp`, `ipToInt`, `intToIp`, `prefixToMask`, `maskToPrefix`, `calculate`, plus helpers `parseMask` and `toBinary`, and `randomProblem` for practice |
 | `app.js` | UI: reads the inputs, calls `calculate`, shows the results; Random button and practice mode |
 | `tests.js` | Test cases for `subnet.js` |
