@@ -211,6 +211,8 @@
       animation: badge-in 0.5s ease both;
     }
     .new-badge[hidden] { display: none; }
+    /* Fading out after its 6 seconds (script section 3). */
+    .new-badge.badge-out { opacity: 0 !important; transform: translateY(-8px); pointer-events: none; transition: opacity 0.4s ease, transform 0.4s ease; }
     .new-badge a { display: flex; align-items: center; gap: 8px; padding: 8px 4px 8px 14px; color: var(--accent); }
     .new-badge a:hover { text-decoration: none; color: var(--heading); }
     .new-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
@@ -1121,7 +1123,11 @@
     //   data-new-label="what it is"      the badge text, e.g. "4 IC3 certifications"
     // It also needs an id. The badge points at the newest item, and only that item gets the "NEW" tag
     // (so the tag always matches the badge). After NEW_FOR_DAYS days the tag and badge disappear on their own.
+    // On each page load the badge appears after BADGE_DELAY (the same delay as the hint bubbles)
+    // and fades away after BADGE_FOR. The NEW tag on the item itself stays.
     const NEW_FOR_DAYS = 30;
+    const BADGE_DELAY = 1500;  // ms after the page loads
+    const BADGE_FOR = 10000;   // ms it stays up
 
     // Older versions saved "closed" in the browser for good. Clear that so the badge comes back.
     try { localStorage.removeItem('newBadgeDismissed'); } catch (e) { /* storage blocked */ }
@@ -1154,7 +1160,20 @@
       const link = document.getElementById('new-badge-link');
       document.getElementById('new-badge-text').textContent = 'New: ' + (target.dataset.newLabel || 'entry');
       link.href = target.dataset.newOpen ? '#portfolio' : '#' + target.id;
-      badge.hidden = false;
+
+      // Show it 1.5s after the page loads, then fade it out 10s later.
+      function hideBadge() {
+        if (badge.hidden) return;
+        badge.classList.add('badge-out');
+        setTimeout(() => { badge.hidden = true; badge.classList.remove('badge-out'); }, 400);
+      }
+      function showBadge() {
+        badge.hidden = false;
+        setTimeout(hideBadge, BADGE_FOR);
+      }
+      const startBadge = () => setTimeout(showBadge, BADGE_DELAY);
+      if (document.readyState === 'complete') startBadge();
+      else window.addEventListener('load', startBadge);
 
       // Scroll to the new item(s) and make them glow (restarting the glow if clicked again).
       function highlight(items) {
