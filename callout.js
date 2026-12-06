@@ -8,6 +8,8 @@
 //      data-callout-side="left"          top, right, bottom or left (default right)
 //      data-callout-side-mobile="bottom" optional: the side to use on screens up to 600px wide
 //      data-callout-duration="6000"      optional: ms it stays up (default 6000)
+//      data-callout-delay="750"          optional, with data-callout-on: ms to wait after
+//                                        the event (default 1500)
 //      data-callout-on="portfolioshown"  optional: show it every time this event
 //                                        happens on the page, instead of on load
 //    It appears 1.5s after the page loads (or after its event), and leaves early
@@ -275,7 +277,7 @@
     let wait = null;
     document.addEventListener(target.dataset.calloutOn, () => {
       clearTimeout(wait);
-      wait = setTimeout(() => showTimed(target), DELAY);
+      wait = setTimeout(() => showTimed(target), Number(target.dataset.calloutDelay) || DELAY);
     });
   }
 
