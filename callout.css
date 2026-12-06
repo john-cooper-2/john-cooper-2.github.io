@@ -1,12 +1,10 @@
 /* ==========================================================================
-   TEST FEATURE: callout bubbles ("coach marks")
+   Callout bubbles ("coach marks")
    A small speech bubble with a pointer tail that sits next to an element to
    draw attention to it. callout.js makes them from HTML attributes:
      data-callout="…"        a timed hint that goes away on its own
      data-callout-hover="…"  a bubble that shows only while hovering
    (see the top of callout.js for the details).
-   To turn it off: set CALLOUTS_ON = false in callout.js.
-   To remove it: delete callout.css, callout.js and their two tags in index.html.
    ========================================================================== */
 
 /* ---------- Colours ----------
