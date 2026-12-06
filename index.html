@@ -592,11 +592,15 @@
     html.theme-resume #portfolio-view h1::after {
       content: ""; flex: 1; height: 1px; background: var(--border);
     }
-    /* Portfolio era headings keep their own look (no square, no rule). */
+    /* Portfolio era headings keep their own size and underline, with a ◆ diamond in front
+       (squares mark the sections and circles the experience timeline). */
     html.theme-resume #portfolio-view .era h2 {
       display: flex; text-transform: none; letter-spacing: 0; font-size: 1.15rem;
     }
-    html.theme-resume #portfolio-view .era h2::before,
+    html.theme-resume #portfolio-view .era h2::before {
+      content: ""; flex: none; width: 8px; height: 8px; background: var(--accent); align-self: center;
+      transform: rotate(45deg);
+    }
     html.theme-resume #portfolio-view .era h2::after { content: none; }
 
     /* Skill tags as small grey pills, like the resume's date badges. */
