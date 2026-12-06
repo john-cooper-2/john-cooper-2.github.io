@@ -345,6 +345,51 @@
     html.brand-morph body.viewing-portfolio nav .brand { opacity: 1 !important; pointer-events: auto; }
     /* ---------- end of test feature ---------- */
 
+    /* ---------- TEST FEATURE: section wheel, desktop only (script section 7) ----------
+       A wheel in the empty space left of the content. The section you're reading sits in the
+       middle in amber; the ones above and below it are faded and can be clicked to jump there.
+       It turns as you scroll. Phones and tablets never get it: the script only builds it on wide
+       screens with a mouse, and these rules only match inside the same media query.
+       To turn it off: set SECTION_WHEEL = false in script section 7. To remove it: delete this
+       block and script section 7. */
+    @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
+      .section-wheel {
+        position: fixed; top: 50%; z-index: 5;
+        left: max(16px, calc((100vw - var(--max)) / 4 - 80px));  /* middle of the left margin */
+        width: 160px; height: 160px; margin-top: -80px;
+        overflow: hidden;
+        font-family: var(--mono); font-size: 0.85rem;
+        /* Fade the top and bottom edges so items roll in and out of view. */
+        -webkit-mask-image: linear-gradient(transparent, #000 15%, #000 85%, transparent);
+        mask-image: linear-gradient(transparent, #000 15%, #000 85%, transparent);
+      }
+      /* A thin rail on the left, with an amber notch at the centre line. */
+      .section-wheel::before, .section-wheel::after {
+        content: ""; position: absolute; left: 0; width: 2px;
+      }
+      .section-wheel::before { top: 0; bottom: 0; background: var(--border); }
+      .section-wheel::after { top: 50%; height: 20px; margin-top: -10px; background: var(--accent); }
+      .section-wheel a {
+        position: absolute; left: 0; top: 50%;
+        height: 40px; margin-top: -20px; padding-left: 14px;
+        display: flex; align-items: center; white-space: nowrap;
+        color: var(--muted); transform-origin: left center;
+        transition: color 0.2s ease;
+        will-change: transform, opacity;
+      }
+      .section-wheel a::before { content: "## "; white-space: pre; color: var(--accent-dim); }
+      .section-wheel a:hover { color: var(--heading); }
+      .section-wheel a[aria-current="true"] { color: var(--accent); font-weight: 600; }
+      .section-wheel a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      /* No wheel on the portfolio view. */
+      body.viewing-portfolio .section-wheel { display: none; }
+      /* While the wheel is showing, the top bar drops the links the wheel already covers
+         (About, Experience, Certs, Skills), leaving Portfolio and Contact. The class is only
+         set when the wheel is built, so phones keep every link. */
+      html.has-section-wheel nav li.wheel-dup { display: none; }
+    }
+    /* ---------- end of test feature ---------- */
+
     /* Narrow phones: not enough room for four links next to the logo, so drop Experience. */
     @media (max-width: 480px) {
       nav ul li.hide-xs { display: none; }
@@ -370,11 +415,11 @@
     <div class="wrap">
       <a class="brand" href="#top" aria-label="John Cooper II, back to top">JohnCooper<span>Ⅱ</span></a>
       <ul>
-        <li><a href="#about">About</a></li>
-        <li class="hide-xs"><a href="#experience">Experience</a></li>
+        <li class="wheel-dup"><a href="#about">About</a></li>
+        <li class="hide-xs wheel-dup"><a href="#experience">Experience</a></li>
         <li><a href="portfolio.html" id="portfolio-link" data-new="2026-12-05" data-new-label="Subnet Visualizer" data-new-open="project-subnet-visualizer">Portfolio</a></li>
-        <li class="hide-sm"><a href="#certifications">Certs</a></li>
-        <li class="hide-sm"><a href="#skills">Skills</a></li>
+        <li class="hide-sm wheel-dup"><a href="#certifications">Certs</a></li>
+        <li class="hide-sm wheel-dup"><a href="#skills">Skills</a></li>
         <li><a href="#contact">Contact</a></li>
       </ul>
     </div>
@@ -1095,6 +1140,107 @@
       document.addEventListener('portfolioshown', measure);
       document.fonts?.ready.then(measure);  // re-measure once the web fonts have loaded
       measure();
+    })();
+
+    // ---------- 7. TEST FEATURE: section wheel (desktop only) ----------
+    // A wheel to the left of the content that follows the section you're reading. That section sits
+    // in the middle in amber; the one above and the one below are faded, and clicking one jumps there.
+    // It only runs on wide screens with a mouse, so phones and tablets are unaffected.
+    // Set SECTION_WHEEL to false to switch it off (the page goes back to how it was before).
+    const SECTION_WHEEL = true;
+    (function sectionWheel() {
+      if (!SECTION_WHEEL) return;
+      const desktop = window.matchMedia('(min-width: 1280px) and (hover: hover) and (pointer: fine)');
+
+      // The stops on the wheel, top to bottom. "home" is the hero at the top of the page.
+      const stops = [
+        { id: 'top', label: 'home' },
+        { id: 'about', label: 'about' },
+        { id: 'experience', label: 'experience' },
+        { id: 'certifications', label: 'certifications' },
+        { id: 'skills', label: 'skills' },
+        { id: 'contact', label: 'contact' },
+      ].map((s) => ({ ...s, el: document.getElementById(s.id) })).filter((s) => s.el);
+      if (stops.length < 2) return;
+
+      const ROW = 40;  // px between items; matches the 40px item height in the CSS
+      let wheel = null;
+      let queued = false;
+
+      function build() {
+        wheel = document.createElement('nav');
+        wheel.className = 'section-wheel';
+        wheel.setAttribute('aria-label', 'Sections');
+        for (const s of stops) {
+          const a = document.createElement('a');
+          a.href = '#' + s.id;
+          a.textContent = s.label;
+          s.link = a;
+          wheel.appendChild(a);
+        }
+        document.body.appendChild(wheel);
+        document.documentElement.classList.add('has-section-wheel');  // hides the duplicate top-bar links
+      }
+
+      // Where the wheel should point, as a fractional index: 2 is "experience", 2.5 is halfway to
+      // "certifications". The reading line is 35% down the screen; a section is in focus once its
+      // top passes that line.
+      function position() {
+        const line = window.innerHeight * 0.35;
+        const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+        if (atBottom) return stops.length - 1;  // the last section may be too short to reach the line
+        const tops = stops.map((s, i) => (i === 0 ? -Infinity : s.el.getBoundingClientRect().top - line));
+        let i = 0;
+        while (i + 1 < stops.length && tops[i + 1] <= 0) i++;
+        if (i + 1 >= stops.length) return i;
+        // Turn smoothly over the last 120px before the next section reaches the line.
+        const turn = 1 - Math.min(1, tops[i + 1] / 120);
+        return i + Math.max(0, turn);
+      }
+
+      function update() {
+        if (!wheel) return;
+        const pos = position();
+        const current = Math.round(pos);
+        stops.forEach((s, i) => {
+          const d = i - pos;                       // rows away from the centre line
+          const dist = Math.abs(d);
+          const a = s.link;
+          a.style.transform = `translateY(${d * ROW}px) scale(${1 - Math.min(dist, 1.5) * 0.12})`;
+          const visible = dist < 1.5;
+          a.style.opacity = visible ? 1 - dist * 0.45 : 0;  // 1 in focus, 0.55 one row away, hidden beyond
+          a.style.pointerEvents = visible ? '' : 'none';
+          a.tabIndex = visible ? 0 : -1;
+          if (i === current) a.setAttribute('aria-current', 'true');
+          else a.removeAttribute('aria-current');
+        });
+      }
+
+      function onScroll() {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => { queued = false; update(); });
+      }
+
+      // Build the wheel when the screen is desktop-sized; take it away when it isn't.
+      function sync() {
+        if (desktop.matches && !wheel) {
+          build();
+          window.addEventListener('scroll', onScroll, { passive: true });
+          window.addEventListener('resize', onScroll);
+          update();
+        } else if (!desktop.matches && wheel) {
+          window.removeEventListener('scroll', onScroll);
+          window.removeEventListener('resize', onScroll);
+          wheel.remove();
+          wheel = null;
+          document.documentElement.classList.remove('has-section-wheel');
+        }
+      }
+      desktop.addEventListener('change', sync);
+      // Coming back from the portfolio view puts the main page back on screen.
+      window.addEventListener('hashchange', () => requestAnimationFrame(update));
+      sync();
     })();
 
     // Keep the footer year current.
