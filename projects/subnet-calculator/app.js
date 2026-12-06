@@ -27,13 +27,45 @@
     input.setAttribute("aria-invalid", message ? "true" : "false");
   }
 
+  // The eight answer cards, in page order.
+  const KEYS = ["network", "broadcast", "first", "last", "usable", "cidr", "mask", "wildcard"];
+
+  // Practice mode hides the answers so you can work them out yourself.
+  // `revealed` holds the answers shown so far ("binary" for the binary view);
+  // it empties whenever the problem changes.
+  const practiceBox = document.getElementById("practice");
+  const showAllButton = document.getElementById("show-all");
+  const showBinaryButton = document.getElementById("show-binary");
+  const binaryTable = document.getElementById("binary-table");
+  let practice = false;
+  const revealed = new Set();
+  const hidden = (key) => practice && !revealed.has(key);
+
   function clearResults() {
-    for (const key of ["network", "broadcast", "first", "last", "usable", "cidr", "mask", "wildcard"]) {
+    for (const key of KEYS) {
       out[key].textContent = "—";
     }
     out.note.textContent = "";
     out.binary.replaceChildren();
     results.classList.add("empty");
+    showAllButton.hidden = true;
+    showBinaryButton.hidden = true;
+    binaryTable.hidden = false;
+  }
+
+  // In place of a hidden answer: a button that shows just that one.
+  function revealButton(key) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "reveal";
+    button.textContent = "Show";
+    button.setAttribute("aria-label", "Show the answer");
+    button.addEventListener("click", () => {
+      revealed.add(key);
+      render(current);
+      refreshTooltip();
+    });
+    return button;
   }
 
   // One row of the binary table: the first `prefix` bits are network bits,
@@ -65,16 +97,30 @@
 
   function render(r) {
     results.classList.remove("empty");
-    out.network.textContent = r.networkAddress;
-    out.broadcast.textContent = r.broadcastAddress;
-    out.first.textContent = r.firstUsableHost;
-    out.last.textContent = r.lastUsableHost;
-    out.usable.textContent = r.usableHosts.toLocaleString();
-    out.cidr.textContent = r.cidr;
-    out.mask.textContent = r.subnetMask;
-    out.wildcard.textContent = r.wildcardMask;
+    const values = {
+      network: r.networkAddress,
+      broadcast: r.broadcastAddress,
+      first: r.firstUsableHost,
+      last: r.lastUsableHost,
+      usable: r.usableHosts.toLocaleString(),
+      cidr: r.cidr,
+      mask: r.subnetMask,
+      wildcard: r.wildcardMask,
+    };
+    for (const key of KEYS) {
+      if (hidden(key)) out[key].replaceChildren(revealButton(key));
+      else out[key].textContent = values[key];
+    }
 
-    if (r.prefix === 32) {
+    // The binary view gives away the network and broadcast addresses, so it hides too.
+    binaryTable.hidden = hidden("binary");
+    showBinaryButton.hidden = !hidden("binary");
+    showAllButton.hidden = !practice || [...KEYS, "binary"].every((key) => revealed.has(key));
+
+    // The /31 and /32 notes explain the host counts, so they show with the usable hosts.
+    if (hidden("usable")) {
+      out.note.textContent = "";
+    } else if (r.prefix === 32) {
       out.note.textContent = "/32 is a single host route: the one address is the network, broadcast and only host.";
     } else if (r.prefix === 31) {
       out.note.textContent = "/31 is a point-to-point link (RFC 3021): both addresses are usable and there is no broadcast.";
@@ -108,6 +154,9 @@
         ? "Use a prefix from /0 to /32, or a dotted mask whose 1 bits all come first (e.g. 255.255.255.0)."
         : ""
     );
+
+    // A new problem: hide its answers again.
+    revealed.clear();
 
     if (ipOk && maskOk) {
       current = calculate(ip, prefix);
@@ -230,9 +279,11 @@
     def.textContent = tip.def;
     const why = document.createElement("p");
     why.className = "why";
-    why.textContent = current
-      ? tip.why(current)
-      : "Enter a valid IP address and mask to see how this value is worked out.";
+    why.textContent = !current
+      ? "Enter a valid IP address and mask to see how this value is worked out."
+      : hidden(key)
+      ? "Practice mode: show the answer to see how it's worked out."
+      : tip.why(current);
     tooltip.replaceChildren(title, def, why);
   }
 
@@ -302,6 +353,33 @@
   });
   window.addEventListener("scroll", () => tipButton && positionTooltip(), { passive: true });
   window.addEventListener("resize", () => tipButton && positionTooltip());
+
+  // Random: a new address and mask (see randomProblem in subnet.js).
+  document.getElementById("random").addEventListener("click", () => {
+    const problem = randomProblem();
+    ipInput.value = problem.ip;
+    maskInput.value = problem.mask;
+    update();
+  });
+
+  practiceBox.addEventListener("change", () => {
+    practice = practiceBox.checked;
+    revealed.clear();
+    if (current) render(current);
+    refreshTooltip();
+  });
+
+  showAllButton.addEventListener("click", () => {
+    for (const key of [...KEYS, "binary"]) revealed.add(key);
+    render(current);
+    refreshTooltip();
+  });
+
+  showBinaryButton.addEventListener("click", () => {
+    revealed.add("binary");
+    render(current);
+    refreshTooltip();
+  });
 
   ipInput.addEventListener("input", update);
   maskInput.addEventListener("input", update);

@@ -28,6 +28,15 @@
                aria-describedby="mask-error">
         <p class="error" id="mask-error" role="alert"></p>
       </div>
+      <div class="controls">
+        <button type="button" id="random" class="btn">Random</button>
+        <label class="switch">
+          <input type="checkbox" id="practice">
+          <span class="track" aria-hidden="true"></span>
+          Practice mode <span class="hint">(hide answers)</span>
+        </label>
+        <button type="button" id="show-all" class="btn btn-quiet" hidden>Show all answers</button>
+      </div>
     </form>
 
     <section id="results" class="results" aria-live="polite">
@@ -49,7 +58,8 @@
         <span class="bits-net">Network bits</span>
         <span class="bits-host">Host bits</span>
       </p>
-      <table class="binary">
+      <button type="button" id="show-binary" class="btn btn-quiet" hidden>Show binary view</button>
+      <table class="binary" id="binary-table">
         <tbody id="out-binary"></tbody>
       </table>
     </section>

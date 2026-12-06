@@ -6,7 +6,7 @@
   const isNode = typeof window === "undefined";
   const lib = isNode
     ? require("./subnet.js")
-    : { isValidIp, ipToInt, intToIp, prefixToMask, maskToPrefix, parseMask, toBinary, calculate };
+    : { isValidIp, ipToInt, intToIp, prefixToMask, maskToPrefix, parseMask, toBinary, calculate, randomProblem };
 
   // In the browser, only run when asked for, so normal page loads stay quiet.
   if (!isNode && !/[?&]test\b/.test(window.location.search)) return;
@@ -161,6 +161,37 @@
 
   throws("calculate: rejects invalid IP", () => lib.calculate("300.1.1.1", 24));
   throws("calculate: rejects invalid prefix", () => lib.calculate("10.0.0.1", 40));
+
+  // --- randomProblem ---
+  // A fake random source that returns the given numbers in turn.
+  const seq = (...values) => { let i = 0; return () => values[i++ % values.length]; };
+  // The value that makes between(1, 222) pick `n`: the middle of n's slot.
+  const pick = (n) => (n - 1 + 0.5) / 222;
+
+  eq("randomProblem: lowest values give 1.0.0.0 /8 in CIDR form",
+    lib.randomProblem(seq(0, 0, 0, 0, 0, 0)), { ip: "1.0.0.0", prefix: 8, mask: "/8" });
+  eq("randomProblem: highest values give 223.255.255.255 /30 in dotted form",
+    lib.randomProblem(seq(0.9999, 0.9999, 0.9999, 0.9999, 0.9999, 0.9999)),
+    { ip: "223.255.255.255", prefix: 30, mask: "255.255.255.252" });
+  eq("randomProblem: skips 127 (loopback)",
+    lib.randomProblem(seq(pick(127), 0, 0, 0, 0, 0)).ip.split(".")[0], "128");
+  eq("randomProblem: 126 is still possible",
+    lib.randomProblem(seq(pick(126), 0, 0, 0, 0, 0)).ip.split(".")[0], "126");
+
+  // 2,000 real random problems: each must be valid and inside the ranges.
+  let allGood = true;
+  let sawCidr = false;
+  let sawDotted = false;
+  for (let i = 0; i < 2000; i++) {
+    const p = lib.randomProblem();
+    const firstOctet = Number(p.ip.split(".")[0]);
+    const ok = lib.isValidIp(p.ip) && firstOctet >= 1 && firstOctet <= 223 && firstOctet !== 127 &&
+      p.prefix >= 8 && p.prefix <= 30 && lib.parseMask(p.mask) === p.prefix;
+    if (!ok) allGood = false;
+    if (p.mask.startsWith("/")) sawCidr = true; else sawDotted = true;
+  }
+  eq("randomProblem: 2,000 random problems are all valid and in range", allGood, true);
+  eq("randomProblem: produces both mask forms", [sawCidr, sawDotted], [true, true]);
 
   // --- report ---
   const failed = results.filter((r) => !r.pass);
