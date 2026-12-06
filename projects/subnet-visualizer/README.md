@@ -1,4 +1,4 @@
-# Subnet Calculator
+# Subnet Visualizer
 
 A static web page for working out IPv4 subnet details. Open `index.html` in a browser; there is no build step and no dependencies.
 
@@ -22,5 +22,5 @@ Edge cases: `/31` is treated as a point-to-point link (RFC 3021, both addresses 
 
 ## Running the tests
 
-- **Browser:** open `index.html?test`. The results appear below the calculator.
+- **Browser:** open `index.html?test`. The results appear below the visualizer.
 - **Node:** `node tests.js`
