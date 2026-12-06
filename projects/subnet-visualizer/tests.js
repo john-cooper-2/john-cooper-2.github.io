@@ -1,5 +1,5 @@
 // Test cases for subnet.js.
-//   Browser: open index.html?test and the results appear under the calculator.
+//   Browser: open index.html?test and the results appear under the visualizer.
 //   Node:    node tests.js
 
 (function () {
