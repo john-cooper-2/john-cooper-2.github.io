@@ -387,19 +387,19 @@
         <!-- The text below is what shows if JavaScript is off; the script replaces it with a typed version. -->
         <pre id="term"><span class="prompt">$</span> traceroute aas.networking-cybersecurity
 <span class="dim">traceroute to Computer Networking &amp; Cyber Security A.A.S., 13 hops max</span>
-<span class="dim"> 1</span>  <span class="done">Precal 101                            complete</span>
-<span class="dim"> 2</span>  <span class="done">English 101                           complete</span>
-<span class="dim"> 3</span>  <span class="done">Networking 101                        complete</span>
-<span class="dim"> 4</span>  <span class="done">Information Technology 101            complete</span>
-<span class="dim"> 5</span>  <span class="done">Information Technology 111            complete</span>
-<span class="dim"> 6</span>  <span class="now">Python Programming Logic 1            in progress</span>
-<span class="dim"> 7</span>  <span class="now">Windows Server                        in progress</span>
-<span class="dim"> 8</span>  <span class="now">IT Hardware Support                   in progress</span>
-<span class="dim"> 9</span>  <span class="now">Survey of Operating Systems           in progress</span>
-<span class="dim">10</span>  <span class="pending">Cloud Computing Foundations           * * *  pending</span>
-<span class="dim">11</span>  <span class="pending">Virtual Computer Systems              * * *  pending</span>
-<span class="dim">12</span>  <span class="pending">Ethical Hacking and Network Defense   * * *  pending</span>
-<span class="dim">13</span>  <span class="pending">Cyber Security                        * * *  pending</span>
+<span class="dim"> 1</span>  <span class="done">Precal 101                                 complete</span>
+<span class="dim"> 2</span>  <span class="done">English 101                                complete</span>
+<span class="dim"> 3</span>  <span class="done">CNCY 121 Networking I                      complete</span>
+<span class="dim"> 4</span>  <span class="done">CITS 101 Computer &amp; Internet Literacy      complete</span>
+<span class="dim"> 5</span>  <span class="done">CITS 111 Information Technology &amp; Systems  complete</span>
+<span class="dim"> 6</span>  <span class="now">Python Programming Logic 1                 in progress</span>
+<span class="dim"> 7</span>  <span class="now">Windows Server                             in progress</span>
+<span class="dim"> 8</span>  <span class="now">IT Hardware Support                        in progress</span>
+<span class="dim"> 9</span>  <span class="now">Survey of Operating Systems                in progress</span>
+<span class="dim">10</span>  <span class="pending">Cloud Computing Foundations                * * *  pending</span>
+<span class="dim">11</span>  <span class="pending">Virtual Computer Systems                   * * *  pending</span>
+<span class="dim">12</span>  <span class="pending">Ethical Hacking and Network Defense        * * *  pending</span>
+<span class="dim">13</span>  <span class="pending">Cyber Security                             * * *  pending</span>
 <span class="dim">next hop → transfer to LSU</span>
 <span class="prompt">$ </span></pre>
       </div>
@@ -693,9 +693,9 @@
     const COURSES = [
       ['Precal 101', 'done'],
       ['English 101', 'done'],
-      ['Networking 101', 'done'],
-      ['Information Technology 101', 'done'],
-      ['Information Technology 111', 'done'],
+      ['CNCY 121 Networking I', 'done'],
+      ['CITS 101 Computer & Internet Literacy', 'done'],
+      ['CITS 111 Information Technology & Systems', 'done'],
       ['Python Programming Logic 1', 'now'],
       ['Windows Server', 'now'],
       ['IT Hardware Support', 'now'],
@@ -757,7 +757,7 @@
       // padStart/padEnd line the columns up: "10  Cloud Computing...   * * *  pending"
       for (const [i, [name, status]] of COURSES.entries()) {
         const hopNumber = String(i + 1).padStart(2, ' ');
-        println(line(hopNumber, 'dim'), '  ', line(name.padEnd(38, ' ') + STATUS_TEXT[status], status));
+        println(line(hopNumber, 'dim'), '  ', line(name.padEnd(43, ' ') + STATUS_TEXT[status], status));
         await sleep(PAUSE[status]);
       }
 
