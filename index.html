@@ -349,7 +349,7 @@
       <ul>
         <li><a href="#about">About</a></li>
         <li class="hide-xs"><a href="#experience">Experience</a></li>
-        <li><a href="portfolio.html" id="portfolio-link">Portfolio</a></li>
+        <li><a href="portfolio.html" id="portfolio-link" data-new="2026-12-05" data-new-label="Subnet Calculator" data-new-open="project-subnet-calculator">Portfolio</a></li>
         <li class="hide-sm"><a href="#certifications">Certs</a></li>
         <li class="hide-sm"><a href="#skills">Skills</a></li>
         <li><a href="#contact">Contact</a></li>
@@ -801,7 +801,16 @@
         return (Date.now() - added) / DAY <= NEW_FOR_DAYS;
       });
       if (!fresh.length) return;
-      fresh.forEach((el) => el.classList.add('is-new'));
+
+      // An item with data-new-open (like the Portfolio menu link) points at something on the portfolio:
+      // data-new-open is the id of a card in portfolio.html. The "NEW" tag goes on that card, each time
+      // the portfolio is shown, instead of on the link itself.
+      const pointers = fresh.filter((el) => el.dataset.newOpen);
+      fresh.filter((el) => !el.dataset.newOpen).forEach((el) => el.classList.add('is-new'));
+      const tagPortfolioCards = () => pointers.forEach((el) => {
+        document.getElementById(el.dataset.newOpen)?.classList.add('is-new');
+      });
+      document.addEventListener('portfolioshown', tagPortfolioCards);
 
       // ISO dates (YYYY-MM-DD) sort correctly as plain text, so the last one is the newest.
       const newestDate = fresh.map((el) => el.dataset.new).sort().pop();
@@ -811,19 +820,36 @@
       const badge = document.getElementById('new-badge');
       const link = document.getElementById('new-badge-link');
       document.getElementById('new-badge-text').textContent = 'New: ' + (target.dataset.newLabel || 'entry');
-      link.href = '#' + target.id;
+      link.href = target.dataset.newOpen ? '#portfolio' : '#' + target.id;
       badge.hidden = false;
 
-      link.addEventListener('click', (event) => {
-        event.preventDefault();
-        target.closest('.reveal')?.classList.add('visible');  // don't wait for the fade-in
-        target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
-        // Restart the glow even if it's clicked again.
-        newest.forEach((el) => {
+      // Scroll to the new item(s) and make them glow (restarting the glow if clicked again).
+      function highlight(items) {
+        items = items.filter(Boolean);
+        if (!items.length) return;
+        items[0].closest('.reveal')?.classList.add('visible');  // don't wait for the fade-in
+        items[0].scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+        items.forEach((el) => {
           el.classList.remove('flash');
           void el.offsetWidth;
           el.classList.add('flash');
         });
+      }
+
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        if (!target.dataset.newOpen) {
+          highlight(newest);
+          return;
+        }
+        // Points at the portfolio: open it (script section 5), then highlight the card once it's showing.
+        const cards = () => newest.map((el) => document.getElementById(el.dataset.newOpen));
+        if (location.hash === '#portfolio' && document.body.classList.contains('viewing-portfolio')) {
+          highlight(cards());
+        } else {
+          document.addEventListener('portfolioshown', () => highlight(cards()), { once: true });
+          location.hash = 'portfolio';
+        }
       });
 
       // × hides the badge for this page view only; it shows again on the next load.
@@ -911,7 +937,11 @@
       // Decide what to show from the address: #portfolio is the portfolio, anything else the main page.
       function route() {
         if (location.hash === '#portfolio') {
-          load().then(() => { show(true); window.scrollTo({ top: 0, behavior: 'instant' }); })
+          load().then(() => {
+            show(true);
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            document.dispatchEvent(new Event('portfolioshown'));  // lets the "New entry" badge tag and highlight cards
+          })
                 .catch(() => { location.href = 'portfolio.html'; });  // couldn't load it here: open the page itself
         } else if (home.hidden) {
           // Coming back from the portfolio: show the main page, then jump to the section that was asked for.
