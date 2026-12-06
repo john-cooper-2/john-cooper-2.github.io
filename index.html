@@ -390,7 +390,8 @@
       html.has-section-wheel nav li.wheel-dup { display: none; }
     }
 
-    /* Narrow phones: not enough room for four links next to the logo, so drop Experience. */
+    /* Narrow phones: not enough room for four links next to the logo, so drop Experience.
+       (About, Certs and Skills are already hidden below 760px, by .hide-sm.) */
     @media (max-width: 480px) {
       nav ul li.hide-xs { display: none; }
     }
@@ -660,7 +661,7 @@
     <div class="wrap">
       <a class="brand" href="#top" aria-label="John Cooper II, back to top" data-callout="Click to return home" data-callout-side="right" data-callout-side-mobile="bottom" data-callout-on="portfolioshown">JohnCooper<span>Ⅱ</span></a>
       <ul>
-        <li class="wheel-dup"><a href="#about">About</a></li>
+        <li class="hide-sm wheel-dup"><a href="#about">About</a></li>
         <li class="hide-xs wheel-dup"><a href="#experience">Experience</a></li>
         <li><a href="portfolio.html" id="portfolio-link" data-new="2026-12-05" data-new-label="Subnet Visualizer" data-new-open="project-subnet-visualizer">Portfolio</a></li>
         <li class="hide-sm wheel-dup"><a href="#certifications">Certs</a></li>
