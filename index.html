@@ -359,12 +359,17 @@
         -webkit-mask-image: linear-gradient(transparent, #000 15%, #000 85%, transparent);
         mask-image: linear-gradient(transparent, #000 15%, #000 85%, transparent);
       }
-      /* A thin rail on the left, with an amber notch at the centre line. */
+      /* A thin rail on the left, with an amber notch beside the section in focus. The notch sits at
+         the centre line, except at the top and bottom of the page, where the list stops turning
+         and the notch slides up or down to the first or last item (--notch, set by the script). */
       .section-wheel::before, .section-wheel::after {
         content: ""; position: absolute; left: 0; width: 2px;
       }
       .section-wheel::before { top: 0; bottom: 0; background: var(--border); }
-      .section-wheel::after { top: 50%; height: 20px; margin-top: -10px; background: var(--accent); }
+      .section-wheel::after {
+        top: 50%; height: 20px; margin-top: -10px; background: var(--accent);
+        transform: translateY(var(--notch, 0px));
+      }
       .section-wheel a {
         position: absolute; left: 0; top: 50%;
         height: 40px; margin-top: -20px; padding-left: 14px;
@@ -1191,13 +1196,20 @@
         if (!wheel) return;
         const pos = position();
         const current = Math.round(pos);
+        // Which spot sits on the centre line. Normally the section in focus, but near the ends
+        // the list stops turning so all 5 rows stay filled (e.g. at "home", home is the top row
+        // with four below it), and the amber notch moves to the focused row instead.
+        const last = stops.length - 1;
+        const view = last >= 4 ? Math.min(Math.max(pos, 2), last - 2) : last / 2;
+        wheel.style.setProperty('--notch', `${(pos - view) * ROW}px`);
         stops.forEach((s, i) => {
-          const d = i - pos;                       // rows away from the centre line
-          const dist = Math.abs(d);
+          const d = i - view;                      // rows away from the centre line
+          const dist = Math.abs(i - pos);          // rows away from the section in focus
           const a = s.link;
           a.style.transform = `translateY(${d * ROW}px) scale(${1 - Math.min(dist, 2.5) * 0.08})`;
-          const visible = dist < 2.5;  // 5 in view: the one in focus plus two either side
-          a.style.opacity = visible ? 1 - dist * 0.3 : 0;  // 1 in focus, 0.7 one row away, 0.4 two away
+          const visible = Math.abs(d) < 2.5;  // 5 rows in view
+          // 1 in focus, 0.7 one row away, 0.4 two away, 0.3 for anything further (only at the ends).
+          a.style.opacity = visible ? Math.max(0.3, 1 - dist * 0.3) : 0;
           a.style.pointerEvents = visible ? '' : 'none';
           a.tabIndex = visible ? 0 : -1;
           if (i === current) a.setAttribute('aria-current', 'true');
