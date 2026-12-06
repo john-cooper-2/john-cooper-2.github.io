@@ -239,7 +239,45 @@
       40%      { box-shadow: 0 0 0 3px rgba(245, 181, 68, 0.7), 0 0 28px rgba(245, 181, 68, 0.35); }
     }
 
+    /* ---------- PDF preview window (filled in by script section 4) ---------- */
+    .pdf-viewer {
+      width: min(960px, 94vw); height: min(92vh, 1100px); max-width: none; max-height: none;
+      padding: 0; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--bg-raised); color: var(--text);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+    .pdf-viewer[open] { display: flex; flex-direction: column; animation: badge-in 0.25s ease both; }
+    .pdf-viewer::backdrop { background: rgba(5, 8, 18, 0.75); backdrop-filter: blur(3px); }
+    body:has(.pdf-viewer[open]) { overflow: hidden; }  /* stop the page scrolling behind it */
+    /* Three columns: buttons on the left, title centered, × on the right.
+       The two outer columns are the same width, so the title sits in the true middle. */
+    .pdf-bar {
+      display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr;
+      grid-template-areas: "actions title close";
+      align-items: center; gap: 10px 16px;
+      padding: 10px 12px 10px 14px; border-bottom: 1px solid var(--border);
+    }
+    .pdf-actions { grid-area: actions; display: flex; gap: 8px; }
+    .pdf-bar h3 {
+      grid-area: title; margin: 0; font-size: 0.95rem; text-align: center;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .pdf-bar .btn { padding: 6px 12px; font-size: 0.8rem; white-space: nowrap; }
+    .pdf-bar .pdf-close {
+      grid-area: close; justify-self: end;
+      background: none; border: 0; cursor: pointer; line-height: 1;
+      color: var(--muted); font-size: 1.5rem; padding: 4px 8px;
+    }
+    .pdf-bar .pdf-close:hover { color: var(--heading); }
+    .pdf-frame { flex: 1; width: 100%; border: 0; background: #525659; }
+    .pdf-fallback {
+      flex: 1; display: flex; align-items: center; justify-content: center; text-align: center;
+      padding: 24px; color: var(--muted); font-family: var(--mono); font-size: 0.9rem;
+    }
+    .pdf-frame[hidden], .pdf-fallback[hidden] { display: none; }
+
     @media (prefers-reduced-motion: reduce) {
+      .pdf-viewer[open] { animation: none; }
       html { scroll-behavior: auto; }
       .reveal { opacity: 1; transform: none; transition: none; }
       .cursor { animation: none; }
@@ -255,6 +293,9 @@
       .cert-list li { flex-direction: column; gap: 2px; }
       .hero { padding-top: 48px; }
       .new-badge { top: 64px; right: 10px; }
+      .pdf-viewer { width: 100vw; height: 100dvh; border-radius: 0; border: 0; }
+      /* Not enough room for one row: title on top, buttons and × below it. */
+      .pdf-bar { grid-template-columns: 1fr auto; grid-template-areas: "title title" "actions close"; }
     }
   </style>
 </head>
@@ -292,7 +333,7 @@
         areas of effort.
       </p>
       <div class="btns">
-        <a class="btn primary" href="pdf_container/resume.pdf" target="_blank" rel="noopener">View resume</a>
+        <a class="btn primary" href="pdf_container/resume.pdf" target="_blank" rel="noopener" data-title="Resume · John Cooper II">View resume</a>
         <a class="btn" href="#contact">Get in touch</a>
       </div>
 
@@ -555,6 +596,20 @@
       </div>
     </section>
 
+    <!-- PDF preview window. Script section 4 opens it from any link to a .pdf file. -->
+    <dialog class="pdf-viewer" id="pdf-viewer" aria-labelledby="pdf-title">
+      <div class="pdf-bar">
+        <div class="pdf-actions">
+          <a class="btn" id="pdf-download" href="#" download>Download</a>
+          <a class="btn" id="pdf-newtab" href="#" target="_blank" rel="noopener">Open in new tab</a>
+        </div>
+        <h3 id="pdf-title">Document</h3>
+        <button type="button" class="pdf-close" id="pdf-close" aria-label="Close preview" autofocus>×</button>
+      </div>
+      <iframe class="pdf-frame" id="pdf-frame" title="PDF preview"></iframe>
+      <p class="pdf-fallback" id="pdf-fallback" hidden>This browser can't show PDFs inside the page.<br>Use Download or Open in new tab above.</p>
+    </dialog>
+
     <footer>
       <span>© <span id="year">2026</span> John Cooper II · Harvey, LA</span>
     </footer>
@@ -705,6 +760,52 @@
       document.getElementById('new-badge-close').addEventListener('click', () => {
         badge.hidden = true;
       });
+    })();
+
+    // ---------- 4. PDF preview window ----------
+    // Any link to a .pdf opens in a window on the page instead of a new tab.
+    // Without JavaScript the links still work and open the PDF in a new tab.
+    (function pdfViewer() {
+      const dialog = document.getElementById('pdf-viewer');
+      if (typeof dialog.showModal !== 'function') return;  // very old browser: keep plain links
+
+      const frame = document.getElementById('pdf-frame');
+      const fallback = document.getElementById('pdf-fallback');
+      const title = document.getElementById('pdf-title');
+      const download = document.getElementById('pdf-download');
+      const newTab = document.getElementById('pdf-newtab');
+      // Most phones (e.g. Chrome on Android) can't draw a PDF inside a page.
+      const canEmbed = navigator.pdfViewerEnabled !== false;
+
+      // The window's title comes from the link's data-title, the list item it sits in, or its card heading.
+      const nameFor = (link) =>
+        link.dataset.title ||
+        link.closest('li')?.querySelector('span')?.textContent ||
+        link.closest('.cert')?.querySelector('h3')?.textContent ||
+        'Document';
+
+      document.querySelectorAll('a[href$=".pdf"]').forEach((link) => {
+        link.addEventListener('click', (event) => {
+          // Let Ctrl/Cmd/Shift/middle clicks open a tab the normal way.
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+          event.preventDefault();
+          const url = link.getAttribute('href');
+          title.textContent = nameFor(link).trim();
+          download.href = url;
+          download.setAttribute('download', decodeURIComponent(url.split('/').pop()));
+          newTab.href = url;
+          frame.hidden = !canEmbed;
+          fallback.hidden = canEmbed;
+          if (canEmbed) frame.src = url;
+          dialog.showModal();
+        });
+      });
+
+      document.getElementById('pdf-close').addEventListener('click', () => dialog.close());
+      // Clicking the dark area outside the window closes it too. (Esc works on its own.)
+      dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+      // Unload the PDF when closed so it isn't left running in the background.
+      dialog.addEventListener('close', () => { frame.removeAttribute('src'); });
     })();
 
     // Keep the footer year current.
