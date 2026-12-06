@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Subnet Calculator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Subnet Calculator</h1>
+      <p class="lede">Enter an IPv4 address and a mask in either form: <code>/24</code> or <code>255.255.255.0</code>.</p>
+    </header>
+
+    <form id="calc-form" class="inputs" novalidate>
+      <div class="field">
+        <label for="ip">IP address</label>
+        <input id="ip" name="ip" type="text" inputmode="decimal" autocomplete="off"
+               spellcheck="false" placeholder="192.168.1.10" value="192.168.1.10"
+               aria-describedby="ip-error">
+        <p class="error" id="ip-error" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="mask">Mask</label>
+        <input id="mask" name="mask" type="text" inputmode="decimal" autocomplete="off"
+               spellcheck="false" placeholder="/24 or 255.255.255.0" value="/24"
+               aria-describedby="mask-error">
+        <p class="error" id="mask-error" role="alert"></p>
+      </div>
+    </form>
+
+    <section id="results" class="results" aria-live="polite">
+      <h2>Results</h2>
+      <dl class="grid">
+        <div><dt>Network address<button type="button" class="info" data-tip="network" aria-label="About network address">i</button></dt><dd id="out-network">—</dd></div>
+        <div><dt>Broadcast address<button type="button" class="info" data-tip="broadcast" aria-label="About broadcast address">i</button></dt><dd id="out-broadcast">—</dd></div>
+        <div><dt>First usable host<button type="button" class="info" data-tip="first" aria-label="About first usable host">i</button></dt><dd id="out-first">—</dd></div>
+        <div><dt>Last usable host<button type="button" class="info" data-tip="last" aria-label="About last usable host">i</button></dt><dd id="out-last">—</dd></div>
+        <div><dt>Usable hosts<button type="button" class="info" data-tip="usable" aria-label="About usable hosts">i</button></dt><dd id="out-usable">—</dd></div>
+        <div><dt>Subnet mask (CIDR)<button type="button" class="info" data-tip="cidr" aria-label="About CIDR subnet mask">i</button></dt><dd id="out-cidr">—</dd></div>
+        <div><dt>Subnet mask (dotted)<button type="button" class="info" data-tip="mask" aria-label="About dotted subnet mask">i</button></dt><dd id="out-mask">—</dd></div>
+        <div><dt>Wildcard mask <span class="hint">(Cisco ACL)</span><button type="button" class="info" data-tip="wildcard" aria-label="About wildcard mask">i</button></dt><dd id="out-wildcard">—</dd></div>
+      </dl>
+      <p class="note" id="out-note"></p>
+
+      <h2>Binary view<button type="button" class="info" data-tip="binary" aria-label="About the binary view">i</button></h2>
+      <p class="legend">
+        <span class="bits-net">Network bits</span>
+        <span class="bits-host">Host bits</span>
+      </p>
+      <table class="binary">
+        <tbody id="out-binary"></tbody>
+      </table>
+    </section>
+
+    <section id="test-results" class="tests" hidden>
+      <h2>Tests</h2>
+      <p id="test-summary"></p>
+      <ul id="test-list"></ul>
+    </section>
+  </main>
+
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+
+  <script src="subnet.js"></script>
+  <script src="app.js"></script>
+  <script src="tests.js"></script>
+</body>
+</html>

@@ -1,100 +1,226 @@
-<!DOCTYPE HTML>
-<html>
-    <head>
-        <title>John's Gaming Hub</title>
-          <style type="text/css">
-            body {
-                background-image: url(https://static.lolwallpapers.net/2017/02/5897079d48223.jpg);
-                color: rgb(45, 45, 45);
-                padding: 10px;
-                font-family: fantasy; 
-            }
-            header {
-                font-size: 1.5em;
-                font-weight: bold;
-            }
-            [id=all-contents] {
-                max-width: 800px;
-                margin: auto;
-            }
-    
-            /* navigation menu */
-            nav {
-                margin: 0 auto;
-                margin-bottom: 20px;
-                display: flex;
-                padding: 10px;
-            }
-            nav header {
-                display: flex;
-                align-items: center;
-                color: rgb(255, 255, 255);
-                flex: 1;
-            }
-            nav ul {
-                list-style-image: none;
-            }
-            nav li {
-                display: inline-block;
-                padding: 0 10px;
-            }
-            nav a {
-                text-decoration: none;
-                color: #fff;
-            }
-    
-            /* main container area beneath menu */
-            main {
-                display: flex;
-            }
-            [class=sidebar] {
-                margin-right: 25px;
-                padding: 10px;
-            }
-            [class=sidebar] img {
-                width: 200px;
-            }
-            [class=content] {
-                flex: 1;
-                padding: 15px;
-            }
-            [class=interests] header {
-                font-size: 1.25em;
-            }
-        </style>
-        <style type="text/css">
-            p {
-                color: rgb(00, 00, 00);
-            }
-            h1 {
-                font-family: fantasy;
-            }
-            div {
-    border: 2px solid;
-    border-radius: 25px;
-    color: rgb(255, 255, 255);
-            }
-        </style>
-        
-    </head>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portfolio · John Cooper II</title>
+  <meta name="description" content="Projects by John Cooper II from Operation Spark, 2017–2018: browser games, animation, and JavaScript exercises.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1020'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' font-weight='700' fill='%23f5b544' text-anchor='middle'%3EJC%3C/text%3E%3C/svg%3E">
+  <style>
+    /* Same "Midnight + amber" theme as index.html. If you change the colors there, change them here too. */
+    :root {
+      --bg: #0b1020;
+      --bg-raised: #141b2e;
+      --border: #263152;
+      --text: #dbe2f0;
+      --heading: #f4f6fb;
+      --muted: #8a96b3;
+      --accent: #f5b544;
+      --accent-dim: #8a6a2e;
+      --glow-1: rgba(245, 181, 68, 0.06);
+      --glow-2: rgba(76, 110, 245, 0.08);
+      --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --max: 960px;
+    }
 
-    <body>
-                <nav>
-            <header>John's Naptime Hub</header>
-            <ul>
-                <li><a href="index.html">Home</a></li>
-                <li><a href="portfolio.html">Portfolio</a></li>
-                <li><a href="studies.html">Studies</a></li>
-            </ul>
-        </nav>
-                <main>
-            <div class="content">
-                <h1>Portfoli0</h1>
-                <ul id="portfolio">
-                </ul>
-            </div>
-        </main>
-        <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.3/jquery.min.js"></script>
-        <script id="portfolioScript">$(document).ready(function() {$.getJSON('projects/projects.json').then(function(data) { data.projects.forEach(function(project){ $('#portfolio').append('<li><a href="projects/' + project.name + '/">' + project.title + ' : ' + project.description + '</a></li>'); }); }); });</script>
-    </body>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 0%, var(--glow-1), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 90% 10%, var(--glow-2), transparent 70%),
+        var(--bg);
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 17px;
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+
+    /* Nav */
+    nav {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(11, 16, 32, 0.85);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+    nav .brand { font-family: var(--mono); color: var(--heading); font-weight: 700; }
+    nav .brand span { color: var(--accent); }
+    nav ul { list-style: none; display: flex; gap: 22px; margin: 0; padding: 0; }
+    nav ul a { color: var(--muted); font-size: 0.92rem; }
+    nav ul a:hover { color: var(--text); text-decoration: none; }
+    nav ul a[aria-current="page"] { color: var(--accent); }
+
+    /* Page heading */
+    header { padding: 56px 0 8px; }
+    h1 {
+      font-family: var(--mono); font-size: 1.4rem; font-weight: 600;
+      color: var(--accent); margin: 0 0 12px; letter-spacing: 0.02em;
+    }
+    h1::before { content: "## "; color: var(--accent-dim); }
+
+    /* Eras: one block per period, newest first */
+    .era { padding-top: 36px; }
+    .era h2 {
+      display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+      margin: 0 0 4px; font-size: 1.15rem; color: var(--heading);
+      padding-bottom: 8px; border-bottom: 1px solid var(--border);
+    }
+    .era-years { font-family: var(--mono); font-size: 0.9rem; color: var(--accent); }
+    .era-note { color: var(--muted); font-size: 0.92rem; margin: 10px 0 16px; }
+
+    /* Project cards */
+    .projects { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .project {
+      background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .project h3 { font-size: 1rem; margin: 0; color: var(--heading); }
+    .project .meta { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .project-desc { margin: 10px 0 0; font-size: 0.92rem; }
+    .project-links { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; font-family: var(--mono); font-size: 0.82rem; }
+    .project-links a::after { content: " ↗"; }
+
+    footer {
+      margin-top: 64px; padding: 24px 0 40px; border-top: 1px solid var(--border);
+      font-family: var(--mono); font-size: 0.8rem; color: var(--muted);
+    }
+
+    @media (max-width: 760px) {
+      nav ul { gap: 14px; }
+      .projects { grid-template-columns: 1fr; }
+      header { padding-top: 40px; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a class="brand" href="index.html" aria-label="John Cooper II, main page">JohnCooper<span>Ⅱ</span></a>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="portfolio.html" aria-current="page">Portfolio</a></li>
+        <li><a href="index.html#contact">Contact</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <!-- Coursework from Operation Spark (2017–2018). The projects live in projects/<name>/.
+         "Live demo" opens the project itself; "Code" opens its folder on GitHub.
+         The Subnet Calculator is a copy of github.com/john-cooper-2/subnet-calculator.
+         Circularity and Runtime have no live demo: the libraries they need are not in the repo. -->
+    <header>
+      <h1>portfolio</h1>
+    </header>
+
+    <!-- To add a project, copy a card into the right era (newest first). Add a new era above the others. -->
+    <section class="era">
+      <h2><span class="era-years">2026</span> Networking &amp; Cybersecurity</h2>
+      <p class="era-note">Tools built while studying for the Computer Networking &amp; Cyber Security A.A.S.</p>
+      <div class="projects">
+        <div class="project">
+          <h3>Subnet Calculator</h3>
+          <div class="meta">JavaScript · IPv4 subnetting · Dec 2026</div>
+          <p class="project-desc">Breaks an IPv4 address and mask into its network, broadcast, usable host range and wildcard mask, with a color-coded binary view. Backed by 109 unit tests.</p>
+          <div class="project-links">
+            <a href="projects/subnet-calculator/" target="_blank" rel="noopener">Live demo</a>
+            <a href="https://github.com/john-cooper-2/subnet-calculator" target="_blank" rel="noopener">Code</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="era">
+      <h2><span class="era-years">2017–2018</span> Operation Spark</h2>
+      <p class="era-note">Software &amp; web development coursework: browser games, animation, and JavaScript exercises checked by unit tests.</p>
+      <div class="projects">
+        <div class="project">
+          <h3>Underpants</h3>
+          <div class="meta">JavaScript · QUnit tests · Apr 2018</div>
+          <p class="project-desc">A utility library of functional programming helpers, written from scratch and checked by tests.</p>
+          <div class="project-links">
+            <a href="projects/underpants/" target="_blank" rel="noopener">Live demo</a>
+            <a href="https://github.com/john-cooper-2/john-cooper-2.github.io/tree/master/projects/underpants" target="_blank" rel="noopener">Code</a>
+          </div>
+        </div>
+        <div class="project">
+          <h3>Function Master</h3>
+          <div class="meta">JavaScript · functions · Apr 2018</div>
+          <p class="project-desc">Exercises in writing and using functions, in two parts: Test Master and Function Master.</p>
+          <div class="project-links">
+            <a href="projects/function-master/" target="_blank" rel="noopener">Live demo</a>
+            <a href="https://github.com/john-cooper-2/john-cooper-2.github.io/tree/master/projects/function-master" target="_blank" rel="noopener">Code</a>
+          </div>
+        </div>
+        <div class="project">
+          <h3>Matchy</h3>
+          <div class="meta">JavaScript · data structures · Mar 2018</div>
+          <p class="project-desc">A social network for animals, built by creating and reading objects and arrays on the fly.</p>
+          <div class="project-links">
+            <a href="projects/matchy/" target="_blank" rel="noopener">Live demo</a>
+            <a href="https://github.com/john-cooper-2/john-cooper-2.github.io/tree/master/projects/matchy" target="_blank" rel="noopener">Code</a>
+          </div>
+        </div>
+        <div class="project">
+          <h3>Scratch Pad</h3>
+          <div class="meta">JavaScript · Mocha / Chai tests · Jan 2018</div>
+          <p class="project-desc">JavaScript practice, written to pass unit tests.</p>
+          <div class="project-links">
+            <a href="projects/scratch-pad/" target="_blank" rel="noopener">Live demo</a>
+            <a href="https://github.com/john-cooper-2/john-cooper-2.github.io/tree/master/projects/scratch-pad" target="_blank" rel="noopener">Code</a>
+          </div>
+        </div>
+        <div class="project">
+          <h3>Runtime</h3>
+          <div class="meta">JavaScript · EaselJS · Dec 2017</div>
+          <p class="project-desc">A side-scroller game featuring HalleBot.</p>
+          <div class="project-links">
+            <a href="https://github.com/john-cooper-2/john-cooper-2.github.io/tree/master/projects/runtime" target="_blank" rel="noopener">Code</a>
+          </div>
+        </div>
+        <div class="project">
+          <h3>Circularity</h3>
+          <div class="meta">JavaScript · EaselJS · Oct 2017</div>
+          <p class="project-desc">A motion poem: circles drawn with random numbers and moved by velocity.</p>
+          <div class="project-links">
+            <a href="https://github.com/john-cooper-2/john-cooper-2.github.io/tree/master/projects/circularity" target="_blank" rel="noopener">Code</a>
+          </div>
+        </div>
+        <div class="project">
+          <h3>Platformer</h3>
+          <div class="meta">JavaScript · Phaser · Oct 2017</div>
+          <p class="project-desc">A cannon-dodging, collectible-grabbing adventure game for HalleBot.</p>
+          <div class="project-links">
+            <a href="projects/platformer/" target="_blank" rel="noopener">Live demo</a>
+            <a href="https://github.com/john-cooper-2/john-cooper-2.github.io/tree/master/projects/platformer" target="_blank" rel="noopener">Code</a>
+          </div>
+        </div>
+        <div class="project">
+          <h3>Bouncing Box</h3>
+          <div class="meta">JavaScript · jQuery · Sep 2017</div>
+          <p class="project-desc">A first taste of game development on the web: click the moving box before it gets away.</p>
+          <div class="project-links">
+            <a href="projects/bouncing-box/" target="_blank" rel="noopener">Live demo</a>
+            <a href="https://github.com/john-cooper-2/john-cooper-2.github.io/tree/master/projects/bouncing-box" target="_blank" rel="noopener">Code</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>© <span id="year">2026</span> John Cooper II · Harvey, LA</span>
+    </footer>
+  </main>
+
+  <script>
+    // Keep the footer year current.
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
 </html>
