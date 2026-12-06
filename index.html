@@ -322,6 +322,28 @@
       #portfolio-view header { padding-top: 40px; }
     }
 
+    /* ---------- TEST FEATURE: name flies into the logo (script section 6) ----------
+       At the top of the page the menu-bar logo is hidden and the big "John Cooper II" shows.
+       Scrolling down shrinks the name up into the logo's spot, where it turns into the logo.
+       To turn it off: set BRAND_MORPH = false in script section 6. To remove it: delete this
+       block and script section 6. The classes are added by the script, so without it nothing here applies. */
+    html.brand-morph nav .brand { opacity: 0; pointer-events: none; }
+    html.brand-morph.brand-docked nav .brand { pointer-events: auto; }
+    html.brand-morph .hero h1 {
+      position: relative; z-index: 11;   /* above the sticky menu bar while it travels */
+      transform-origin: left center; will-change: transform, opacity;
+    }
+    /* The "II" is amber in the big name too, so it matches the logo's Ⅱ the whole way. */
+    html.brand-morph .hero h1 span { color: var(--accent); }
+    /* Same font as the logo, so the name and the logo look like one thing. */
+    html.brand-morph .hero h1 { font-family: var(--mono); font-weight: 700; letter-spacing: -0.02em; }
+    /* On phones the "New entry" badge sits in the name's path: fade it out while the name passes. */
+    html.brand-morph .new-badge { transition: opacity 0.2s ease; }
+    html.brand-morph .new-badge.make-way { opacity: 0; pointer-events: none; }
+    /* The portfolio view has no big name, so the logo always shows there. */
+    html.brand-morph body.viewing-portfolio nav .brand { opacity: 1 !important; pointer-events: auto; }
+    /* ---------- end of test feature ---------- */
+
     /* Narrow phones: not enough room for four links next to the logo, so drop Experience. */
     @media (max-width: 480px) {
       nav ul li.hide-xs { display: none; }
@@ -367,7 +389,7 @@
 
     <!-- ---------- Hero ---------- -->
     <header class="hero">
-      <h1>John Cooper II</h1>
+      <h1>John Cooper <span>II</span></h1>
       <p class="role">IT · Networking · Cybersecurity</p>
       <p class="lede">
         An ex-regional manager turned full-time student. Currently majoring in Computer Networking
@@ -965,6 +987,94 @@
 
       window.addEventListener('hashchange', route);
       if (location.hash === '#portfolio') route();
+    })();
+
+    // ---------- 6. TEST FEATURE: name flies into the logo ----------
+    // As you scroll down, the hero's "John Cooper II" shrinks and rises into the menu-bar logo's spot,
+    // then fades into the logo. Scrolling back to the top reverses it.
+    // Set BRAND_MORPH to false to switch it off (the page goes back to how it was before).
+    const BRAND_MORPH = true;
+    (function brandMorph() {
+      if (!BRAND_MORPH) return;
+      const name = document.querySelector('.hero h1');
+      const brand = document.querySelector('nav .brand');
+      if (!name || !brand) return;
+      const root = document.documentElement;
+      root.classList.add('brand-morph');
+
+      // Measured with the page at rest:
+      let distance = 1;  // how far you scroll before the name reaches the logo
+      let scale = 1;     // how small the name gets: the logo's width ÷ the name's width
+      let shiftX = 0;    // sideways nudge so the name's left edge lands on the logo's
+
+      // The width of the text itself, not the whole-row-wide heading box.
+      const textBox = (el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect();
+      };
+
+      function measure() {
+        name.style.transform = '';
+        const n = textBox(name);
+        const b = textBox(brand);
+        if (!n.width) { update(); return; }  // name not on screen (portfolio view): nothing to measure
+        // The menu bar sticks to the top, so the logo's spot on screen never changes while scrolling.
+        // The name moves up 1px per 1px scrolled, so it meets the logo after (its centre − the logo's centre).
+        const nameCentre = n.top + n.height / 2 + window.scrollY;
+        const brandCentre = b.top + b.height / 2;
+        distance = Math.max(1, nameCentre - brandCentre);
+        scale = b.width / n.width;
+        shiftX = b.left - n.left;
+        update();
+      }
+
+      const clamp01 = (x) => Math.min(1, Math.max(0, x));
+
+      function update() {
+        const p = clamp01(window.scrollY / distance);  // 0 at the top, 1 when it reaches the logo
+        if (reduceMotion) {
+          // No movement: just swap once the name has scrolled up to the menu bar.
+          name.style.opacity = p >= 1 ? 0 : 1;
+          brand.style.opacity = p >= 1 ? 1 : 0;
+        } else {
+          name.style.transform = `translateX(${shiftX * p}px) scale(${1 + (scale - 1) * p})`;
+          // Cross-fade over the last fifth of the trip.
+          const fade = clamp01((p - 0.8) / 0.2);
+          name.style.opacity = 1 - fade;
+          brand.style.opacity = fade;
+        }
+        // If the moving name overlaps the "New entry" badge (phones), fade the badge out until it has passed.
+        const badge = document.getElementById('new-badge');
+        if (badge && !badge.hidden) {
+          const a = textBox(name);
+          const c = badge.getBoundingClientRect();
+          const overlaps = name.style.opacity !== '0' && a.width > 0 &&
+            a.left < c.right && a.right > c.left && a.top < c.bottom && a.bottom > c.top;
+          badge.classList.toggle('make-way', overlaps);
+        }
+
+        // The portfolio view has no big name, so the logo counts as docked there.
+        const docked = p >= 1 || document.body.classList.contains('viewing-portfolio');
+        root.classList.toggle('brand-docked', docked);
+        // While the logo is invisible, keep it out of the Tab order.
+        if (docked) brand.removeAttribute('tabindex');
+        else brand.setAttribute('tabindex', '-1');
+      }
+
+      // Update at most once per frame while scrolling.
+      let queued = false;
+      window.addEventListener('scroll', () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => { queued = false; update(); });
+      }, { passive: true });
+      window.addEventListener('resize', measure);
+      // Switching between the main page and the portfolio (script section 5) changes what's on screen.
+      window.addEventListener('hashchange', () => requestAnimationFrame(measure));
+      document.addEventListener('portfolioshown', measure);
+      document.fonts?.ready.then(measure);  // re-measure once the web fonts have loaded
+      measure();
     })();
 
     // Keep the footer year current.
