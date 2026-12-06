@@ -39,7 +39,7 @@
   font-size: 0.82rem;         /* slightly smaller than the body text */
   font-weight: 600;
   line-height: 1.2;
-  white-space: nowrap;        /* short hints stay on one line */
+  white-space: pre;           /* never wraps on its own; a line break in the text starts a new line */
 
   /* Hidden until callout.js adds .is-visible (after the 1.5s delay). */
   opacity: 0;
