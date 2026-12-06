@@ -12,25 +12,43 @@
   --error: #c62828;
   --pass: #2e7d32;
   --mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #12161c;
-    --surface: #1b2129;
-    --text: #e4e8ee;
-    --muted: #9aa5b4;
-    --border: #2d3540;
-    --accent: #6ea1ff;
-    --net: #8db4ff;
-    --net-bg: #1d2a42;
-    --host: #ffb46b;
-    --host-bg: #3a2914;
-    --error: #ff7b7b;
-    --pass: #7bd389;
-  }
+/* Dark mode, set by theme.js (the light/dark button, or the device's setting). */
+:root[data-theme="dark"] {
+  --bg: #12161c;
+  --surface: #1b2129;
+  --text: #e4e8ee;
+  --muted: #9aa5b4;
+  --border: #2d3540;
+  --accent: #6ea1ff;
+  --net: #8db4ff;
+  --net-bg: #1d2a42;
+  --host: #ffb46b;
+  --host-bg: #3a2914;
+  --error: #ff7b7b;
+  --pass: #7bd389;
+  color-scheme: dark;
 }
+
+/* Light/dark button, top right of the header */
+.theme-toggle {
+  float: right;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.theme-toggle:hover { color: var(--text); }
+.theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-toggle svg { width: 1.1rem; height: 1.1rem; }
 
 * { box-sizing: border-box; }
 
@@ -123,9 +141,7 @@ code { font-family: var(--mono); font-size: 0.95em; }
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-@media (prefers-color-scheme: dark) {
-  .btn:not(.btn-quiet) { color: #0d1117; }
-}
+[data-theme="dark"] .btn:not(.btn-quiet) { color: #0d1117; }
 
 /* An on/off switch drawn over a real checkbox (still keyboard and screen-reader friendly). */
 .switch {
