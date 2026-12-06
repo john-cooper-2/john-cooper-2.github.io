@@ -510,15 +510,28 @@
     }
     /* No colours to pick in charcoal mode, so the swatches step aside. */
     html.theme-resume[data-mode="light"][data-light-accent="mono"] .theme-control :is(.divider, .swatches) { display: none; }
+    /* A pull-out tab on the left edge: only the arrow handle shows until you hover over it
+       (or tab into it, or tap it on a phone); then the whole pill slides out. */
     .light-style {
-      position: fixed; left: 16px; bottom: 16px; z-index: 30;
-      display: none; align-items: center; gap: 4px; padding: 4px;
-      background: var(--bg-raised); border: 1px solid var(--border); border-radius: 999px;
+      position: fixed; left: 0; bottom: 16px; z-index: 30;
+      display: none; align-items: center; gap: 4px; padding: 4px 4px 4px 10px;
+      background: var(--bg-raised); border: 1px solid var(--border); border-left: 0;
+      border-radius: 0 999px 999px 0;
       box-shadow: 0 6px 24px var(--shadow);
       font-family: var(--sans); font-size: 0.78rem; font-weight: 600;
+      transform: translateX(calc(-100% + 30px));   /* tucked away: just the handle peeks out */
+      transition: transform 0.25s ease;
     }
+    .light-style:hover, .light-style:focus-within, .light-style.open { transform: none; }
     html.theme-resume[data-mode="light"] .light-style { display: flex; }  /* only matters in light mode */
-    .light-style span { padding: 0 6px 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.7rem; }
+    .light-style .label { padding: 0 6px 0 0; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.7rem; }
+    .light-style .handle {
+      display: flex; align-items: center; justify-content: center; width: 22px; height: 26px;
+      color: var(--muted); cursor: pointer;
+    }
+    .light-style .handle svg { width: 14px; height: 14px; transition: transform 0.25s ease; }
+    .light-style:is(:hover, :focus-within, .open) .handle svg { transform: rotate(180deg); }  /* arrow points back in */
+    @media (prefers-reduced-motion: reduce) { .light-style, .light-style .handle svg { transition: none; } }
     .light-style button {
       padding: 5px 12px; border: 0; border-radius: 999px; cursor: pointer;
       background: transparent; color: var(--muted); font: inherit;
@@ -722,12 +735,13 @@
         document.body.appendChild(control);
 
         // Light mode style pill (bottom left, light mode only): "Charcoal" (pure resume) or
-        // "Colours" (resume + the chosen accent).
+        // "Colours" (resume + the chosen accent). It's a pull-out tab: hover slides it out, and on
+        // a phone a tap on the handle does, with a tap anywhere else tucking it back.
         const style = document.createElement('div');
         style.className = 'light-style';
         style.setAttribute('role', 'group');
         style.setAttribute('aria-label', 'Light mode style');
-        style.innerHTML = '<span>Light</span>';
+        style.innerHTML = '<span class="label">Light</span>';
         for (const [id, label] of [['mono', 'Charcoal'], ['colour', 'Colours']]) {
           const b = document.createElement('button');
           b.type = 'button';
@@ -740,6 +754,15 @@
           });
           style.appendChild(b);
         }
+        const handle = document.createElement('span');
+        handle.className = 'handle';
+        handle.setAttribute('aria-hidden', 'true');  // the buttons themselves are reachable by keyboard
+        handle.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+        handle.addEventListener('click', () => style.classList.toggle('open'));
+        style.appendChild(handle);
+        document.addEventListener('click', (e) => {
+          if (!style.contains(e.target)) style.classList.remove('open');
+        });
         document.body.appendChild(style);
       });
     }
