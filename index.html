@@ -809,8 +809,8 @@
     // To flag something as new, add two attributes to it in the HTML:
     //   data-new="YYYY-MM-DD"            the date it was added
     //   data-new-label="what it is"      the badge text, e.g. "4 IC3 certifications"
-    // It also needs an id. The badge points at the newest item; every item stays tagged
-    // "NEW" for NEW_FOR_DAYS days, then the tag and badge disappear on their own.
+    // It also needs an id. The badge points at the newest item, and only that item gets the "NEW" tag
+    // (so the tag always matches the badge). After NEW_FOR_DAYS days the tag and badge disappear on their own.
     const NEW_FOR_DAYS = 30;
 
     // Older versions saved "closed" in the browser for good. Clear that so the badge comes back.
@@ -824,20 +824,21 @@
       });
       if (!fresh.length) return;
 
-      // An item with data-new-open (like the Portfolio menu link) points at something on the portfolio:
-      // data-new-open is the id of a card in portfolio.html. The "NEW" tag goes on that card, each time
-      // the portfolio is shown, instead of on the link itself.
-      const pointers = fresh.filter((el) => el.dataset.newOpen);
-      fresh.filter((el) => !el.dataset.newOpen).forEach((el) => el.classList.add('is-new'));
-      const tagPortfolioCards = () => pointers.forEach((el) => {
-        document.getElementById(el.dataset.newOpen)?.classList.add('is-new');
-      });
-      document.addEventListener('portfolioshown', tagPortfolioCards);
-
       // ISO dates (YYYY-MM-DD) sort correctly as plain text, so the last one is the newest.
       const newestDate = fresh.map((el) => el.dataset.new).sort().pop();
       const newest = fresh.filter((el) => el.dataset.new === newestDate);
       const target = newest[0];
+
+      // Only the newest item(s), the ones the badge points at, get the "NEW" tag.
+      // An item with data-new-open (like the Portfolio menu link) points at something on the portfolio:
+      // data-new-open is the id of a card in portfolio.html. The tag goes on that card, each time
+      // the portfolio is shown, instead of on the link itself.
+      const pointers = newest.filter((el) => el.dataset.newOpen);
+      newest.filter((el) => !el.dataset.newOpen).forEach((el) => el.classList.add('is-new'));
+      const tagPortfolioCards = () => pointers.forEach((el) => {
+        document.getElementById(el.dataset.newOpen)?.classList.add('is-new');
+      });
+      document.addEventListener('portfolioshown', tagPortfolioCards);
 
       const badge = document.getElementById('new-badge');
       const link = document.getElementById('new-badge-link');
