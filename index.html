@@ -285,6 +285,48 @@
       .flash { animation: none; outline: 2px solid var(--accent); outline-offset: 2px; }
     }
 
+    /* ---------- Portfolio view (filled in by script section 5) ----------
+       Clicking Portfolio swaps the page content for portfolio.html's content.
+       These rules copy that page's styles; everything is inside #portfolio-view so the main page is untouched. */
+    #portfolio-view[hidden], #top[hidden] { display: none; }
+    #portfolio-view header { padding: 56px 0 8px; }
+    #portfolio-view h1 {
+      font-family: var(--mono); font-size: 1.4rem; font-weight: 600;
+      color: var(--accent); margin: 0 0 12px; letter-spacing: 0.02em;
+    }
+    #portfolio-view h1::before { content: "## "; color: var(--accent-dim); }
+    #portfolio-view .era { padding: 36px 0 0; }
+    #portfolio-view .era h2 {
+      display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+      margin: 0 0 4px; font-family: var(--sans); font-size: 1.15rem; font-weight: 700; color: var(--heading);
+      padding-bottom: 8px; border-bottom: 1px solid var(--border); letter-spacing: 0;
+    }
+    #portfolio-view .era h2::before { content: none; }
+    #portfolio-view .era-years { font-family: var(--mono); font-size: 0.9rem; color: var(--accent); }
+    #portfolio-view .era-note { color: var(--muted); font-size: 0.92rem; margin: 10px 0 16px; }
+    #portfolio-view .projects { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    #portfolio-view .project {
+      background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px;
+      padding: 16px 18px;
+    }
+    #portfolio-view .project h3 { font-size: 1rem; margin: 0; color: var(--heading); }
+    #portfolio-view .project .meta { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    #portfolio-view .project-desc { margin: 10px 0 0; font-size: 0.92rem; }
+    #portfolio-view .project-links { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; font-family: var(--mono); font-size: 0.82rem; }
+    #portfolio-view .project-links a::after { content: " ↗"; }
+    nav ul a[aria-current="page"] { color: var(--accent); }
+    /* The "New entry" badge points at the main page, so hide it while the portfolio is showing. */
+    body.viewing-portfolio .new-badge { display: none; }
+    @media (max-width: 760px) {
+      #portfolio-view .projects { grid-template-columns: 1fr; }
+      #portfolio-view header { padding-top: 40px; }
+    }
+
+    /* Narrow phones: not enough room for four links next to the logo, so drop Experience. */
+    @media (max-width: 480px) {
+      nav ul li.hide-xs { display: none; }
+    }
+
     @media (max-width: 760px) {
       nav ul { gap: 14px; }
       nav ul li.hide-sm { display: none; }
@@ -306,7 +348,8 @@
       <a class="brand" href="#top" aria-label="John Cooper II, back to top">JohnCooper<span>Ⅱ</span></a>
       <ul>
         <li><a href="#about">About</a></li>
-        <li><a href="#experience">Experience</a></li>
+        <li class="hide-xs"><a href="#experience">Experience</a></li>
+        <li><a href="portfolio.html" id="portfolio-link">Portfolio</a></li>
         <li class="hide-sm"><a href="#certifications">Certs</a></li>
         <li class="hide-sm"><a href="#skills">Skills</a></li>
         <li><a href="#contact">Contact</a></li>
@@ -615,6 +658,9 @@
     </footer>
   </main>
 
+  <!-- Portfolio view: script section 5 fills this from portfolio.html when Portfolio is clicked. -->
+  <main class="wrap" id="portfolio-view" hidden></main>
+
   <script>
     // ---------- 1. Typing animation for the traceroute terminal (plays once) ----------
     // Each class is one "hop". Status is 'done', 'now' (in progress) or 'pending';
@@ -806,6 +852,65 @@
       dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
       // Unload the PDF when closed so it isn't left running in the background.
       dialog.addEventListener('close', () => { frame.removeAttribute('src'); });
+    })();
+
+    // ---------- 5. Portfolio view ----------
+    // Clicking Portfolio swaps the page content for the portfolio without opening a new page.
+    // The projects themselves live only in portfolio.html: this loads that page's content once and shows it here,
+    // so there is one place to edit. The address becomes #portfolio, so Back, refresh and shared links all work.
+    (function portfolioView() {
+      const home = document.getElementById('top');
+      const view = document.getElementById('portfolio-view');
+      const link = document.getElementById('portfolio-link');
+      let loaded = null;  // the fetch, kept so it only happens once
+
+      function load() {
+        loaded = loaded || fetch('portfolio.html')
+          .then((response) => { if (!response.ok) throw new Error(response.status); return response.text(); })
+          .then((text) => {
+            const page = new DOMParser().parseFromString(text, 'text/html');
+            view.innerHTML = page.querySelector('main').innerHTML;
+            const year = view.querySelector('#year');
+            if (year) { year.removeAttribute('id'); year.textContent = new Date().getFullYear(); }
+          });
+        return loaded;
+      }
+
+      function show(portfolio) {
+        home.hidden = portfolio;
+        view.hidden = !portfolio;
+        document.body.classList.toggle('viewing-portfolio', portfolio);
+        if (portfolio) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      }
+
+      // Decide what to show from the address: #portfolio is the portfolio, anything else the main page.
+      function route() {
+        if (location.hash === '#portfolio') {
+          load().then(() => { show(true); window.scrollTo({ top: 0, behavior: 'instant' }); })
+                .catch(() => { location.href = 'portfolio.html'; });  // couldn't load it here: open the page itself
+        } else if (home.hidden) {
+          // Coming back from the portfolio: show the main page, then jump to the section that was asked for.
+          show(false);
+          const target = location.hash && document.getElementById(location.hash.slice(1));
+          if (target) {
+            target.closest('.reveal')?.classList.add('visible');
+            target.scrollIntoView({ behavior: 'instant' });
+          } else {
+            window.scrollTo({ top: 0, behavior: 'instant' });
+          }
+        }
+      }
+
+      link.addEventListener('click', (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;  // new-tab clicks work as normal
+        event.preventDefault();
+        if (location.hash === '#portfolio') window.scrollTo({ top: 0, behavior: 'instant' });
+        else location.hash = 'portfolio';  // triggers route() below
+      });
+
+      window.addEventListener('hashchange', route);
+      if (location.hash === '#portfolio') route();
     })();
 
     // Keep the footer year current.
