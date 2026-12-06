@@ -347,7 +347,7 @@
 
     /* ---------- TEST FEATURE: section wheel, desktop only (script section 7) ----------
        A wheel in the empty space left of the content. The section you're reading sits in the
-       middle in amber; the ones above and below it are faded and can be clicked to jump there.
+       middle in amber; the two above and two below it are faded and can be clicked to jump there.
        It turns as you scroll. Phones and tablets never get it: the script only builds it on wide
        screens with a mouse, and these rules only match inside the same media query.
        To turn it off: set SECTION_WHEEL = false in script section 7. To remove it: delete this
@@ -356,7 +356,7 @@
       .section-wheel {
         position: fixed; top: 50%; z-index: 5;
         left: max(16px, calc((100vw - var(--max)) / 4 - 80px));  /* middle of the left margin */
-        width: 160px; height: 160px; margin-top: -80px;
+        width: 160px; height: 240px; margin-top: -120px;  /* room for 5 rows of 40px plus the fade */
         overflow: hidden;
         font-family: var(--mono); font-size: 0.85rem;
         /* Fade the top and bottom edges so items roll in and out of view. */
@@ -1144,7 +1144,7 @@
 
     // ---------- 7. TEST FEATURE: section wheel (desktop only) ----------
     // A wheel to the left of the content that follows the section you're reading. That section sits
-    // in the middle in amber; the one above and the one below are faded, and clicking one jumps there.
+    // in the middle in amber; the two above and two below are faded, and clicking one jumps there.
     // It only runs on wide screens with a mouse, so phones and tablets are unaffected.
     // Set SECTION_WHEEL to false to switch it off (the page goes back to how it was before).
     const SECTION_WHEEL = true;
@@ -1206,9 +1206,9 @@
           const d = i - pos;                       // rows away from the centre line
           const dist = Math.abs(d);
           const a = s.link;
-          a.style.transform = `translateY(${d * ROW}px) scale(${1 - Math.min(dist, 1.5) * 0.12})`;
-          const visible = dist < 1.5;
-          a.style.opacity = visible ? 1 - dist * 0.45 : 0;  // 1 in focus, 0.55 one row away, hidden beyond
+          a.style.transform = `translateY(${d * ROW}px) scale(${1 - Math.min(dist, 2.5) * 0.08})`;
+          const visible = dist < 2.5;  // 5 in view: the one in focus plus two either side
+          a.style.opacity = visible ? 1 - dist * 0.3 : 0;  // 1 in focus, 0.7 one row away, 0.4 two away
           a.style.pointerEvents = visible ? '' : 'none';
           a.tabIndex = visible ? 0 : -1;
           if (i === current) a.setAttribute('aria-current', 'true');
