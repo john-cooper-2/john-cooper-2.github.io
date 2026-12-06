@@ -343,13 +343,11 @@
     /* The portfolio view has no big name, so the logo always shows there. */
     html.brand-morph body.viewing-portfolio nav .brand { opacity: 1 !important; pointer-events: auto; }
 
-    /* ---------- TEST FEATURE: section wheel, desktop only (script section 7) ----------
+    /* ---------- Section wheel, desktop only (script section 7) ----------
        A wheel in the empty space left of the content. The section you're reading sits in the
        middle in amber; the two above and two below it are faded and can be clicked to jump there.
        It turns as you scroll. Phones and tablets never get it: the script only builds it on wide
-       screens with a mouse, and these rules only match inside the same media query.
-       To turn it off: set SECTION_WHEEL = false in script section 7. To remove it: delete this
-       block and script section 7. */
+       screens with a mouse, and these rules only match inside the same media query. */
     @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
       .section-wheel {
         position: fixed; top: 50%; z-index: 5;
@@ -386,7 +384,6 @@
          set when the wheel is built, so phones keep every link. */
       html.has-section-wheel nav li.wheel-dup { display: none; }
     }
-    /* ---------- end of test feature ---------- */
 
     /* Narrow phones: not enough room for four links next to the logo, so drop Experience. */
     @media (max-width: 480px) {
@@ -1137,14 +1134,11 @@
       measure();
     })();
 
-    // ---------- 7. TEST FEATURE: section wheel (desktop only) ----------
+    // ---------- 7. Section wheel (desktop only) ----------
     // A wheel to the left of the content that follows the section you're reading. That section sits
     // in the middle in amber; the two above and two below are faded, and clicking one jumps there.
     // It only runs on wide screens with a mouse, so phones and tablets are unaffected.
-    // Set SECTION_WHEEL to false to switch it off (the page goes back to how it was before).
-    const SECTION_WHEEL = true;
     (function sectionWheel() {
-      if (!SECTION_WHEEL) return;
       const desktop = window.matchMedia('(min-width: 1280px) and (hover: hover) and (pointer: fine)');
 
       // The stops on the wheel, top to bottom. "home" is the hero at the top of the page.
