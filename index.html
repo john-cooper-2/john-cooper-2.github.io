@@ -508,8 +508,6 @@
     html.theme-resume[data-mode="light"][data-light-accent="mono"] .callout {
       box-shadow: 0 0 0 1px #71717a, 0 4px 14px rgba(0, 0, 0, 0.25);
     }
-    /* No colours to pick in charcoal mode, so the swatches step aside. */
-    html.theme-resume[data-mode="light"][data-light-accent="mono"] .theme-control :is(.divider, .swatches) { display: none; }
     /* A pull-out tab on the left edge: only the arrow handle shows until you hover over it
        (or tab into it, or tap it on a phone); then the whole pill slides out. */
     .light-style {
@@ -723,6 +721,9 @@
             save('theme-accent', a.id);
             swatches.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
             control.classList.remove('open');
+            // Picking a colour in light mode while it's on Charcoal switches it to Colours, so the
+            // colour actually shows.
+            if (root.dataset.mode === 'light' && root.dataset.lightAccent === 'mono') setLightStyle('colour');
           });
           swatches.appendChild(b);
         }
@@ -737,6 +738,12 @@
         // Light mode style pill (bottom left, light mode only): "Charcoal" (pure resume) or
         // "Colours" (resume + the chosen accent). It's a pull-out tab: hover slides it out, and on
         // a phone a tap on the handle does, with a tap anywhere else tucking it back.
+        // Switches the light mode style (also used by the colour list above) and updates the pill.
+        function setLightStyle(id) {
+          root.dataset.lightAccent = id;
+          save('theme-light-style', id);
+          style.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.style === id)));
+        }
         const style = document.createElement('div');
         style.className = 'light-style';
         style.setAttribute('role', 'group');
@@ -746,12 +753,9 @@
           const b = document.createElement('button');
           b.type = 'button';
           b.textContent = label;
+          b.dataset.style = id;
           b.setAttribute('aria-pressed', String(root.dataset.lightAccent === id));
-          b.addEventListener('click', () => {
-            root.dataset.lightAccent = id;
-            save('theme-light-style', id);
-            style.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-          });
+          b.addEventListener('click', () => setLightStyle(id));
           style.appendChild(b);
         }
         const handle = document.createElement('span');
