@@ -115,6 +115,21 @@ function calculate(ip, prefix) {
   };
 }
 
+// 8. A random practice problem: an address plus a mask written as "/24" or
+// "255.255.255.0" (half the time each). The first octet is 1-223 without 127,
+// so it is an ordinary unicast address (no loopback, multicast or reserved
+// ranges); the prefix is /8 to /30, the range worth practising by hand.
+// `rand` returns a number in [0, 1) like Math.random; tests pass a fixed one.
+function randomProblem(rand = Math.random) {
+  const between = (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
+  let first = between(1, 222);
+  if (first >= 127) first++; // skip 127 (loopback): 127..222 become 128..223
+  const ip = [first, between(0, 255), between(0, 255), between(0, 255)].join(".");
+  const prefix = between(8, 30);
+  const mask = rand() < 0.5 ? `/${prefix}` : intToIp(prefixToMask(prefix));
+  return { ip, prefix, mask };
+}
+
 // Lets tests.js `require` this file under Node; in the browser the functions
 // above are plain globals.
 if (typeof module !== "undefined" && module.exports) {
@@ -127,5 +142,6 @@ if (typeof module !== "undefined" && module.exports) {
     parseMask,
     toBinary,
     calculate,
+    randomProblem,
   };
 }

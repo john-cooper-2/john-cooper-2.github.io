@@ -6,6 +6,8 @@ A static web page for working out IPv4 subnet details. Open `index.html` in a br
 
 **Outputs:** network address, broadcast address, first and last usable host, number of usable hosts, subnet mask in CIDR and dotted form, wildcard mask (the inverse mask used by Cisco ACLs), and a binary view with network and host bits highlighted.
 
+**Practice:** **Random** fills in a random address and mask (an ordinary unicast address, /8 to /30, with the mask written as `/n` or dotted). Turn on **Practice mode** to hide the answers, then work them out yourself and reveal each one with **Show**, or all at once with **Show all answers**. Answers hide again whenever the address or mask changes.
+
 Edge cases: `/31` is treated as a point-to-point link (RFC 3021, both addresses usable) and `/32` as a single host.
 
 ## Files
@@ -14,8 +16,8 @@ Edge cases: `/31` is treated as a point-to-point link (RFC 3021, both addresses 
 | --- | --- |
 | `index.html` | Page structure and inputs |
 | `style.css` | Layout (follows the system light/dark setting) |
-| `subnet.js` | Math: `isValidIp`, `ipToInt`, `intToIp`, `prefixToMask`, `maskToPrefix`, `calculate`, plus helpers `parseMask` and `toBinary` |
-| `app.js` | UI: reads the inputs, calls `calculate`, shows the results |
+| `subnet.js` | Math: `isValidIp`, `ipToInt`, `intToIp`, `prefixToMask`, `maskToPrefix`, `calculate`, plus helpers `parseMask` and `toBinary`, and `randomProblem` for practice |
+| `app.js` | UI: reads the inputs, calls `calculate`, shows the results; Random button and practice mode |
 | `tests.js` | Test cases for `subnet.js` |
 
 ## Running the tests
