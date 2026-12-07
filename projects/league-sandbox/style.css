@@ -1,0 +1,148 @@
+:root {
+  --bg: #18181b;
+  --surface: #27272a;
+  --border: #3f3f46;
+  --text: #d4d4d8;
+  --heading: #fafafa;
+  --muted: #a1a1aa;
+  --accent: #60a5fa;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+main {
+  flex: 1;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 4rem;
+}
+
+h1 { margin: 0 0 0.35rem; font-size: 2rem; color: var(--heading); letter-spacing: -0.02em; }
+.lede { margin: 0; color: var(--muted); }
+
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2.5rem 0 1rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--heading);
+}
+h2::before { content: ""; width: 8px; height: 8px; background: var(--accent); }
+h2::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+/* Feature tabs: a list down the left, the open feature on the right */
+.tabs {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 24px;
+  align-items: start;
+  margin-top: 2.5rem;
+}
+
+.tab-list {
+  position: sticky;
+  top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.tab {
+  padding: 0.55rem 0.8rem;
+  font: inherit;
+  font-size: 0.93rem;
+  color: var(--muted);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+}
+.tab:hover { color: var(--heading); background: var(--bg); }
+.tab[aria-selected="true"] {
+  color: var(--heading);
+  font-weight: 600;
+  background: var(--bg);
+  border-left-color: var(--accent);
+}
+.tab:focus-visible,
+.tab-panel:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tab-panel {
+  min-height: 100%;
+  padding: 1.25rem 1.5rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.tab-panel h2 { margin-top: 0; }
+.tab-panel .summary { margin: 0; font-size: 1.1rem; color: var(--heading); }
+.tab-panel h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.tab-panel ul { margin: 0; padding-left: 1.2rem; }
+.tab-panel li { margin: 0.25rem 0; }
+.tab-panel li::marker { color: var(--accent); }
+
+.status {
+  order: 1;                 /* after the heading's rule line */
+  padding: 1px 8px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+}
+
+footer {
+  padding: 1.5rem 1.25rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+}
+footer p { margin: 0; }
+
+/* Narrow screens: tabs become a row you can scroll sideways */
+@media (max-width: 720px) {
+  .tabs { grid-template-columns: minmax(0, 1fr); gap: 14px; } /* minmax(0, ...) keeps the row from widening the page */
+  .tab-list {
+    position: relative;
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .tab { flex: none; white-space: nowrap; border-left: 0; border-bottom: 2px solid transparent; }
+  .tab[aria-selected="true"] { border-bottom-color: var(--accent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab { transition: none; }
+}
