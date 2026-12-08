@@ -19,7 +19,7 @@ The Study page (`study.html`) teaches networking topics for CompTIA A+, Network+
 | `study/terminal.js` | The reusable terminal (`StudyTerminal`): an output log and a command line with history. What the commands do is up to whoever creates it. |
 | `study/match.js` | The reusable matching game (`StudyMatch`), and `StudyMemory`, which remembers missed items so they come up more often. |
 | `study/practice.js` | Practice mode: quiz, drag-to-order, matching, scene challenges, flashcards and the score. Topics can also use tabs instead (see Ports): matching, flashcards, speed sort, quiz, order, firewall rules, terminal challenges and channel planning. |
-| `study/app.js` | Runs the page: sidebar, saved progress, modes, toolbar, zoom and pan, key terms drawer, step controls and device popups. |
+| `study/app.js` | Runs the page: sidebar, saved progress, modes, toolbar, zoom and pan, focus mode, key terms drawer, step controls and device popups. Focus mode (the Focus button, or F) makes the window fill the screen, with the caption pinned under the canvas; Esc leaves it, and the arrow keys step through Learn. It asks for real fullscreen and falls back to filling the tab. |
 | `study/data/<id>.js` | One file per topic: all of its text, scene, steps, questions and flashcards. |
 
 A topic's data file is only loaded the first time the topic is opened, so `study.html` never needs a new `<script>` tag for a new topic.
