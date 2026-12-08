@@ -1,26 +1,33 @@
 // study/app.js
-// Runs the Study page: the topic sidebar, saved progress, Learn/Practice modes, the canvas toolbar
+// Runs the Study page: the topic sidebar, Learn/Practice modes, the canvas toolbar
 // (zoom, reset, key terms, step-through), panning and zooming, the step controls under the canvas,
 // and the popup that shows a device's details.
 //
 // The pieces it uses:
-//   topics.js    STUDY_TOPICS (the sidebar list) and StudyData.add (how data files register)
+//   topics.js    STUDY_SECTIONS and STUDY_TOPICS (the sidebar list) and StudyData.add (how data files register)
 //   scene.js     StudyScene, which draws network scenes
-//   views.js     StudyViews, the Learn-mode views
+//   views.js     StudyViews, the Learn-mode views (views-cards.js adds 'cards')
 //   match.js     StudyMatch (the matching game) and StudyMemory (remembers missed items)
 //   routing.js   StudyRouting, the routing engine behind the routing topics
 //   terminal.js  StudyTerminal, the command-line simulator
-//   views-routing.js, views-cabling.js   more Learn views (output, lpm, diagram)
+//   views-routing.js, views-cabling.js, views-numbers.js   more Learn views (output, lpm, diagram)
 //   blocks.js    StudyBlocks, bigger pieces inside lesson notes (range bars, sortable tables)
 //   practice.js  StudyPractice, Practice mode
+//   exam.js      StudyExam, the 90-question practice exam (study.html#exam)
 //   data/*.js    one file per topic, loaded the first time the topic is opened
+//
+// It also keeps three small things in this browser's storage: the sidebar filters, the topics the
+// visitor has marked "Got it", and whether the canvas is locked for every topic.
 (function () {
   'use strict';
 
   const TOPICS = window.STUDY_TOPICS;
-  const UNITS = window.STUDY_UNITS;
-  const STORAGE_KEY = 'study-progress-v1';
+  const SECTIONS = window.STUDY_SECTIONS;
   const $ = (id) => document.getElementById(id);
+  const isReady = (topic) => !topic.soon;
+
+  // Earlier versions saved per-topic progress here. The guide no longer tracks progress, so clear it.
+  try { localStorage.removeItem('study-progress-v1'); } catch (e) { /* storage blocked */ }
 
   const els = {
     list: $('topic-list'),
@@ -28,7 +35,6 @@
     topicsToggle: $('topics-toggle'),
     topicsPanel: $('topics-panel'),
     topicsCurrent: $('topics-current'),
-    reset: $('reset-progress'),
     title: $('window-topic'),
     canvas: $('canvas'),
     viewport: $('viewport'),
@@ -56,6 +62,32 @@
     focusBtn: $('focus-toggle'),
     focusHint: $('focus-hint'),
     zoomLevel: $('tool-zoom-level'),
+    lockBtn: $('tool-lock'),
+    lockMenu: $('lock-menu'),
+    lockBadge: $('lock-badge'),
+    windowExams: $('window-exams'),
+    gotIt: $('got-it'),
+    examPanel: $('exam-panel'),
+    examEntry: $('exam-entry'),
+    examEntryStatus: $('exam-entry-status'),
+    examReturn: $('exam-return'),
+    filterQ: $('filter-q'),
+    filterExam: $('filter-exam'),
+    filterSection: $('filter-section'),
+    filterFormat: $('filter-format'),
+    filterHideKnown: $('filter-hide-known'),
+    filterCount: $('filter-count'),
+    filterClear: $('filter-clear'),
+  };
+
+  // Reads and writes JSON in localStorage, quietly doing nothing where storage is blocked.
+  const saved = {
+    get(key, fallback) {
+      try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
+    },
+    set(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage blocked or full */ }
+    },
   };
 
   const el = (tag, className, text) => {
@@ -77,7 +109,7 @@
       else if (part.startsWith('[')) {
         const [, label, id] = part.match(/^\[([^\]]+)\]\(#([\w-]+)\)$/);
         const target = TOPICS.find((t) => t.id === id);
-        if (target && target.ready) {
+        if (target && isReady(target)) {
           const a = el('a', null, label);
           a.href = '#' + id; // the hashchange listener opens the topic
           frag.appendChild(a);
@@ -89,122 +121,179 @@
     return frag;
   }
 
-  // ---------- 1. Saved progress ----------
-  // Stored in the browser as { topicId: { status: 'started' | 'done', score, total, practice } }.
-  // practice is only used by topics with tabbed practice: { quizBest: percent, modes: [match modes finished] }.
-  // Wrapped in try/catch: if storage is blocked (private mode, strict settings) the page
-  // still works, it just won't remember progress.
-  let progress = {};
-  try { progress = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { progress = {}; }
-
-  function saveProgress() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (e) { /* storage blocked */ }
-  }
-  const statusOf = (id) => (progress[id] && progress[id].status) || 'new';
-  function setProgress(id, status, extra) {
-    if (statusOf(id) === 'done' && status === 'started') return; // never step back from completed
-    progress[id] = Object.assign({}, progress[id], { status }, extra);
-    saveProgress();
-    drawSidebar();
-  }
-
-  // ---------- 2. Sidebar ----------
+  // ---------- 1. Sidebar ----------
+  // The guide is a reference, not a course: no scores or completion marks. The only marks are the
+  // visitor's own "Got it" ticks, which they set and clear themselves.
   let current = null; // the topic entry being shown
   let data = null;    // its loaded data
+  let examShowing = false; // the practice exam is on screen in place of the window (section 11)
 
-  // The circle on the right of each topic: empty, half-filled or filled with a tick.
-  function ring(status) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 20 20');
-    svg.setAttribute('class', 'ring ring-' + status);
-    svg.setAttribute('aria-hidden', 'true');
-    const parts = {
-      new: '<circle cx="10" cy="10" r="7.5"/>',
-      started: '<circle cx="10" cy="10" r="7.5"/><path class="ring-fill" d="M10 2.5a7.5 7.5 0 0 1 0 15z"/>',
-      done: '<circle class="ring-fill" cx="10" cy="10" r="7.5"/><path class="ring-tick" d="M6.5 10.2l2.4 2.4 4.6-4.8"/>',
-    };
-    svg.innerHTML = parts[status]; // fixed markup from this file, no visitor text
-    return svg;
+  // Which sections are open. The section holding the chosen topic is opened when the topic is
+  // opened; the visitor can open and close any section after that.
+  const openSections = new Set();
+
+  // "Got it": topics the visitor has marked as understood.
+  const KNOWN_KEY = 'study-known-v1';
+  const known = new Set(saved.get(KNOWN_KEY, []));
+  function setKnown(id, on) {
+    if (on) known.add(id); else known.delete(id);
+    saved.set(KNOWN_KEY, [...known]);
+    drawSidebar();
+    drawGotIt();
   }
-  const STATUS_TEXT = { new: 'not started', started: 'in progress', done: 'completed' };
+  function drawGotIt() {
+    els.gotIt.checked = !!current && known.has(current.id);
+    els.gotIt.disabled = !current;
+  }
+  els.gotIt.addEventListener('change', () => { if (current) setKnown(current.id, els.gotIt.checked); });
 
-  // A topic's number inside its unit, e.g. "3.4" for the fourth topic of Unit 3.
-  const numberOf = (topic) => `${topic.unit}.${TOPICS.filter((t) => t.unit === topic.unit).indexOf(topic) + 1}`;
+  // Filters: search, exam, section, format, and hiding topics marked "Got it". Saved between visits.
+  const FILTER_KEY = 'study-filters-v1';
+  const NO_FILTER = { q: '', exam: '', section: '', format: '', hideKnown: false };
+  const filters = Object.assign({}, NO_FILTER, saved.get(FILTER_KEY, {}));
+  const EXAMS = window.STUDY_EXAMS || [];
+  const FORMATS = window.STUDY_FORMATS || [];
+  const filtering = () => !!(filters.q.trim() || filters.exam || filters.section || filters.format || filters.hideKnown);
 
-  // Which units are open. The unit holding the chosen topic is opened when the topic is opened;
-  // the visitor can open and close any unit after that.
-  const openUnits = new Set();
+  function matches(topic) {
+    if (filters.exam && !(topic.exams || []).includes(filters.exam)) return false;
+    if (filters.section && topic.section !== filters.section) return false;
+    if (filters.format === 'lab' ? !topic.lab : filters.format === 'drill' ? !topic.drill
+      : filters.format && topic.format !== filters.format) return false;
+    if (filters.hideKnown && known.has(topic.id)) return false;
+    const q = filters.q.trim().toLowerCase();
+    if (q) {
+      const sec = SECTIONS.find((s) => s.id === topic.section);
+      const examNames = (topic.exams || []).map((id) => (EXAMS.find((x) => x.id === id) || {}).short || '');
+      const hay = [topic.name, topic.id, sec ? sec.name : ''].concat(examNames).join(' ').toLowerCase();
+      if (!q.split(/\s+/).every((word) => hay.includes(word))) return false;
+    }
+    return true;
+  }
 
-  // The sidebar: one collapsible section per unit, each listing its topics.
+  function fillSelect(select, any, options) {
+    select.replaceChildren(el('option', null, any));
+    select.firstChild.value = '';
+    for (const o of options) {
+      const opt = el('option', null, o.name);
+      opt.value = o.id;
+      select.appendChild(opt);
+    }
+  }
+  fillSelect(els.filterExam, 'All exams', EXAMS.map((x) => ({ id: x.id, name: x.short })));
+  fillSelect(els.filterSection, 'All sections', SECTIONS);
+  fillSelect(els.filterFormat, 'Any format', FORMATS);
+
+  function showFilters() {
+    els.filterQ.value = filters.q;
+    els.filterExam.value = filters.exam;
+    els.filterSection.value = filters.section;
+    els.filterFormat.value = filters.format;
+    els.filterHideKnown.checked = filters.hideKnown;
+  }
+  function changeFilters() {
+    filters.q = els.filterQ.value;
+    filters.exam = els.filterExam.value;
+    filters.section = els.filterSection.value;
+    filters.format = els.filterFormat.value;
+    filters.hideKnown = els.filterHideKnown.checked;
+    saved.set(FILTER_KEY, filters);
+    drawSidebar();
+  }
+  els.filterQ.addEventListener('input', changeFilters);
+  [els.filterExam, els.filterSection, els.filterFormat, els.filterHideKnown]
+    .forEach((c) => c.addEventListener('change', changeFilters));
+  els.filterClear.addEventListener('click', () => {
+    Object.assign(filters, NO_FILTER);
+    saved.set(FILTER_KEY, filters);
+    showFilters();
+    drawSidebar();
+    els.filterQ.focus();
+  });
+  showFilters();
+
+  // The sidebar: one collapsible group per section, each listing its topics. While a filter is on,
+  // only matching topics show, sections with none are left out, and the rest show open.
   function drawSidebar() {
     els.list.replaceChildren();
-    for (const unit of UNITS) {
-      const topics = TOPICS.filter((t) => t.unit === unit.n);
+    const active = filtering();
+    let shown = 0;
+    for (const sec of SECTIONS) {
+      const topics = TOPICS.filter((t) => t.section === sec.id && matches(t));
       if (!topics.length) continue;
-      const done = topics.filter((t) => statusOf(t.id) === 'done').length;
-      const open = openUnits.has(unit.n);
-      const listId = `unit-${unit.n}-topics`;
+      shown += topics.length;
+      const open = active || openSections.has(sec.id);
+      const listId = `section-${sec.id}-topics`;
 
-      // The unit header: a button that opens and closes the unit, with its progress.
-      const section = el('li', 'unit');
-      const heading = el('h3', 'unit-heading');
-      const toggle = el('button', 'unit-toggle');
+      // The section header: a button that opens and closes it.
+      const group = el('li', 'section');
+      const heading = el('h3', 'section-heading');
+      const toggle = el('button', 'section-toggle');
       toggle.type = 'button';
       toggle.setAttribute('aria-expanded', String(open));
       toggle.setAttribute('aria-controls', listId);
-      // Units with deep-dive topics get a badge after their progress.
-      const progressLine = el('span', 'unit-progress', `${done}/${topics.length} complete`);
-      if (topics.some((t) => t.deep)) progressLine.appendChild(el('span', 'deep-badge', 'Deep Dive'));
+      const all = TOPICS.filter((t) => t.section === sec.id).length;
+      const count = active && topics.length < all ? `${topics.length} of ${all} topics` : `${all} topic${all === 1 ? '' : 's'}`;
       toggle.append(
-        el('span', 'unit-name', `Unit ${unit.n}: ${unit.name}`),
-        progressLine,
+        el('span', 'section-name', sec.name),
+        el('span', 'section-count', count),
         chevron(),
       );
       heading.appendChild(toggle);
 
-      const list = el('ol', 'unit-topics');
+      const list = el('ul', 'section-topics');
       list.id = listId;
       list.hidden = !open;
       toggle.addEventListener('click', () => {
         const nowOpen = toggle.getAttribute('aria-expanded') !== 'true';
-        if (nowOpen) openUnits.add(unit.n); else openUnits.delete(unit.n);
+        if (nowOpen) openSections.add(sec.id); else openSections.delete(sec.id);
         toggle.setAttribute('aria-expanded', String(nowOpen));
         list.hidden = !nowOpen;
       });
 
       for (const topic of topics) {
-        const li = el('li');
-        const num = el('span', 'topic-num', numberOf(topic));
+        const li = el('li', 'topic-row' + (known.has(topic.id) ? ' is-known' : ''));
         const name = el('span', 'topic-name', topic.name);
         let item;
-        if (topic.ready) {
+        if (isReady(topic)) {
           item = el('button', 'topic');
           item.type = 'button';
-          const status = statusOf(topic.id);
-          item.append(num, name, el('span', 'sr-only', `${topic.deep ? ', deep dive' : ''}, ${STATUS_TEXT[status]}`), ring(status));
-          if (current && current.id === topic.id) item.setAttribute('aria-current', 'true');
+          item.appendChild(name);
+          if (current && current.id === topic.id && !examShowing) item.setAttribute('aria-current', 'true');
           item.addEventListener('click', () => { openTopic(topic.id); closeTopicsMenu(); });
         } else {
           item = el('div', 'topic is-soon');
           item.setAttribute('aria-disabled', 'true');
-          item.append(num, name, el('span', 'topic-tag', 'Coming soon'));
+          item.append(name, el('span', 'topic-tag', 'Coming soon'));
         }
         li.appendChild(item);
+        if (isReady(topic)) {
+          // The visitor's own "Got it" tick, beside the topic (not inside its button).
+          const box = el('input', 'topic-known');
+          box.type = 'checkbox';
+          box.checked = known.has(topic.id);
+          box.title = box.checked ? 'Marked "Got it". Untick to clear.' : 'Mark "Got it"';
+          box.setAttribute('aria-label', `Got it: ${topic.name}`);
+          box.addEventListener('change', () => setKnown(topic.id, box.checked));
+          li.appendChild(box);
+        }
         list.appendChild(li);
       }
-      section.append(heading, list);
-      els.list.appendChild(section);
+      group.append(heading, list);
+      els.list.appendChild(group);
     }
-    const ready = TOPICS.filter((t) => t.ready);
-    const done = ready.filter((t) => statusOf(t.id) === 'done').length;
-    els.count.textContent = `${done} of ${ready.length} completed`;
+    const total = TOPICS.filter(isReady).length;
+    els.count.textContent = `${total} topics`;
+    els.filterCount.textContent = !active ? '' : shown ? `Showing ${shown} of ${total} topics` : 'No topics match these filters';
+    els.filterClear.hidden = !active;
+    drawExamEntry();
   }
 
-  // The small arrow on a unit header; it turns when the unit opens.
+  // The small arrow on a section header; it turns when the section opens.
   function chevron() {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('class', 'unit-chevron');
+    svg.setAttribute('class', 'section-chevron');
     svg.setAttribute('aria-hidden', 'true');
     svg.innerHTML = '<path d="M9 6l6 6-6 6"/>'; // fixed markup, no visitor text
     return svg;
@@ -221,17 +310,7 @@
     els.topicsPanel.classList.toggle('is-open', open);
   });
 
-  els.reset.addEventListener('click', () => {
-    if (!window.confirm('Reset your progress on every topic?')) return;
-    progress = {};
-    saveProgress();
-    window.StudyMemory.clearAll(); // also forget which items were missed
-    if (current) setProgress(current.id, 'started');
-    drawSidebar();
-    if (data && mode === 'practice') setMode('practice'); // redraw the goals checklist from scratch
-  });
-
-  // ---------- 3. Loading and opening topics ----------
+  // ---------- 2. Loading and opening topics ----------
   // A topic's data file is loaded the first time it's opened, by adding a <script> tag.
   function loadTopic(topic) {
     if (window.STUDY_DATA[topic.id]) return Promise.resolve(window.STUDY_DATA[topic.id]);
@@ -249,9 +328,11 @@
   let mode = 'learn';
 
   async function openTopic(id) {
-    const topic = TOPICS.find((t) => t.id === id && t.ready) || TOPICS.find((t) => t.ready);
+    const topic = TOPICS.find((t) => t.id === id && isReady(t)) || TOPICS.find(isReady);
+    hideExam();
+    if (!current || current.id !== topic.id) setLock(lockAll ? 'all' : 'off'); // a topic lock ends with the topic
     current = topic;
-    openUnits.add(topic.unit); // make sure the chosen topic's unit is open
+    openSections.add(topic.section); // make sure the chosen topic's section is open
     drawSidebar();
     // Scroll the topic list so the chosen topic is in view (it may be far down, like Firewall).
     const chosen = els.list.querySelector('[aria-current="true"]');
@@ -263,8 +344,15 @@
       }
     }
     els.title.textContent = topic.name;
-    if (topic.deep) els.title.appendChild(el('span', 'deep-badge', 'Deep Dive'));
-    els.topicsCurrent.textContent = `${numberOf(topic)} ${topic.name}`;
+    els.topicsCurrent.textContent = topic.name;
+    drawGotIt();
+    // The exams the topic is on, as small chips beside the title.
+    els.windowExams.replaceChildren(...(topic.exams || []).map((x) => {
+      const exam = EXAMS.find((e) => e.id === x);
+      const chip = el('span', 'exam-chip', exam ? exam.short : x);
+      if (exam) chip.title = exam.name;
+      return chip;
+    }));
     document.title = `${topic.name} · Study · John Cooper II`;
     if (location.hash !== '#' + topic.id) history.replaceState(null, '', '#' + topic.id);
     closeDrawer();
@@ -278,13 +366,12 @@
       els.stage.replaceChildren(el('p', 'load-error', `Sorry, this topic didn't load. ${err.message}`));
       return;
     }
-    setProgress(topic.id, 'started');
     drawTerms();
     drawLesson();
     setMode(mode);
   }
 
-  // ---------- 4. Learn and Practice modes ----------
+  // ---------- 3. Learn and Practice modes ----------
   let view = null; // the current Learn view (see views.js)
   let step = -1;   // the step it's on, -1 for the overview
 
@@ -324,41 +411,31 @@
     }
     if (focused) hideHint();
     if (data.practice.tabs) {
-      // Tabbed practice: the topic is complete once every goal in practice.complete is met.
+      // Tabbed practice. Which terminal challenges were solved is kept for this visit only, so
+      // switching tabs or modes doesn't lose the ticks; nothing is saved.
       const topic = current;
       practiceRun = window.StudyPractice.tabs(els.practice, data, {
-        state: progress[topic.id] && progress[topic.id].practice,
-        onProgress: (state) => setProgress(topic.id, goalsMet(data.practice.complete, state) ? 'done' : 'started', { practice: state }),
+        state: solved[topic.id],
+        onProgress: (state) => { solved[topic.id] = state; },
         onLearn: () => setMode('learn'),
       });
     } else {
       els.practice.replaceChildren();
-      window.StudyPractice.start(els.practice, data, {
-        onFinish: (score, total) => setProgress(current.id, 'done', { score, total }),
-        onLearn: () => setMode('learn'),
-      });
+      window.StudyPractice.start(els.practice, data, { onLearn: () => setMode('learn') });
     }
   }
   els.modes.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
-
-  // For tabbed practice: true when the best quiz score reaches the goal, every listed matching
-  // mode has had a finished round, and (if the topic has them) every terminal challenge is solved.
-  function goalsMet(goals, state) {
-    if (!goals) return true;
-    const quizOk = (state.quizBest || 0) >= goals.quiz;
-    const modesOk = (goals.matchModes || []).every((m) => (state.modes || []).includes(m));
-    const terminalOk = !goals.terminal || data.practice.terminal.challenges.every((c) => (state.terminal || []).includes(c.id));
-    return quizOk && modesOk && terminalOk;
-  }
+  const solved = {}; // topic id -> { terminal: [solved challenge ids] }, for this visit only
 
   // What the Learn views can ask the app to do.
   const viewContext = {
     setStep: (i) => { stopPlay(); goStep(i); },
     showDevice,
     setExtra,
+    rich,
   };
 
-  // ---------- 5. Steps: Previous / Play / Next ----------
+  // ---------- 4. Steps: Previous / Play / Next ----------
   let playing = false;
   let playToken = 0; // bumped to stop a running Play
 
@@ -418,14 +495,14 @@
     goStep(step >= view.count - 1 ? -1 : step + 1);
   });
 
-  // ---------- 6. Zoom and pan ----------
+  // ---------- 5. Zoom and pan ----------
   // The stage (what's drawn) is moved and scaled with a CSS transform inside the viewport.
   const zoom = { scale: 1, x: 0, y: 0 };
   const MIN = 0.4;
   const MAX = 4;
   const KEEP = 60; // pixels of the drawing that always stay on screen, so it can't be lost by panning
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
-  let focused = false; // focus mode (section 6b); the wheel zooms without Ctrl while it's on
+  let focused = false; // focus mode (section 6); the wheel zooms without Ctrl while it's on
 
   function applyZoom() {
     // Keep part of the drawing inside the viewport. Skipped while the viewport is hidden (size 0).
@@ -441,8 +518,8 @@
     const moved = scale !== 1 || x !== 0 || y !== 0;
     els.stage.style.transform = moved ? `translate(${x}px, ${y}px) scale(${scale})` : '';
     els.viewport.classList.toggle('is-zoomed', moved);
-    els.zoomIn.disabled = mode !== 'learn' || scale >= MAX;
-    els.zoomOut.disabled = mode !== 'learn' || scale <= MIN;
+    els.zoomIn.disabled = mode !== 'learn' || scale >= MAX || locked();
+    els.zoomOut.disabled = mode !== 'learn' || scale <= MIN || locked();
     const percent = `${Math.round(scale * 100)}%`;
     els.zoomLevel.textContent = percent;
     els.zoomLevel.disabled = mode !== 'learn';
@@ -457,7 +534,7 @@
     zoom.scale = scale;
     applyZoom();
   }
-  const zoomCenter = (factor) => zoomAt(factor, els.viewport.clientWidth / 2, els.viewport.clientHeight / 2);
+  const zoomCenter = (factor) => { if (!locked()) zoomAt(factor, els.viewport.clientWidth / 2, els.viewport.clientHeight / 2); };
   function resetZoom() { zoom.scale = 1; zoom.x = 0; zoom.y = 0; applyZoom(); }
 
   // Scales the drawing down (never up) until all of it fits, and centres it. Used in focus mode,
@@ -482,6 +559,54 @@
   els.zoomReset.addEventListener('click', resetView);
   els.zoomLevel.addEventListener('click', resetZoom);
 
+  // The lock keeps the drawing where it is, so clicking around it can't drag or zoom it by accident.
+  // Clicks on devices, links and buttons still work. Three settings:
+  //   off    drag, pinch, wheel and keys move the drawing as usual
+  //   topic  locked until another topic is opened
+  //   all    locked on every topic, and saved so it's still on after a reload
+  // Reset view still works while locked, as a deliberate way back to the start.
+  const LOCK_KEY = 'study-lock';
+  let lockAll = saved.get(LOCK_KEY, '') === 'all';
+  let lockMode = lockAll ? 'all' : 'off';
+  const locked = () => lockMode !== 'off';
+  const LOCK_LABELS = { off: 'Lock the view: off', topic: 'View locked for this topic', all: 'View locked for every topic' };
+
+  function setLock(next) {
+    lockMode = next;
+    lockAll = next === 'all';
+    saved.set(LOCK_KEY, lockAll ? 'all' : '');
+    els.lockMenu.querySelectorAll('input').forEach((r) => { r.checked = r.value === next; });
+    els.lockBtn.setAttribute('aria-label', LOCK_LABELS[next]);
+    els.lockBtn.title = LOCK_LABELS[next];
+    els.lockBtn.dataset.lock = next;
+    els.lockBadge.textContent = next === 'all' ? 'All' : '';
+    els.viewport.classList.toggle('is-locked', locked());
+    // Drop any drag or pinch under way.
+    pointers.clear();
+    pan = null;
+    pinch = null;
+    els.viewport.classList.remove('is-panning');
+    applyZoom();
+  }
+
+  function openLockMenu(open) {
+    els.lockMenu.hidden = !open;
+    els.lockBtn.setAttribute('aria-expanded', String(open));
+    if (open) (els.lockMenu.querySelector('input:checked') || els.lockMenu.querySelector('input')).focus();
+  }
+  els.lockBtn.addEventListener('click', () => openLockMenu(els.lockMenu.hidden));
+  els.lockMenu.addEventListener('change', (e) => { setLock(e.target.value); });
+  // Enter or a click on a choice closes the menu; arrow keys move between choices without closing it.
+  els.lockMenu.addEventListener('click', (e) => {
+    if (e.target.matches('input')) { openLockMenu(false); els.lockBtn.focus(); }
+  });
+  els.lockMenu.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); openLockMenu(false); els.lockBtn.focus(); }
+  });
+  document.addEventListener('click', (e) => {
+    if (!els.lockMenu.hidden && !e.target.closest('.lock-wrap')) openLockMenu(false);
+  });
+
   // Dragging pans; two fingers pinch to zoom. A drag only starts after the pointer moves a few
   // pixels, so ordinary clicks on devices and buttons still work.
   const pointers = new Map();
@@ -491,7 +616,7 @@
 
   els.viewport.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (e.target.closest('select, input, textarea')) return;
+    if (locked() || e.target.closest('select, input, textarea')) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
       pan = { x: e.clientX, y: e.clientY, startX: zoom.x, startY: zoom.y, id: e.pointerId };
@@ -550,7 +675,7 @@
   // swipe, pans instead. Zooming follows the wheel's distance, so a trackpad zooms smoothly and a
   // mouse wheel moves about 20% a notch.
   els.viewport.addEventListener('wheel', (e) => {
-    if (mode !== 'learn' || (!e.ctrlKey && !focused)) return;
+    if (mode !== 'learn' || locked() || (!e.ctrlKey && !focused)) return;
     e.preventDefault();
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? els.viewport.clientHeight : 1; // lines, pages
     const dx = e.deltaX * unit;
@@ -570,16 +695,17 @@
   // In focus mode, double-click zooms in on that spot; Shift + double-click zooms out.
   // Controls inside the drawing keep their own double-click.
   els.viewport.addEventListener('dblclick', (e) => {
-    if (!focused || mode !== 'learn' || e.target.closest('button, a, input, select, textarea')) return;
+    if (!focused || mode !== 'learn' || locked() || e.target.closest('button, a, input, select, textarea')) return;
     e.preventDefault();
     const rect = els.viewport.getBoundingClientRect();
     zoomAt(e.shiftKey ? 1 / 1.6 : 1.6, e.clientX - rect.left, e.clientY - rect.top);
   });
 
   // Keyboard: with the canvas focused, arrow keys pan, + and - zoom, 0 resets.
-  // (In focus mode, + - and 0 work from anywhere: see section 6b.)
+  // (In focus mode, + - and 0 work from anywhere: see section 6.)
   els.viewport.addEventListener('keydown', (e) => {
     if (e.target !== els.viewport) return;
+    if (locked() && e.key !== '0') return; // locked: only reset still works
     const moves = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] };
     if (moves[e.key]) { zoom.x += moves[e.key][0]; zoom.y += moves[e.key][1]; applyZoom(); }
     else if (e.key === '+' || e.key === '=') zoomCenter(1.25);
@@ -589,12 +715,12 @@
     e.preventDefault();
   });
 
-  // ---------- 6b. Focus mode ----------
+  // ---------- 6. Focus mode ----------
   // The window fills the screen: the canvas takes the space left over and the step caption stays
   // in view under it, so nothing needs scrolling to read. It also asks for real fullscreen to hide
   // the browser's own bars; where that's refused (iPhone Safari), the CSS alone fills the tab.
   // F toggles it; Esc leaves it; in Learn, the left and right arrow keys step and + - 0 zoom.
-  // The canvas then works like a map: wheel to zoom, drag to pan (section 6). It opens fitted to
+  // The canvas then works like a map: wheel to zoom, drag to pan (section 5). It opens fitted to
   // the screen, and a hint lists the controls for a few seconds.
   let usedFullscreen = false;
   let hintTimer = 0;
@@ -650,7 +776,7 @@
 
   const isTyping = (t) => t instanceof Element && t.closest('input, textarea, select, [contenteditable="true"]');
   document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || isTyping(e.target)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || isTyping(e.target) || examShowing) return;
     // Practice games use letter keys of their own, so F only works outside them.
     if ((e.key === 'f' || e.key === 'F') && !els.practice.contains(e.target)) {
       setFocus(!focused);
@@ -659,7 +785,7 @@
       && !els.viewport.contains(e.target)) {
       (e.key === 'ArrowRight' ? els.next : els.prev).click();
       e.preventDefault();
-    } else if (focused && mode === 'learn' && ['+', '=', '-', '0'].includes(e.key)) {
+    } else if (focused && mode === 'learn' && ['+', '=', '-', '0'].includes(e.key) && (e.key === '0' || !locked())) {
       if (e.key === '-') zoomCenter(1 / 1.25);
       else if (e.key === '0') resetView();
       else zoomCenter(1.25);
@@ -728,7 +854,8 @@
   // Escape closes the popup, then the drawer, then focus mode; clicking elsewhere closes the popup.
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (!els.popup.hidden) hidePopup(true);
+    if (!els.lockMenu.hidden) { openLockMenu(false); els.lockBtn.focus(); }
+    else if (!els.popup.hidden) hidePopup(true);
     else if (!els.drawer.hidden) closeDrawer(true);
     else if (focused) setFocus(false);
   });
@@ -767,12 +894,75 @@
     }
   }
 
-  // ---------- 10. Start ----------
-  // Opens the topic named in the address (study.html#firewall), or the first one.
-  window.addEventListener('hashchange', () => {
+  // ---------- 10. Practice exam ----------
+  // study.html#exam shows the exam (exam.js) in place of the window. The exam saves itself, so the
+  // visitor can open a topic to check something and come back with "Back to exam".
+  const exam = window.StudyExam ? window.StudyExam.create(els.examPanel, {
+    topics: TOPICS,
+    exams: EXAMS,
+    loadTopic,
+    goTopic: (id) => { location.hash = id; },
+    onChange: drawExamEntry,
+  }) : null;
+
+  // The sidebar entry, with how far an exam in progress has got.
+  function drawExamEntry() {
+    const s = window.StudyExam ? window.StudyExam.status() : null;
+    const running = !!(s && !s.finished);
+    els.examEntryStatus.textContent = running
+      ? `In progress · ${s.answered} of ${s.total} answered`
+      : '90 questions, by exam or from every topic';
+    els.examEntry.classList.toggle('is-running', running);
+    if (examShowing) els.examEntry.setAttribute('aria-current', 'page');
+    else els.examEntry.removeAttribute('aria-current');
+    els.examReturn.hidden = !running || examShowing;
+  }
+
+  function showExam() {
+    if (!exam) return;
+    if (!examShowing) {
+      examShowing = true;
+      setFocus(false);
+      stopPlay();
+      hidePopup();
+      closeDrawer();
+      els.window.hidden = true;
+      els.examPanel.hidden = false;
+    }
+    els.topicsCurrent.textContent = 'Practice exam';
+    document.title = 'Practice exam · Study · John Cooper II';
+    closeTopicsMenu();
+    drawSidebar();
+    exam.show();
+    els.examPanel.scrollIntoView({ block: 'start' });
+  }
+
+  function hideExam() {
+    if (!examShowing) return;
+    examShowing = false;
+    exam.hide();
+    els.examPanel.hidden = true;
+    els.window.hidden = false;
+    if (current) {
+      els.topicsCurrent.textContent = current.name;
+      document.title = `${current.name} · Study · John Cooper II`;
+    }
+    drawSidebar();
+    // Views that measure themselves were laid out while hidden.
+    window.dispatchEvent(new Event('resize'));
+  }
+
+  // ---------- 11. Start ----------
+  // Opens the topic named in the address (study.html#firewall), the exam (study.html#exam), or the first topic.
+  function route() {
     const id = location.hash.slice(1);
+    if (id === 'exam' && exam) { showExam(); return; }
     if (!current || id !== current.id) openTopic(id);
-  });
+    else hideExam(); // back from the exam to the topic that was already open
+  }
+  window.addEventListener('hashchange', route);
+  setLock(lockMode);
+  drawGotIt();
   drawSidebar();
-  openTopic(location.hash.slice(1));
+  route();
 })();
