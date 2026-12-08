@@ -1,5 +1,5 @@
 // study/data/wireless-concepts.js
-// Topic 3.7: wireless concepts: bands, channels, channel width, MIMO, antennas, signal strength and
+// Wireless concepts: bands, channels, channel width, MIMO, antennas, signal strength and
 // security. Learn mode uses the 'diagram' view with the 'channels' drawing (views-cabling.js); Practice
 // adds a channel-planning game on floor plans (practice.channels).
 (function () {
@@ -136,7 +136,6 @@
         { id: 'cards', label: 'Flashcards', type: 'deck' },
       ],
       deck: 'terms',
-      complete: { quiz: 80 },
       channels: {
         scenarios: [
           {
