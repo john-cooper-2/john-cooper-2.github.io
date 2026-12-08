@@ -1,5 +1,5 @@
 // study/data/admin-distance.js
-// Topic 5.4: administrative distance and metrics. Learn mode is a 'scene': R1 hears about the same
+// Administrative distance and metrics. Learn mode is a 'scene': R1 hears about the same
 // network from OSPF and from a floating static route, and the link fails. Practice has two terminal
 // challenges (practice.terminal) where the visitor sets up a floating static route themselves.
 (function () {
@@ -222,7 +222,6 @@
       ],
       items: ADS,
       deck: 'terms',
-      complete: { quiz: 80, terminal: true },
       match: {
         roundSize: [6, 8],
         modes: [
