@@ -1,8 +1,8 @@
 // study/practice.js
 // Practice mode: runs a topic's practice activities one at a time, keeps score, and shows the
 // result at the end. Everything it asks comes from the topic's data file (data.practice):
-//   quiz:       [{ q, choices: [...], answer: index into choices, explain }]
-//   order:      { prompt, items: [...in the correct order], explain }
+//   quiz:       [{ q, choices: [...], answer: index into choices, explain, code: 'output to read (optional)' }]
+//   order:      { prompt, items: [...in the correct order], explain, swatches: { item: 'css colour' } }
 //   match:      { prompt, options: [...], pairs: [{ item, answer }], explain }
 //   scene:      { def: a scene definition (leave out to reuse learn.scene),
 //                 challenges: [{ prompt, answer: { device: 'id' } or { link: 'id' }, explain }] }
@@ -124,6 +124,13 @@
     function quiz(panel, card, answered) {
       const { q } = card;
       panel.appendChild(el('h3', null, q.q));
+      // Some questions come with command output to read, like a routing table.
+      if (q.code) {
+        const pre = el('pre', 'term-out quiz-code', q.code);
+        pre.tabIndex = 0;
+        pre.setAttribute('aria-label', 'Output for this question');
+        panel.appendChild(pre);
+      }
       const choices = el('div', 'choices');
       choices.setAttribute('role', 'group');
       choices.setAttribute('aria-label', 'Answers');
@@ -181,7 +188,15 @@
         items.forEach((item, i) => {
           const li = el('li', 'order-item');
           li.draggable = !checked;
-          li.append(el('span', 'order-grip', '⠿'), el('span', 'order-text', item));
+          li.append(el('span', 'order-grip', '⠿'));
+          // Optional colour swatch per item, like the wire colours in a pinout.
+          if (card.swatches && card.swatches[item]) {
+            const sw = el('span', 'order-swatch');
+            sw.style.background = card.swatches[item];
+            sw.setAttribute('aria-hidden', 'true');
+            li.appendChild(sw);
+          }
+          li.appendChild(el('span', 'order-text', item));
           const up = button('↑', 'icon-btn move-up');
           up.setAttribute('aria-label', `Move "${item}" up`);
           up.disabled = checked || i === 0;
@@ -351,13 +366,17 @@
   // =====================================================================================
   // Tabbed practice
   // A topic uses tabs instead of the one-card-at-a-time runner when its data has practice.tabs:
-  //   tabs:     [{ id, label, type: 'match' | 'deck' | 'sort' | 'quiz' | 'rules' }]
+  //   tabs:     [{ id, label, type, source, intro }]
+  //             type: 'match' | 'deck' | 'sort' | 'quiz' | 'rules' | 'order' | 'terminal' | 'channels'
+  //             source: which list a quiz or order tab uses (default 'quiz' / 'order'). Only the
+  //             'quiz' list counts toward the quiz goal.
   //   items:    the rows the match, deck and sort activities draw from, each with an id and tags
   //   filter:   { label, options: [{ label, tag }] }   a dropdown that narrows items to one tag
-  //   complete: { quiz: 80, matchModes: ['mode-id', ...] }  the goals for finishing the topic
-  // and one section per activity type it uses (match, deck, sort, quiz, rules; see each below).
-  // opts.state is what was saved last time ({ quizBest, modes }); opts.onProgress(state) is called
-  // whenever it changes, and app.js decides from it whether the topic is complete.
+  //   complete: { quiz: 80, matchModes: ['mode-id', ...], terminal: true }  the goals for finishing
+  //             the topic; matchModes and terminal are optional
+  // and one section per activity type it uses (see each below).
+  // opts.state is what was saved last time ({ quizBest, modes, terminal }); opts.onProgress(state)
+  // is called whenever it changes, and app.js decides from it whether the topic is complete.
   // =====================================================================================
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -366,7 +385,7 @@
   function tabs(root, data, opts) {
     const p = data.practice;
     const saved = opts.state || {};
-    const state = { quizBest: saved.quizBest || 0, modes: (saved.modes || []).slice() };
+    const state = { quizBest: saved.quizBest || 0, modes: (saved.modes || []).slice(), terminal: (saved.terminal || []).slice() };
     let filter = p.filter ? p.filter.options[0] : null;
     let active = 0;
     let cleanup = null; // stops the activity on screen (timers, scenes) when leaving its tab
@@ -398,23 +417,30 @@
       const ul = el('ul');
       ul.appendChild(goal(state.quizBest >= c.quiz, `Score ${c.quiz}% or more on the quiz`,
         state.quizBest ? `Best so far: ${state.quizBest}%` : 'Not tried yet'));
-      const done = c.matchModes.filter((m) => state.modes.includes(m));
-      const li = goal(done.length === c.matchModes.length, 'Finish one matching round in each mode', `${done.length} of ${c.matchModes.length}`);
-      const chips = el('span', 'goal-modes');
-      for (const id of c.matchModes) {
-        const mode = p.match.modes.find((m) => m.id === id);
-        const on = state.modes.includes(id);
-        chips.appendChild(el('span', 'goal-chip' + (on ? ' is-met' : ''), (on ? '✓ ' : '') + mode.label));
+      if (c.matchModes) {
+        const done = c.matchModes.filter((m) => state.modes.includes(m));
+        const li = goal(done.length === c.matchModes.length, 'Finish one matching round in each mode', `${done.length} of ${c.matchModes.length}`);
+        const chips = el('span', 'goal-modes');
+        for (const id of c.matchModes) {
+          const mode = p.match.modes.find((m) => m.id === id);
+          const on = state.modes.includes(id);
+          chips.appendChild(el('span', 'goal-chip' + (on ? ' is-met' : ''), (on ? '✓ ' : '') + mode.label));
+        }
+        li.appendChild(chips);
+        ul.appendChild(li);
       }
-      li.appendChild(chips);
-      ul.appendChild(li);
+      if (c.terminal) {
+        const all = p.terminal.challenges.map((ch) => ch.id);
+        const done = all.filter((id) => state.terminal.includes(id));
+        ul.appendChild(goal(done.length === all.length, 'Fix every network in the terminal challenges', `${done.length} of ${all.length}`));
+      }
       goals.appendChild(ul);
     }
 
     // Saves a change: redraws the checklist and tells app.js.
     function report() {
       drawGoals();
-      if (opts.onProgress) opts.onProgress({ quizBest: state.quizBest, modes: state.modes.slice() });
+      if (opts.onProgress) opts.onProgress({ quizBest: state.quizBest, modes: state.modes.slice(), terminal: state.terminal.slice() });
     }
 
     // ---------- Tab bar: the tabs, then the filter ----------
@@ -459,7 +485,10 @@
     panel.setAttribute('role', 'tabpanel');
     root.append(goals, bar, panel);
 
-    const ACTIVITIES = { match: matchTab, deck: deckTab, sort: sortTab, quiz: quizTab, rules: rulesTab };
+    const ACTIVITIES = {
+      match: matchTab, deck: deckTab, sort: sortTab, quiz: quizTab, rules: rulesTab,
+      order: orderTab, terminal: terminalTab, channels: channelsTab,
+    };
 
     function select(i) {
       if (cleanup) { cleanup(); cleanup = null; }
@@ -472,19 +501,20 @@
       panel.replaceChildren();
       const tab = p.tabs[i];
       if (tab.intro) panel.appendChild(el('p', 'muted tab-intro', tab.intro));
-      cleanup = ACTIVITIES[tab.type](panel) || null;
+      cleanup = ACTIVITIES[tab.type](panel, tab) || null;
     }
 
     // ---------- Matching game (match.js) ----------
-    // practice.match: { roundSize: [6, 8], modes: [{ id, label, term(row), answer(row), say(pair) }] }
+    // practice.match: { roundSize: [6, 8], modes: [{ id, label, term(row), answer(row), say(pair), items }] }
     // Each mode turns the filtered items into term/answer pairs. A pair's id is its row's id, so a
-    // missed port is remembered across every mode and the flashcards.
+    // missed port is remembered across every mode and the flashcards. A mode with its own items
+    // (like transceivers, when the topic's items are Ethernet standards) uses those instead.
     function matchTab(holder) {
       const modes = p.match.modes.map((m) => ({
         id: m.id,
         label: m.label,
         say: m.say,
-        pairs: () => items().map((row) => ({ id: row.id, term: m.term(row), answer: m.answer(row), row })),
+        pairs: () => (m.items || items()).map((row) => ({ id: row.id, term: m.term(row), answer: m.answer(row), row })),
       }));
       const game = StudyMatch.create(holder, {
         topic: data.id,
@@ -501,8 +531,11 @@
     // practice.deck: { faces: [{ id, label, front(row) }], back(row) => [{ label, text }] }
     // The visitor picks which face is on the front. "Review again" puts the card back a few cards
     // later and marks it missed (shared with the matching game); "Got it" takes it out of the deck.
+    // practice.deck: 'terms' builds the deck from the topic's key terms (term on one side,
+    // definition on the other), so every term gets a flashcard without writing them twice.
     function deckTab(holder) {
-      const d = p.deck;
+      const d = p.deck === 'terms' ? termsDeck() : p.deck;
+      const rowsFor = () => (d.rows ? d.rows : items());
       const memory = StudyMemory.forTopic(data.id);
       let face = d.faces[0];
       let queue = [];
@@ -537,7 +570,7 @@
 
       // Cards being relearned come first, then the rest, each group shuffled.
       function restart() {
-        const rows = items();
+        const rows = rowsFor();
         queue = shuffle(rows.filter((r) => memory.isMissed(r.id))).concat(shuffle(rows.filter((r) => !memory.isMissed(r.id))));
         got = 0;
         again = 0;
@@ -594,9 +627,28 @@
       restart();
     }
 
+    // The key terms as a deck. Ids start with "term:" so they never clash with item ids.
+    function termsDeck() {
+      return {
+        rows: (data.terms || []).map((t) => ({ id: `term:${t.term}`, term: t.term, def: t.def })),
+        faces: [
+          { id: 'term', label: 'Term', front: (row) => row.term },
+          { id: 'def', label: 'Definition', front: (row) => row.def },
+        ],
+        back: (row) => [
+          { label: 'Term', text: row.term, face: 'term' },
+          { label: 'Definition', text: row.def, face: 'def' },
+        ],
+      };
+    }
+
     // ---------- Speed sort: TCP, UDP or both? ----------
     // practice.sort: { rounds: 10, options: ['TCP', 'UDP', 'Both'], name(row), hint(row), answer(row), explain(row) }
-    // Most protocols use TCP, so each game deliberately mixes in 3 to 5 that don't.
+    //   question: what the answer buttons are asking, for screen readers (default 'Which transport does it use?')
+    //   Options should start with different letters: the first letter is the keyboard shortcut.
+    //   noun: what the rows are, for the results line (default 'protocols')
+    //   mix: 'even' takes turns between the answers, so each comes up about equally often.
+    // Without mix, most rounds are options[0] (most protocols use TCP) with 3 to 5 others mixed in.
     // Keyboard: the answer buttons, or the first letter of each answer (T, U, B).
     function sortTab(holder) {
       const s = p.sort;
@@ -610,10 +662,20 @@
 
       function restart() {
         const rows = items();
-        const other = shuffle(rows.filter((r) => s.answer(r) !== s.options[0]));
-        const main = shuffle(rows.filter((r) => s.answer(r) === s.options[0]));
-        const mix = other.slice(0, Math.min(other.length, 3 + Math.floor(Math.random() * 3)));
-        rounds = shuffle(mix.concat(main).slice(0, s.rounds));
+        if (s.mix === 'even') {
+          const groups = s.options.map((o) => shuffle(rows.filter((r) => s.answer(r) === o)));
+          const picked = [];
+          for (let i = 0; picked.length < Math.min(s.rounds, rows.length); i++) {
+            const g = groups[i % groups.length];
+            if (g.length) picked.push(g.pop());
+          }
+          rounds = shuffle(picked);
+        } else {
+          const other = shuffle(rows.filter((r) => s.answer(r) !== s.options[0]));
+          const main = shuffle(rows.filter((r) => s.answer(r) === s.options[0]));
+          const mix = other.slice(0, Math.min(other.length, 3 + Math.floor(Math.random() * 3)));
+          rounds = shuffle(mix.concat(main).slice(0, s.rounds));
+        }
         at = 0;
         score = 0;
         started = Date.now();
@@ -632,7 +694,7 @@
         prompt.tabIndex = -1;
         const choices = el('div', 'sort-choices');
         choices.setAttribute('role', 'group');
-        choices.setAttribute('aria-label', 'Which transport does it use?');
+        choices.setAttribute('aria-label', s.question || 'Which transport does it use?');
         const buttons = s.options.map((option) => {
           const b = button(option, 'choice sort-choice');
           b.setAttribute('aria-keyshortcuts', option[0]);
@@ -669,7 +731,7 @@
         heading.tabIndex = -1;
         const again = button('Play again', 'btn btn-primary');
         again.addEventListener('click', restart);
-        box.append(heading, el('p', null, `Time: ${clock(seconds)}. Each game picks a new mix of protocols.`), again);
+        box.append(heading, el('p', null, `Time: ${clock(seconds)}. Each game picks a new mix of ${s.noun || 'protocols'}.`), again);
         heading.focus({ preventScroll: true });
       }
 
@@ -687,20 +749,34 @@
 
     // ---------- Exam-style quiz (the same runner as other topics) ----------
     // practice.quiz: [{ q, choices, answer, explain }], asked in a new order each time.
-    function quizTab(holder) {
+    // A tab with source: 'whereQuiz' asks practice.whereQuiz instead; only practice.quiz counts toward the goal.
+    function quizTab(holder, tab) {
+      const source = (tab && tab.source) || 'quiz';
+      const counts = source === 'quiz';
       const goalPct = p.complete ? p.complete.quiz : 0;
-      const run = () => start(holder, { practice: { quiz: shuffle(p.quiz) } }, {
+      const run = () => start(holder, { practice: { quiz: shuffle(p[source]) } }, {
         quietStart: true,
         onLearn: opts.onLearn,
         onFinish: (score, total) => {
           const percent = Math.round((score / total) * 100);
-          if (percent > state.quizBest) { state.quizBest = percent; report(); }
+          if (counts && percent > state.quizBest) { state.quizBest = percent; report(); }
         },
-        resultNote: (percent) => (percent >= goalPct
-          ? `That meets the ${goalPct}% quiz goal for this topic.`
-          : `The goal is ${goalPct}%. Read the explanations for the ones you missed, then try again; the questions come in a new order.`),
+        resultNote: (percent) => (!counts ? 'Extra practice: this one doesn\'t count toward completing the topic.'
+          : percent >= goalPct
+            ? `That meets the ${goalPct}% quiz goal for this topic.`
+            : `The goal is ${goalPct}%. Read the explanations for the ones you missed, then try again; the questions come in a new order.`),
       });
       run();
+    }
+
+    // ---------- Put in order (reuses the one-card runner) ----------
+    // practice.order (or the tab's source): { prompt, items, explain, swatches }
+    function orderTab(holder, tab) {
+      start(holder, { practice: { order: p[(tab && tab.source) || 'order'] } }, {
+        quietStart: true,
+        onLearn: opts.onLearn,
+        resultNote: (percent) => (percent === 100 ? 'All in the right order.' : 'Not quite: check the right order above, then try again.'),
+      });
     }
 
     // ---------- Firewall rules challenge ----------
@@ -833,6 +909,295 @@
 
       show();
       return () => { alive = false; if (scene) scene.destroy(); };
+    }
+
+    // ---------- Terminal challenges: fix the network by typing commands ----------
+    // practice.terminal: { challenges: [{
+    //   id, title, goal,
+    //   network: { devices: { id: device } }   (see routing.js), copied fresh for every attempt
+    //   device: 'r1', start: 'priv' | 'config' the device whose terminal the visitor gets
+    //   scene: a scene whose device ids match the network's
+    //   tests: [{ from: 'pc1', to: '10.2.0.10', label: 'PC1 → Server' }]  pings that must all work
+    //   target: '10.2.0.0/24'                   the network the fix is about, for smarter hints
+    //   hints: ['...'], answer: 'ip route ...'  shown when asked for
+    //   verify: (net, StudyRouting) => [{ ok, text }]  optional extra checks, like "the AD is above 110"
+    //   explain: shown when it's fixed
+    // }] }
+    // After every change to a route the network is tested again; once every test passes, the
+    // packets are animated getting through and the challenge is marked done.
+    function terminalTab(holder) {
+      const R = window.StudyRouting;
+      const list = p.terminal.challenges;
+      let at = Math.max(0, list.findIndex((c) => !state.terminal.includes(c.id)));
+      let scene = null;
+      let term = null;
+      let alive = true;
+      let token = 0; // bumped to stop an animation that's no longer wanted
+      const box = el('div', 'termch');
+      holder.appendChild(box);
+
+      function show() {
+        if (scene) scene.destroy();
+        if (term) term.destroy();
+        token++;
+        box.replaceChildren();
+        const ch = list[at];
+        const net = JSON.parse(JSON.stringify(ch.network)); // a fresh copy: mistakes don't carry over
+        const dev = net.devices[ch.device];
+        let hintAt = 0;
+        let solved = false;
+
+        // Challenge picker: jump to any challenge; finished ones are ticked.
+        const nav = el('div', 'termch-nav');
+        nav.setAttribute('role', 'group');
+        nav.setAttribute('aria-label', 'Challenges');
+        list.forEach((c, i) => {
+          const done = state.terminal.includes(c.id);
+          const b = el('button', 'chip', `${done ? '✓ ' : ''}${i + 1}. ${c.title}`);
+          b.type = 'button';
+          b.setAttribute('aria-pressed', String(i === at));
+          b.addEventListener('click', () => { at = i; show(); });
+          nav.appendChild(b);
+        });
+        const heading = el('h3', null, ch.title);
+        heading.tabIndex = -1;
+        const goalText = el('p', 'termch-goal');
+        goalText.append(el('strong', null, 'Goal: '), document.createTextNode(ch.goal));
+        const sceneBox = el('div', 'practice-scene termch-scene');
+        const results = el('ul', 'rules-log termch-tests');
+        results.setAttribute('aria-label', 'Network tests');
+        const termBox = el('div');
+        const actions = el('div', 'practice-actions');
+        const testBtn = button('Test the network', 'btn');
+        const hintBtn = button('Hint', 'btn');
+        const answerBtn = button('Show the answer', 'btn');
+        actions.append(testBtn, hintBtn, answerBtn);
+        const feedbackBox = el('div');
+        box.append(nav, heading, goalText, sceneBox, results, termBox, actions, feedbackBox);
+        scene = StudyScene.create(sceneBox, ch.scene, { devicesClickable: false });
+        scene.setFocus([]);
+
+        // Runs every test ping, plus the challenge's own checks (verify), and shows the results.
+        // Returns true if they all pass.
+        function runTests(animate) {
+          const outcomes = ch.tests.map((t) => ({ t, r: R.ping(net, t.from, t.to) }));
+          results.replaceChildren();
+          for (const { t, r } of outcomes) {
+            const li = el('li', r.ok ? 'is-right' : 'is-wrong');
+            li.append(el('span', 'rules-mark', r.ok ? '✓' : '✗'), el('span', null, `${t.label}: ${r.ok ? 'reply received' : r.reason}`));
+            results.appendChild(li);
+          }
+          // verify(net, R) returns [{ ok, text }]: checks a ping can't make, like a route's AD.
+          const checks = ch.verify ? ch.verify(net, R) : [];
+          for (const c of checks) {
+            const li = el('li', c.ok ? 'is-right' : 'is-wrong');
+            li.append(el('span', 'rules-mark', c.ok ? '✓' : '✗'), el('span', null, c.text));
+            results.appendChild(li);
+          }
+          if (animate) play(outcomes[0]);
+          return outcomes.every((o) => o.r.ok) && checks.every((c) => c.ok);
+        }
+
+        // Animates the first test: there and back if it works, up to where it's dropped if not.
+        async function play({ r }) {
+          const mine = ++token;
+          scene.clearStatus();
+          const there = r.there;
+          await scene.packet({ path: there.path, label: 'ping', color: there.ok ? 'green' : 'red', drop: !there.ok });
+          if (mine !== token || !alive) return;
+          if (!there.ok) { scene.setStatus(there.at, 'bad'); return; }
+          if (r.back) {
+            await scene.packet({ path: r.back.path, label: 'reply', color: r.back.ok ? 'green' : 'red', drop: !r.back.ok });
+            if (mine !== token || !alive) return;
+            scene.setStatus(r.back.ok ? ch.tests[0].from : r.back.at, r.back.ok ? 'ok' : 'bad');
+          }
+        }
+
+        // A specific hint about the route just added, when the tests still fail.
+        function routeHint(added) {
+          if (!ch.target || !added) return null;
+          const [tNet, tPre] = ch.target.split('/');
+          const tp = Number(tPre);
+          const net = R.ipToInt(added.net);
+          const dest = R.ipToInt(ch.tests[0].to);
+          if (added.prefix === 0) return null;
+          if (!R.contains(R.netOf(net, added.prefix), added.prefix, dest)) {
+            if (added.net === tNet && added.prefix > tp) {
+              return `the mask doesn't match a /${tp}: ${R.intToIp(R.maskOf(added.prefix))} is a /${added.prefix}, which leaves out ${ch.tests[0].to}. A /${tp} is ${R.intToIp(R.maskOf(tp))}.`;
+            }
+            return `your route covers ${added.net}/${added.prefix}, but the destination ${ch.tests[0].to} isn't inside it. The network to reach is ${ch.target}.`;
+          }
+          return null;
+        }
+
+        const shell = R.shell(dev, net, {
+          start: ch.start,
+          onChange: (change) => {
+            if (solved) return;
+            const okNow = runTests(true);
+            if (okNow) return win(change.added);
+            const h = routeHint(change.added);
+            if (h) setTimeout(() => term.print({ text: `Hint: ${h}`, kind: 'hint' }), 0);
+          },
+        });
+        term = StudyTerminal.create(termBox, {
+          label: `${dev.name} terminal`,
+          prompt: shell.prompt,
+          handle: shell.handle,
+          welcome: [`Connected to ${dev.name}. Type ? for the commands this simulator knows.`],
+        });
+
+        function win(added) {
+          solved = true;
+          if (!state.terminal.includes(ch.id)) { state.terminal.push(ch.id); report(); }
+          const extra = [];
+          if (added && ch.target) {
+            const tp = Number(ch.target.split('/')[1]);
+            if (added.prefix < tp) extra.push(`It works, though your route (${added.net}/${added.prefix}) covers more than ${ch.target}. On the exam, match the network exactly.`);
+          }
+          const fb = feedback(true, ch.explain || null);
+          for (const line of extra) fb.appendChild(el('p', null, line));
+          feedbackBox.replaceChildren(fb);
+          // After the command's own output, which the terminal prints once the command returns.
+          setTimeout(() => term.print({ text: '✓ Network fixed: every test gets a reply.', kind: 'ok' }), 0);
+          if (at < list.length - 1) {
+            const next = button('Next challenge', 'btn btn-primary practice-next');
+            next.addEventListener('click', () => { at++; show(); });
+            feedbackBox.appendChild(next);
+          }
+        }
+
+        testBtn.addEventListener('click', () => { if (runTests(true) && !solved) win(null); });
+        hintBtn.addEventListener('click', () => {
+          const hints = ch.hints || [];
+          term.print({ text: `Hint ${Math.min(hintAt + 1, hints.length)} of ${hints.length}: ${hints[Math.min(hintAt, hints.length - 1)]}`, kind: 'hint' });
+          hintAt++;
+          term.focus();
+        });
+        answerBtn.addEventListener('click', () => {
+          term.print({ text: `One answer: ${ch.answer}`, kind: 'hint' });
+          term.focus();
+        });
+
+        runTests(true); // show what's broken before anything is typed
+        heading.focus({ preventScroll: true });
+      }
+
+      show();
+      return () => { alive = false; token++; if (scene) scene.destroy(); if (term) term.destroy(); };
+    }
+
+    // ---------- Channel planning on a floor plan ----------
+    // practice.channels: { scenarios: [{ goal, plan: { size: [w, h], rooms: [[x, y, w, h], ...] },
+    //   aps: [{ id, name, x, y }], neighbors: [['ap1', 'ap2'], ...] }] }
+    // Neighbouring access points hear each other, so their channels must be at least 5 apart.
+    function channelsTab(holder) {
+      const c = p.channels;
+      let at = 0;
+      let score = 0;
+      const box = el('div', 'chplan');
+      holder.appendChild(box);
+      const COLORS = ['#60a5fa', '#4ade80', '#f5b544', '#a78bfa', '#f472b6', '#2dd4bf', '#fb923c', '#facc15', '#c084fc', '#38bdf8', '#a3e635'];
+      const clash = (a, b) => Math.abs(a - b) < 5;
+
+      function show() {
+        box.replaceChildren();
+        if (at >= c.scenarios.length) return results();
+        const sc = c.scenarios[at];
+        const pick = Object.fromEntries(sc.aps.map((ap) => [ap.id, null]));
+        const head = el('div', 'sort-head');
+        head.append(el('span', null, `Floor ${at + 1} of ${c.scenarios.length}`), el('span', 'sort-score', `Score ${score}`));
+        const h = el('h3', null, sc.goal);
+        h.tabIndex = -1;
+
+        const [w, hgt] = sc.plan.size;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', `0 0 ${w} ${hgt}`);
+        svg.setAttribute('class', 'chplan-svg');
+        svg.setAttribute('aria-hidden', 'true');
+
+        // One channel picker per access point.
+        const pickers = el('div', 'chplan-pickers');
+        const selects = sc.aps.map((ap) => {
+          const label = el('label', 'chplan-pick');
+          label.appendChild(el('span', null, ap.name));
+          const s = el('select');
+          s.appendChild(el('option', null, 'Channel…')).value = '';
+          for (let ch = 1; ch <= 11; ch++) s.appendChild(el('option', null, `Channel ${ch}`)).value = String(ch);
+          s.addEventListener('change', () => { pick[ap.id] = s.value ? Number(s.value) : null; draw(); });
+          label.appendChild(s);
+          pickers.appendChild(label);
+          return s;
+        });
+
+        const check = button('Check plan', 'btn btn-primary');
+        const out = el('div');
+        box.append(head, h, el('p', 'muted', 'Choose a 2.4 GHz channel for each access point. Lines join access points close enough to hear each other.'), svg, pickers, check, out);
+        h.focus({ preventScroll: true });
+
+        // The floor plan: rooms, then each AP with its coverage, then lines between neighbours.
+        function draw(checked) {
+          svg.replaceChildren();
+          const make = (tag, attrs) => {
+            const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+            for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+            svg.appendChild(n);
+            return n;
+          };
+          for (const [x, y, rw, rh] of sc.plan.rooms) make('rect', { x, y, width: rw, height: rh, class: 'chplan-room' });
+          for (const ap of sc.aps) {
+            const ch = pick[ap.id];
+            make('circle', { cx: ap.x, cy: ap.y, r: sc.range || 150, class: 'chplan-cover', fill: ch ? COLORS[ch - 1] : '#71717a' });
+          }
+          for (const [a, b] of sc.neighbors) {
+            const A = sc.aps.find((x) => x.id === a);
+            const B = sc.aps.find((x) => x.id === b);
+            const bad = checked && pick[a] && pick[b] && clash(pick[a], pick[b]);
+            make('line', { x1: A.x, y1: A.y, x2: B.x, y2: B.y, class: `chplan-link${bad ? ' is-bad' : ''}` });
+          }
+          for (const ap of sc.aps) {
+            make('circle', { cx: ap.x, cy: ap.y, r: 22, class: 'chplan-ap' });
+            const t = make('text', { x: ap.x, y: ap.y + 5, class: 'chplan-label' });
+            t.textContent = pick[ap.id] ? String(pick[ap.id]) : '?';
+            const n = make('text', { x: ap.x, y: ap.y + 42, class: 'chplan-name' });
+            n.textContent = ap.name;
+          }
+        }
+
+        check.addEventListener('click', () => {
+          if (sc.aps.some((ap) => !pick[ap.id])) {
+            out.replaceChildren(feedback(false, null, 'Pick a channel for every access point first.'));
+            return;
+          }
+          draw(true);
+          const bad = sc.neighbors.filter(([a, b]) => clash(pick[a], pick[b]));
+          const right = !bad.length;
+          if (right) score++;
+          check.disabled = true;
+          selects.forEach((s) => { s.disabled = true; });
+          const name = (id) => sc.aps.find((x) => x.id === id).name;
+          const fb = feedback(right, right ? sc.explain : null,
+            right ? 'No neighbouring access points share or overlap a channel.'
+              : bad.map(([a, b]) => `${name(a)} (channel ${pick[a]}) and ${name(b)} (channel ${pick[b]}) are neighbours less than 5 channels apart, so they interfere.`).join(' '));
+          if (!right) fb.appendChild(el('p', null, sc.explain));
+          const next = button(at === c.scenarios.length - 1 ? 'See results' : 'Next floor', 'btn btn-primary practice-next');
+          next.addEventListener('click', () => { at++; show(); });
+          out.replaceChildren(fb, next);
+          next.focus({ preventScroll: true });
+        });
+        draw();
+      }
+
+      function results() {
+        const heading = el('h3', null, `You planned ${score} of ${c.scenarios.length} floors without interference`);
+        heading.tabIndex = -1;
+        const again = button('Play again', 'btn btn-primary');
+        again.addEventListener('click', () => { at = 0; score = 0; show(); });
+        box.append(heading, el('p', null, 'In 2.4 GHz, stick to channels 1, 6 and 11, and give neighbouring access points different ones.'), again);
+        heading.focus({ preventScroll: true });
+      }
+
+      show();
     }
 
     drawGoals();
