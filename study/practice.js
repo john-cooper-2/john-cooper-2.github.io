@@ -10,8 +10,9 @@
 // Scoring: 1 point per quiz question, 1 for the order (all in the right place), 1 per matched
 // pair, 1 per scene challenge. Flashcards aren't scored.
 //
-// StudyPractice.start(root, data, { onFinish(score, total), onLearn(), resultNote(percent), quietStart })
-//   resultNote  optional: returns the sentence under the score, instead of the "marked complete" one
+// StudyPractice.start(root, data, { onFinish(score, total), onLearn(), resultNote(percent), quietStart, again() })
+//   again       optional: what "Practice again" does, instead of rerunning the same data
+//   resultNote  optional: returns the sentence under the score, instead of the default one
 //   quietStart  optional: don't move focus to the first question (used inside tabs, so arrow keys
 //               on the tab list keep working)
 //
@@ -344,11 +345,11 @@
       const percent = total ? Math.round((score / total) * 100) : 100;
       const panel = el('section', 'practice-card practice-results');
       const heading = el('h3', null, `You scored ${score} of ${total} (${percent}%)`);
-      const note = opts.resultNote ? opts.resultNote(percent) : percent >= 85 ? 'Exam-ready on this topic. It\'s marked complete in the topic list.'
-        : percent >= 60 ? 'Nearly there. It\'s marked complete; a quick look back at Learn mode will help with the ones you missed.'
-          : 'It\'s marked complete, but this one is worth another look in Learn mode before trying again.';
+      const note = opts.resultNote ? opts.resultNote(percent) : percent >= 85 ? 'Solid on this topic.'
+        : percent >= 60 ? 'Nearly there. A quick look back at Learn mode will help with the ones you missed.'
+          : 'Worth another look in Learn mode before trying again.';
       const again = button('Practice again', 'btn btn-primary');
-      again.addEventListener('click', () => start(root, data, Object.assign({}, opts, { quietStart: false })));
+      again.addEventListener('click', () => (opts.again ? opts.again() : start(root, data, Object.assign({}, opts, { quietStart: false }))));
       const learn = button('Back to Learn', 'btn');
       learn.addEventListener('click', () => opts.onLearn && opts.onLearn());
       const actions = el('div', 'practice-actions');
@@ -368,15 +369,13 @@
   // A topic uses tabs instead of the one-card-at-a-time runner when its data has practice.tabs:
   //   tabs:     [{ id, label, type, source, intro }]
   //             type: 'match' | 'deck' | 'sort' | 'quiz' | 'rules' | 'order' | 'terminal' | 'channels'
-  //             source: which list a quiz or order tab uses (default 'quiz' / 'order'). Only the
-  //             'quiz' list counts toward the quiz goal.
+  //             source: which list a quiz or order tab uses (default 'quiz' / 'order').
   //   items:    the rows the match, deck and sort activities draw from, each with an id and tags
   //   filter:   { label, options: [{ label, tag }] }   a dropdown that narrows items to one tag
-  //   complete: { quiz: 80, matchModes: ['mode-id', ...], terminal: true }  the goals for finishing
-  //             the topic; matchModes and terminal are optional
   // and one section per activity type it uses (see each below).
-  // opts.state is what was saved last time ({ quizBest, modes, terminal }); opts.onProgress(state)
-  // is called whenever it changes, and app.js decides from it whether the topic is complete.
+  // opts.state is { terminal: [solved challenge ids] } from earlier in this visit; opts.onProgress(state)
+  // is called when a challenge is solved, so the ticks survive switching tabs. Nothing is scored
+  // toward completing anything: the guide doesn't track progress.
   // =====================================================================================
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -385,7 +384,7 @@
   function tabs(root, data, opts) {
     const p = data.practice;
     const saved = opts.state || {};
-    const state = { quizBest: saved.quizBest || 0, modes: (saved.modes || []).slice(), terminal: (saved.terminal || []).slice() };
+    const state = { terminal: (saved.terminal || []).slice() };
     let filter = p.filter ? p.filter.options[0] : null;
     let active = 0;
     let cleanup = null; // stops the activity on screen (timers, scenes) when leaving its tab
@@ -395,52 +394,9 @@
 
     root.replaceChildren();
 
-    // ---------- Goals checklist ----------
-    const goals = el('section', 'practice-goals');
-    goals.setAttribute('aria-label', 'Goals for completing this topic');
-
-    function goal(met, text, detail) {
-      const li = el('li', met ? 'is-met' : null);
-      const mark = el('span', 'goal-mark', met ? '✓' : '○');
-      mark.setAttribute('aria-hidden', 'true');
-      const body = el('span', 'goal-text', text);
-      if (detail) body.appendChild(el('span', 'goal-detail', detail));
-      li.append(mark, el('span', 'sr-only', met ? 'Done: ' : 'Not done yet: '), body);
-      return li;
-    }
-
-    function drawGoals() {
-      const c = p.complete;
-      goals.hidden = !c;
-      if (!c) return;
-      goals.replaceChildren(el('h3', null, 'To complete this topic'));
-      const ul = el('ul');
-      ul.appendChild(goal(state.quizBest >= c.quiz, `Score ${c.quiz}% or more on the quiz`,
-        state.quizBest ? `Best so far: ${state.quizBest}%` : 'Not tried yet'));
-      if (c.matchModes) {
-        const done = c.matchModes.filter((m) => state.modes.includes(m));
-        const li = goal(done.length === c.matchModes.length, 'Finish one matching round in each mode', `${done.length} of ${c.matchModes.length}`);
-        const chips = el('span', 'goal-modes');
-        for (const id of c.matchModes) {
-          const mode = p.match.modes.find((m) => m.id === id);
-          const on = state.modes.includes(id);
-          chips.appendChild(el('span', 'goal-chip' + (on ? ' is-met' : ''), (on ? '✓ ' : '') + mode.label));
-        }
-        li.appendChild(chips);
-        ul.appendChild(li);
-      }
-      if (c.terminal) {
-        const all = p.terminal.challenges.map((ch) => ch.id);
-        const done = all.filter((id) => state.terminal.includes(id));
-        ul.appendChild(goal(done.length === all.length, 'Fix every network in the terminal challenges', `${done.length} of ${all.length}`));
-      }
-      goals.appendChild(ul);
-    }
-
-    // Saves a change: redraws the checklist and tells app.js.
+    // Remembers a solved terminal challenge for the rest of the visit.
     function report() {
-      drawGoals();
-      if (opts.onProgress) opts.onProgress({ quizBest: state.quizBest, modes: state.modes.slice(), terminal: state.terminal.slice() });
+      if (opts.onProgress) opts.onProgress({ terminal: state.terminal.slice() });
     }
 
     // ---------- Tab bar: the tabs, then the filter ----------
@@ -483,7 +439,7 @@
     const panel = el('div', 'tab-panel');
     panel.id = 'ptab-panel';
     panel.setAttribute('role', 'tabpanel');
-    root.append(goals, bar, panel);
+    root.append(bar, panel);
 
     const ACTIVITIES = {
       match: matchTab, deck: deckTab, sort: sortTab, quiz: quizTab, rules: rulesTab,
@@ -509,8 +465,10 @@
     // Each mode turns the filtered items into term/answer pairs. A pair's id is its row's id, so a
     // missed port is remembered across every mode and the flashcards. A mode with its own items
     // (like transceivers, when the topic's items are Ethernet standards) uses those instead.
-    function matchTab(holder) {
-      const modes = p.match.modes.map((m) => ({
+    // A tab with source: 'regs' plays practice.regs (same shape as practice.match) instead.
+    function matchTab(holder, tab) {
+      const m0 = p[(tab && tab.source) || 'match'];
+      const modes = m0.modes.map((m) => ({
         id: m.id,
         label: m.label,
         say: m.say,
@@ -519,10 +477,7 @@
       const game = StudyMatch.create(holder, {
         topic: data.id,
         modes,
-        roundSize: p.match.roundSize,
-        onRoundComplete: (result) => {
-          if (!state.modes.includes(result.mode)) { state.modes.push(result.mode); report(); }
-        },
+        roundSize: m0.roundSize,
       });
       return () => game.destroy();
     }
@@ -645,13 +600,19 @@
     // ---------- Speed sort: TCP, UDP or both? ----------
     // practice.sort: { rounds: 10, options: ['TCP', 'UDP', 'Both'], name(row), hint(row), answer(row), explain(row) }
     //   question: what the answer buttons are asking, for screen readers (default 'Which transport does it use?')
-    //   Options should start with different letters: the first letter is the keyboard shortcut.
+    //   The first letter of each option is its keyboard shortcut. If two options share a first letter,
+    //   the shortcuts are 1, 2, 3… instead.
+    //   hint(row) is optional: a smaller line under the name.
+    //   items: its own rows instead of practice.items. A tab with source: 'cats' plays practice.cats instead.
     //   noun: what the rows are, for the results line (default 'protocols')
     //   mix: 'even' takes turns between the answers, so each comes up about equally often.
     // Without mix, most rounds are options[0] (most protocols use TCP) with 3 to 5 others mixed in.
     // Keyboard: the answer buttons, or the first letter of each answer (T, U, B).
-    function sortTab(holder) {
-      const s = p.sort;
+    function sortTab(holder, tab) {
+      const s = p[(tab && tab.source) || 'sort'];
+      const rowsOf = () => (s.items ? s.items.slice() : items());
+      const firsts = s.options.map((o) => o[0].toLowerCase());
+      const keys = new Set(firsts).size === firsts.length ? firsts : s.options.map((o, i) => String(i + 1));
       let rounds = [];
       let at = 0;
       let score = 0;
@@ -661,7 +622,7 @@
       holder.appendChild(box);
 
       function restart() {
-        const rows = items();
+        const rows = rowsOf();
         if (s.mix === 'even') {
           const groups = s.options.map((o) => shuffle(rows.filter((r) => s.answer(r) === o)));
           const picked = [];
@@ -690,19 +651,20 @@
         const head = el('div', 'sort-head');
         head.append(el('span', null, `Round ${at + 1} of ${rounds.length}`), el('span', 'sort-score', `Score ${score}`));
         const prompt = el('h3', 'sort-prompt');
-        prompt.append(el('span', 'sort-name', s.name(row)), el('span', 'sort-hint', s.hint(row)));
+        prompt.append(el('span', 'sort-name', s.name(row)));
+        if (s.hint) prompt.append(el('span', 'sort-hint', s.hint(row)));
         prompt.tabIndex = -1;
         const choices = el('div', 'sort-choices');
         choices.setAttribute('role', 'group');
         choices.setAttribute('aria-label', s.question || 'Which transport does it use?');
-        const buttons = s.options.map((option) => {
+        const buttons = s.options.map((option, i) => {
           const b = button(option, 'choice sort-choice');
-          b.setAttribute('aria-keyshortcuts', option[0]);
+          b.setAttribute('aria-keyshortcuts', keys[i]);
           b.addEventListener('click', () => choose(option, buttons));
           choices.appendChild(b);
           return b;
         });
-        box.append(head, prompt, choices, el('p', 'muted sort-keys', `Keys: ${s.options.map((o) => o[0]).join(', ')}`));
+        box.append(head, prompt, choices, el('p', 'muted sort-keys', `Keys: ${keys.map((k) => k.toUpperCase()).join(', ')}`));
         prompt.focus({ preventScroll: true });
       }
 
@@ -735,10 +697,10 @@
         heading.focus({ preventScroll: true });
       }
 
-      // Letter keys answer while the sort is on screen and nothing else (like the filter) is being typed in.
+      // Letter (or number) keys answer while the sort is on screen and nothing else (like the filter) is being typed in.
       const onKey = (e) => {
         if (answered || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, select, textarea')) return;
-        const i = s.options.findIndex((o) => o[0].toLowerCase() === e.key.toLowerCase());
+        const i = keys.indexOf(e.key.toLowerCase());
         const buttons = box.querySelectorAll('.sort-choice');
         if (i >= 0 && buttons[i]) { e.preventDefault(); buttons[i].click(); }
       };
@@ -749,24 +711,19 @@
 
     // ---------- Exam-style quiz (the same runner as other topics) ----------
     // practice.quiz: [{ q, choices, answer, explain }], asked in a new order each time.
-    // A tab with source: 'whereQuiz' asks practice.whereQuiz instead; only practice.quiz counts toward the goal.
+    // A tab with source: 'whereQuiz' asks practice.whereQuiz instead.
     function quizTab(holder, tab) {
       const source = (tab && tab.source) || 'quiz';
-      const counts = source === 'quiz';
-      const goalPct = p.complete ? p.complete.quiz : 0;
-      const run = () => start(holder, { practice: { quiz: shuffle(p[source]) } }, {
-        quietStart: true,
+      // The list can also be a function that makes fresh questions each time (generated drills).
+      const list = () => (typeof p[source] === 'function' ? p[source]() : p[source]);
+      const run = (quietStart) => start(holder, { practice: { quiz: shuffle(list()) } }, {
+        quietStart,
         onLearn: opts.onLearn,
-        onFinish: (score, total) => {
-          const percent = Math.round((score / total) * 100);
-          if (counts && percent > state.quizBest) { state.quizBest = percent; report(); }
-        },
-        resultNote: (percent) => (!counts ? 'Extra practice: this one doesn\'t count toward completing the topic.'
-          : percent >= goalPct
-            ? `That meets the ${goalPct}% quiz goal for this topic.`
-            : `The goal is ${goalPct}%. Read the explanations for the ones you missed, then try again; the questions come in a new order.`),
+        again: () => run(false),
+        resultNote: (percent) => (percent >= 85 ? 'Solid. Practice again to get the questions in a new order.'
+          : 'Read the explanations for the ones you missed, then try again: the questions come in a new order.'),
       });
-      run();
+      run(true);
     }
 
     // ---------- Put in order (reuses the one-card runner) ----------
@@ -1200,7 +1157,6 @@
       show();
     }
 
-    drawGoals();
     select(0);
     // app.js calls this when leaving Practice mode or the topic, to stop timers and animations.
     return { destroy() { if (cleanup) cleanup(); cleanup = null; root.replaceChildren(); } };
