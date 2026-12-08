@@ -1,0 +1,528 @@
+// study/app.js
+// Runs the Study page: the topic sidebar, saved progress, Learn/Practice modes, the canvas toolbar
+// (zoom, reset, key terms, step-through), panning and zooming, the step controls under the canvas,
+// and the popup that shows a device's details.
+//
+// The pieces it uses:
+//   topics.js    STUDY_TOPICS (the sidebar list) and StudyData.add (how data files register)
+//   scene.js     StudyScene, which draws network scenes
+//   views.js     StudyViews, the Learn-mode views
+//   practice.js  StudyPractice, Practice mode
+//   data/*.js    one file per topic, loaded the first time the topic is opened
+(function () {
+  'use strict';
+
+  const TOPICS = window.STUDY_TOPICS;
+  const STORAGE_KEY = 'study-progress-v1';
+  const $ = (id) => document.getElementById(id);
+
+  const els = {
+    list: $('topic-list'),
+    count: $('topic-count'),
+    topicsToggle: $('topics-toggle'),
+    topicsPanel: $('topics-panel'),
+    topicsCurrent: $('topics-current'),
+    reset: $('reset-progress'),
+    title: $('window-topic'),
+    canvas: $('canvas'),
+    viewport: $('viewport'),
+    stage: $('stage'),
+    practice: $('practice'),
+    modes: document.querySelectorAll('[data-mode]'),
+    zoomIn: $('tool-zoom-in'),
+    zoomOut: $('tool-zoom-out'),
+    zoomReset: $('tool-reset'),
+    termsBtn: $('tool-terms'),
+    stepBtn: $('tool-step'),
+    drawer: $('drawer'),
+    drawerList: $('drawer-list'),
+    drawerClose: $('drawer-close'),
+    popup: $('popup'),
+    stepbar: $('stepbar'),
+    prev: $('step-prev'),
+    play: $('step-play'),
+    next: $('step-next'),
+    stepCount: $('step-count'),
+    caption: $('step-caption'),
+    extra: $('step-extra'),
+    lesson: $('lesson'),
+  };
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+
+  // Turns `code` and **bold** in lesson text into elements, without using innerHTML.
+  function rich(text) {
+    const frag = document.createDocumentFragment();
+    text.split(/(`[^`]+`|\*\*[^*]+\*\*)/).forEach((part) => {
+      if (part.startsWith('`')) frag.appendChild(el('code', null, part.slice(1, -1)));
+      else if (part.startsWith('**')) frag.appendChild(el('strong', null, part.slice(2, -2)));
+      else if (part) frag.appendChild(document.createTextNode(part));
+    });
+    return frag;
+  }
+
+  // ---------- 1. Saved progress ----------
+  // Stored in the browser as { topicId: { status: 'started' | 'done', score, total } }.
+  // Wrapped in try/catch: if storage is blocked (private mode, strict settings) the page
+  // still works, it just won't remember progress.
+  let progress = {};
+  try { progress = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { progress = {}; }
+
+  function saveProgress() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (e) { /* storage blocked */ }
+  }
+  const statusOf = (id) => (progress[id] && progress[id].status) || 'new';
+  function setProgress(id, status, extra) {
+    if (statusOf(id) === 'done' && status === 'started') return; // never step back from completed
+    progress[id] = Object.assign({}, progress[id], { status }, extra);
+    saveProgress();
+    drawSidebar();
+  }
+
+  // ---------- 2. Sidebar ----------
+  let current = null; // the topic entry being shown
+  let data = null;    // its loaded data
+
+  // The circle on the right of each topic: empty, half-filled or filled with a tick.
+  function ring(status) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 20 20');
+    svg.setAttribute('class', 'ring ring-' + status);
+    svg.setAttribute('aria-hidden', 'true');
+    const parts = {
+      new: '<circle cx="10" cy="10" r="7.5"/>',
+      started: '<circle cx="10" cy="10" r="7.5"/><path class="ring-fill" d="M10 2.5a7.5 7.5 0 0 1 0 15z"/>',
+      done: '<circle class="ring-fill" cx="10" cy="10" r="7.5"/><path class="ring-tick" d="M6.5 10.2l2.4 2.4 4.6-4.8"/>',
+    };
+    svg.innerHTML = parts[status]; // fixed markup from this file, no visitor text
+    return svg;
+  }
+  const STATUS_TEXT = { new: 'not started', started: 'in progress', done: 'completed' };
+
+  function drawSidebar() {
+    els.list.replaceChildren();
+    TOPICS.forEach((topic, i) => {
+      const li = el('li');
+      const num = el('span', 'topic-num', String(i + 1).padStart(2, '0'));
+      const name = el('span', 'topic-name', topic.name);
+      let item;
+      if (topic.ready) {
+        item = el('button', 'topic');
+        item.type = 'button';
+        const status = statusOf(topic.id);
+        item.append(num, name, el('span', 'sr-only', `, ${STATUS_TEXT[status]}`), ring(status));
+        if (current && current.id === topic.id) item.setAttribute('aria-current', 'true');
+        item.addEventListener('click', () => { openTopic(topic.id); closeTopicsMenu(); });
+      } else {
+        item = el('div', 'topic is-soon');
+        item.setAttribute('aria-disabled', 'true');
+        item.append(num, name, el('span', 'topic-tag', 'Coming soon'));
+      }
+      li.appendChild(item);
+      els.list.appendChild(li);
+    });
+    const ready = TOPICS.filter((t) => t.ready);
+    const done = ready.filter((t) => statusOf(t.id) === 'done').length;
+    els.count.textContent = `${done} of ${ready.length} completed`;
+  }
+
+  // On narrow screens the sidebar is a menu above the canvas that opens and closes.
+  function closeTopicsMenu() {
+    els.topicsToggle.setAttribute('aria-expanded', 'false');
+    els.topicsPanel.classList.remove('is-open');
+  }
+  els.topicsToggle.addEventListener('click', () => {
+    const open = els.topicsToggle.getAttribute('aria-expanded') !== 'true';
+    els.topicsToggle.setAttribute('aria-expanded', String(open));
+    els.topicsPanel.classList.toggle('is-open', open);
+  });
+
+  els.reset.addEventListener('click', () => {
+    if (!window.confirm('Reset your progress on every topic?')) return;
+    progress = {};
+    saveProgress();
+    if (current) setProgress(current.id, 'started');
+    drawSidebar();
+  });
+
+  // ---------- 3. Loading and opening topics ----------
+  // A topic's data file is loaded the first time it's opened, by adding a <script> tag.
+  function loadTopic(topic) {
+    if (window.STUDY_DATA[topic.id]) return Promise.resolve(window.STUDY_DATA[topic.id]);
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = `study/data/${topic.id}.js`;
+      script.onload = () => (window.STUDY_DATA[topic.id]
+        ? resolve(window.STUDY_DATA[topic.id])
+        : reject(new Error(`${script.src} loaded but didn't call StudyData.add with id "${topic.id}"`)));
+      script.onerror = () => reject(new Error(`Couldn't load ${script.src}`));
+      document.head.appendChild(script);
+    });
+  }
+
+  let mode = 'learn';
+
+  async function openTopic(id) {
+    const topic = TOPICS.find((t) => t.id === id && t.ready) || TOPICS.find((t) => t.ready);
+    current = topic;
+    drawSidebar();
+    // Scroll the topic list so the chosen topic is in view (it may be far down, like Firewall).
+    const chosen = els.list.querySelector('[aria-current="true"]');
+    if (chosen) {
+      const li = chosen.parentElement;
+      const list = els.list;
+      if (li.offsetTop < list.scrollTop || li.offsetTop + li.offsetHeight > list.scrollTop + list.clientHeight) {
+        list.scrollTop = li.offsetTop - list.clientHeight / 2;
+      }
+    }
+    els.title.textContent = topic.name;
+    els.topicsCurrent.textContent = topic.name;
+    document.title = `${topic.name} · Study · John Cooper II`;
+    if (location.hash !== '#' + topic.id) history.replaceState(null, '', '#' + topic.id);
+    closeDrawer();
+    hidePopup();
+    try {
+      const loaded = await loadTopic(topic);
+      if (current !== topic) return; // another topic was chosen while this one loaded
+      data = loaded;
+    } catch (err) {
+      clearView();
+      els.stage.replaceChildren(el('p', 'load-error', `Sorry, this topic didn't load. ${err.message}`));
+      return;
+    }
+    setProgress(topic.id, 'started');
+    drawTerms();
+    drawLesson();
+    setMode(mode);
+  }
+
+  // ---------- 4. Learn and Practice modes ----------
+  let view = null; // the current Learn view (see views.js)
+  let step = -1;   // the step it's on, -1 for the overview
+
+  function clearView() {
+    stopPlay();
+    if (view) { view.destroy(); view = null; }
+    els.stage.replaceChildren();
+    setExtra(null);
+  }
+
+  function setMode(next) {
+    mode = next;
+    els.modes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    clearView();
+    hidePopup();
+    resetZoom();
+    if (!data) return;
+    const learning = mode === 'learn';
+    els.viewport.hidden = !learning;
+    els.stepbar.hidden = !learning;
+    els.lesson.hidden = !learning;
+    els.practice.hidden = learning;
+    // Zoom and step-through only work on the Learn canvas.
+    [els.zoomIn, els.zoomOut, els.zoomReset, els.stepBtn].forEach((b) => { b.disabled = !learning; });
+
+    if (learning) {
+      const kind = data.learn.view;
+      els.viewport.dataset.view = kind;
+      view = window.StudyViews[kind](els.stage, data.learn, viewContext);
+      goStep(-1);
+    } else {
+      els.practice.replaceChildren();
+      window.StudyPractice.start(els.practice, data, {
+        onFinish: (score, total) => setProgress(current.id, 'done', { score, total }),
+        onLearn: () => setMode('learn'),
+      });
+    }
+  }
+  els.modes.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+  // What the Learn views can ask the app to do.
+  const viewContext = {
+    setStep: (i) => { stopPlay(); goStep(i); },
+    showDevice,
+    setExtra,
+  };
+
+  // ---------- 5. Steps: Previous / Play / Next ----------
+  let playing = false;
+  let playToken = 0; // bumped to stop a running Play
+
+  function goStep(i) {
+    hidePopup();
+    step = i;
+    const result = view.go(i);
+    els.caption.replaceChildren(rich(result.caption || ''));
+    els.stepCount.textContent = i < 0 ? 'Overview' : `Step ${i + 1} of ${view.count}`;
+    els.prev.disabled = i < 0;
+    els.next.disabled = i >= view.count - 1;
+    return result.done;
+  }
+
+  function setExtra(node) {
+    els.extra.replaceChildren();
+    if (node) els.extra.appendChild(node);
+    els.extra.hidden = !node;
+  }
+
+  // Long captions stay up longer while playing.
+  const readingTime = (text) => Math.min(7000, Math.max(2600, 1400 + text.length * 32));
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  async function play() {
+    const token = ++playToken;
+    playing = true;
+    drawPlay();
+    if (step >= view.count - 1) goStep(-1); // at the end: start again from the overview
+    while (token === playToken && step < view.count - 1) {
+      await goStep(step + 1);
+      if (token !== playToken) return;
+      await wait(readingTime(els.caption.textContent));
+    }
+    if (token === playToken) { playing = false; drawPlay(); }
+  }
+
+  function stopPlay() {
+    playToken++;
+    playing = false;
+    drawPlay();
+  }
+
+  function drawPlay() {
+    els.play.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    els.play.querySelector('.play-text').textContent = playing ? 'Pause' : 'Play';
+    els.play.classList.toggle('is-playing', playing);
+  }
+
+  els.prev.addEventListener('click', () => { stopPlay(); goStep(step - 1); });
+  els.next.addEventListener('click', () => { stopPlay(); goStep(step + 1); });
+  els.play.addEventListener('click', () => (playing ? stopPlay() : play()));
+  // The toolbar's step-through button: one step forward each press, back to the start after the last.
+  els.stepBtn.addEventListener('click', () => {
+    if (!view) return;
+    stopPlay();
+    goStep(step >= view.count - 1 ? -1 : step + 1);
+  });
+
+  // ---------- 6. Zoom and pan ----------
+  // The stage (what's drawn) is moved and scaled with a CSS transform inside the viewport.
+  const zoom = { scale: 1, x: 0, y: 0 };
+  const MIN = 0.5;
+  const MAX = 3;
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+  function applyZoom() {
+    const { scale, x, y } = zoom;
+    const moved = scale !== 1 || x !== 0 || y !== 0;
+    els.stage.style.transform = moved ? `translate(${x}px, ${y}px) scale(${scale})` : '';
+    els.viewport.classList.toggle('is-zoomed', moved);
+    els.zoomIn.disabled = mode !== 'learn' || scale >= MAX;
+    els.zoomOut.disabled = mode !== 'learn' || scale <= MIN;
+  }
+
+  // Zooms by factor, keeping the point (px, py) inside the viewport in the same place.
+  function zoomAt(factor, px, py) {
+    const scale = clamp(zoom.scale * factor, MIN, MAX);
+    zoom.x = px - (px - zoom.x) * (scale / zoom.scale);
+    zoom.y = py - (py - zoom.y) * (scale / zoom.scale);
+    zoom.scale = scale;
+    applyZoom();
+  }
+  const zoomCenter = (factor) => zoomAt(factor, els.viewport.clientWidth / 2, els.viewport.clientHeight / 2);
+  function resetZoom() { zoom.scale = 1; zoom.x = 0; zoom.y = 0; applyZoom(); }
+
+  els.zoomIn.addEventListener('click', () => zoomCenter(1.25));
+  els.zoomOut.addEventListener('click', () => zoomCenter(1 / 1.25));
+  els.zoomReset.addEventListener('click', resetZoom);
+
+  // Dragging pans; two fingers pinch to zoom. A drag only starts after the pointer moves a few
+  // pixels, so ordinary clicks on devices and buttons still work.
+  const pointers = new Map();
+  let pan = null;
+  let pinch = null;
+  let dragged = false;
+
+  els.viewport.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest('select, input, textarea')) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      pan = { x: e.clientX, y: e.clientY, startX: zoom.x, startY: zoom.y, id: e.pointerId };
+      dragged = false;
+    } else if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const rect = els.viewport.getBoundingClientRect();
+      pinch = {
+        distance: Math.hypot(b.x - a.x, b.y - a.y),
+        scale: zoom.scale, x: zoom.x, y: zoom.y,
+        cx: (a.x + b.x) / 2 - rect.left, cy: (a.y + b.y) / 2 - rect.top,
+      };
+      pan = null;
+    }
+  });
+
+  els.viewport.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const scale = clamp(pinch.scale * (Math.hypot(b.x - a.x, b.y - a.y) / pinch.distance), MIN, MAX);
+      zoom.x = pinch.cx - (pinch.cx - pinch.x) * (scale / pinch.scale);
+      zoom.y = pinch.cy - (pinch.cy - pinch.y) * (scale / pinch.scale);
+      zoom.scale = scale;
+      dragged = true;
+      applyZoom();
+    } else if (pan) {
+      const dx = e.clientX - pan.x;
+      const dy = e.clientY - pan.y;
+      if (!dragged && Math.hypot(dx, dy) > 5) {
+        dragged = true;
+        els.viewport.setPointerCapture(e.pointerId);
+        els.viewport.classList.add('is-panning');
+        hidePopup();
+      }
+      if (dragged) { zoom.x = pan.startX + dx; zoom.y = pan.startY + dy; applyZoom(); }
+    }
+  });
+
+  function endPointer(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinch = null;
+    if (pointers.size === 0) { pan = null; els.viewport.classList.remove('is-panning'); }
+  }
+  els.viewport.addEventListener('pointerup', endPointer);
+  els.viewport.addEventListener('pointercancel', endPointer);
+  // After a drag, swallow the click that follows so it doesn't press whatever is under the pointer.
+  els.viewport.addEventListener('click', (e) => {
+    if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; }
+  }, true);
+
+  // Ctrl + mouse wheel (and trackpad pinch, which browsers report the same way) zooms.
+  els.viewport.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey || mode !== 'learn') return;
+    e.preventDefault();
+    const rect = els.viewport.getBoundingClientRect();
+    zoomAt(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - rect.left, e.clientY - rect.top);
+  }, { passive: false });
+
+  // Keyboard: with the canvas focused, arrow keys pan, + and - zoom, 0 resets.
+  els.viewport.addEventListener('keydown', (e) => {
+    if (e.target !== els.viewport) return;
+    const moves = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] };
+    if (moves[e.key]) { zoom.x += moves[e.key][0]; zoom.y += moves[e.key][1]; applyZoom(); }
+    else if (e.key === '+' || e.key === '=') zoomCenter(1.25);
+    else if (e.key === '-') zoomCenter(1 / 1.25);
+    else if (e.key === '0') resetZoom();
+    else return;
+    e.preventDefault();
+  });
+
+  // ---------- 7. Key terms drawer ----------
+  function drawTerms() {
+    els.drawerList.replaceChildren();
+    for (const t of data.terms || []) {
+      els.drawerList.append(el('dt', null, t.term), el('dd', null, t.def));
+    }
+  }
+  function openDrawer() {
+    els.drawer.hidden = false;
+    els.termsBtn.setAttribute('aria-expanded', 'true');
+    els.drawerClose.focus();
+  }
+  function closeDrawer(returnFocus) {
+    if (els.drawer.hidden) return;
+    els.drawer.hidden = true;
+    els.termsBtn.setAttribute('aria-expanded', 'false');
+    if (returnFocus) els.termsBtn.focus();
+  }
+  els.termsBtn.addEventListener('click', () => (els.drawer.hidden ? openDrawer() : closeDrawer(true)));
+  els.drawerClose.addEventListener('click', () => closeDrawer(true));
+
+  // ---------- 8. Device popup ----------
+  let popupFor = null; // the device element the popup belongs to, to return focus to it
+
+  function showDevice(device, element) {
+    els.popup.replaceChildren();
+    const close = el('button', 'popup-close', '×');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Close device details');
+    close.addEventListener('click', () => hidePopup(true));
+    const dl = el('dl');
+    const add = (term, value) => { if (value) dl.append(el('dt', null, term), el('dd', null, value)); };
+    add('IP address', device.ip);
+    add('MAC address', device.mac);
+    add('Role', device.role);
+    els.popup.append(close, el('h3', null, device.name), dl);
+    els.popup.hidden = false;
+    popupFor = element;
+
+    // Place it beside the device, kept inside the canvas.
+    const canvas = els.canvas.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    const pw = els.popup.offsetWidth;
+    const ph = els.popup.offsetHeight;
+    let left = box.right - canvas.left + 10;
+    if (left + pw > canvas.width - 8) left = box.left - canvas.left - pw - 10;
+    let top = box.top - canvas.top + box.height / 2 - ph / 2;
+    els.popup.style.left = `${clamp(left, 8, Math.max(8, canvas.width - pw - 8))}px`;
+    els.popup.style.top = `${clamp(top, 8, Math.max(8, canvas.height - ph - 8))}px`;
+  }
+
+  function hidePopup(returnFocus) {
+    if (els.popup.hidden) return;
+    els.popup.hidden = true;
+    if (returnFocus && popupFor) popupFor.focus();
+    popupFor = null;
+  }
+
+  // Escape closes the popup or the drawer; clicking elsewhere closes the popup.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!els.popup.hidden) hidePopup(true);
+    else if (!els.drawer.hidden) closeDrawer(true);
+  });
+  document.addEventListener('click', (e) => {
+    if (!els.popup.hidden && !els.popup.contains(e.target) && !(popupFor && popupFor.contains(e.target))) hidePopup();
+  });
+
+  // ---------- 9. Lesson notes under the canvas ----------
+  // learn.notes: [{ title, text: 'paragraph' or ['paragraph', ...], list: ['item', ...] }]
+  // learn.caveats: ['...'], shown as "Good to know" notes: simplifications and places where sources differ.
+  function drawLesson() {
+    els.lesson.replaceChildren();
+    const learn = data.learn;
+    for (const note of learn.notes || []) {
+      const section = el('section', 'note');
+      section.appendChild(el('h3', null, note.title));
+      for (const p of [].concat(note.text || [])) section.appendChild(el('p')).appendChild(rich(p));
+      if (note.list) {
+        const ul = el('ul');
+        for (const item of note.list) ul.appendChild(el('li')).appendChild(rich(item));
+        section.appendChild(ul);
+      }
+      els.lesson.appendChild(section);
+    }
+    if (learn.caveats && learn.caveats.length) {
+      const section = el('section', 'note note-caveat');
+      section.appendChild(el('h3', null, 'Good to know'));
+      const ul = el('ul');
+      for (const item of learn.caveats) ul.appendChild(el('li')).appendChild(rich(item));
+      section.appendChild(ul);
+      els.lesson.appendChild(section);
+    }
+  }
+
+  // ---------- 10. Start ----------
+  // Opens the topic named in the address (study.html#firewall), or the first one.
+  window.addEventListener('hashchange', () => {
+    const id = location.hash.slice(1);
+    if (!current || id !== current.id) openTopic(id);
+  });
+  drawSidebar();
+  openTopic(location.hash.slice(1));
+})();
