@@ -947,13 +947,30 @@ body.focus-open { overflow: hidden; }
 }
 .is-focus .window-bar { flex: none; }
 .is-focus .canvas { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.is-focus .viewport, .is-focus .practice { flex: 1 1 auto; min-height: 0; overflow: auto; }
-.is-focus .viewport[data-view="scene"] { height: auto; overflow: hidden; }
+/* The canvas works like a map: the wheel zooms and dragging pans (in any direction, on touch too),
+   so it doesn't scroll and its text isn't selected by a drag. Practice still scrolls normally. */
+.is-focus .practice { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.is-focus .viewport { flex: 1 1 auto; min-height: 0; overflow: hidden; touch-action: none; user-select: none; }
+.is-focus .viewport[data-view="scene"] { height: auto; }
 .is-focus .stepbar { flex: none; max-height: 38vh; overflow: auto; border-bottom: 0; }
 .is-focus .step-caption { max-width: 95ch; font-size: 1.04rem; }
 .is-focus .lesson { display: none; }
-/* Routing output gets the extra height too. */
-.is-focus .outv-lines { max-height: max(300px, calc(100vh - 330px)); }
+/* Routing output shows every line: zoom and pan replace its scrollbar. */
+.is-focus .outv-lines { max-height: none; }
+
+/* How to zoom and pan: a pill at the bottom of the canvas for a few seconds */
+.focus-hint {
+  position: absolute; left: 50%; bottom: 16px; z-index: 7; transform: translateX(-50%);
+  max-width: calc(100% - 32px); margin: 0; padding: 8px 16px;
+  font-size: 0.85rem; color: var(--heading); text-align: center;
+  background: rgba(39, 39, 42, 0.95); border: 1px solid var(--border); border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); pointer-events: none;
+  transition: opacity 0.6s;
+}
+.focus-hint.is-fading { opacity: 0; }
+
+/* Zoom level in the toolbar; pressing it returns to actual size */
+.toolbar .zoom-level { height: 26px; font-family: var(--code); font-size: 0.66rem; font-weight: 600; color: var(--muted); }
 
 /* ---------- Footer ---------- */
 footer.wrap { margin-top: 56px; padding: 24px 24px 40px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); }
@@ -983,6 +1000,7 @@ footer.wrap { margin-top: 56px; padding: 24px 24px 40px; border-top: 1px solid v
   .viewport[data-view="scene"] .stage { padding: 100px 8px 8px 8px; }
   /* The toolbar runs along the top under the mode toggle, instead of down the side. */
   .toolbar { top: 54px; flex-direction: row; }
+  .toolbar .zoom-level { width: 40px; height: 34px; }
   .toolbar-gap { width: 1px; height: auto; margin: 4px 3px; }
   .practice { padding: 108px 14px 18px; }
   .site-nav ul { gap: 14px; }
