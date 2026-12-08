@@ -1,5 +1,5 @@
 // study/data/encapsulation.js
-// Topic 3: encapsulation and PDUs. Learn mode uses the 'scene' view (views.js): a web request
+// Encapsulation and PDUs. Learn mode uses the 'scene' view (views.js): a web request
 // goes down the PC's layers, crosses a switch and a router, and goes up the server's layers.
 (function () {
   'use strict';
