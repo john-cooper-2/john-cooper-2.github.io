@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Study · John Cooper II</title>
-  <meta name="description" content="An interactive networking study guide for CompTIA A+, Network+ and Cisco CCNA: visual lessons with a practice mode for each topic.">
+  <meta name="description" content="An interactive reference for CompTIA A+, Network+ and Security+, Cisco CCNA and Linux: visual explanations, practice for every topic and a practice exam.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1020'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' font-weight='700' fill='%23f5b544' text-anchor='middle'%3EJC%3C/text%3E%3C/svg%3E">
   <script>
     // Use the accent colour the visitor picked on the main page (blue, amber, green or violet).
@@ -39,7 +39,7 @@
   <main class="study">
     <header class="study-head">
       <h1>Study</h1>
-      <p>Networking for CompTIA A+, Network+ and Cisco CCNA. Each topic explains the idea visually in <strong>Learn</strong>, then tests it in <strong>Practice</strong>.</p>
+      <p>A reference for CompTIA A+, Network+ and Security+, Cisco CCNA and Linux. Open any topic: <strong>Learn</strong> explains it visually, and <strong>Practice</strong> lets you test yourself. Filter by exam, or take a 90-question <a href="#exam">practice exam</a>.</p>
     </header>
 
     <div class="study-app" id="study-app">
@@ -55,8 +55,24 @@
             <h2>Topics</h2>
             <span class="topic-count" id="topic-count"></span>
           </div>
-          <ol class="topic-list" id="topic-list"></ol>
-          <button class="reset-progress" id="reset-progress" type="button">Reset progress</button>
+          <!-- The practice exam, then filters for the list. Both are filled in by app.js. -->
+          <div class="topics-tools">
+            <a class="exam-entry" id="exam-entry" href="#exam">
+              <span class="exam-entry-name">Practice exam</span>
+              <span class="exam-entry-status" id="exam-entry-status"></span>
+            </a>
+            <div class="filters" role="search" aria-label="Filter topics">
+              <input type="search" id="filter-q" placeholder="Search topics" aria-label="Search topics" autocomplete="off">
+              <div class="filter-row">
+                <label><span>Exam</span><select id="filter-exam"></select></label>
+                <label><span>Section</span><select id="filter-section"></select></label>
+                <label><span>Format</span><select id="filter-format"></select></label>
+              </div>
+              <label class="filter-check"><input type="checkbox" id="filter-hide-known"> Hide topics I've marked "Got it"</label>
+              <p class="filter-status" aria-live="polite"><span id="filter-count"></span> <button type="button" class="filter-clear" id="filter-clear" hidden>Clear filters</button></p>
+            </div>
+          </div>
+          <ul class="topic-list" id="topic-list"></ul>
         </div>
       </aside>
 
@@ -64,6 +80,12 @@
       <section class="window" aria-labelledby="window-title">
         <div class="window-bar">
           <h2 id="window-title">Study <span class="window-sep" aria-hidden="true">/</span> <span id="window-topic"></span></h2>
+          <span class="window-exams" id="window-exams"></span>
+          <a class="exam-return" id="exam-return" href="#exam" hidden>↩ Back to exam</a>
+          <!-- The visitor's own mark that they understand this topic. Saved in this browser. -->
+          <label class="got-it" title="Mark this topic as understood. Only you see it, in this browser.">
+            <input type="checkbox" id="got-it"> <span>Got it</span>
+          </label>
           <!-- Focus mode: the window fills the screen, so the diagram is bigger and the caption stays in view. -->
           <button type="button" class="focus-btn" id="focus-toggle" aria-pressed="false" aria-keyshortcuts="F" title="Focus mode (F)">
             <svg class="icon-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
@@ -89,6 +111,18 @@
             <button type="button" id="tool-reset" aria-label="Reset view">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 15v5h5M20 9V4h-5"/></svg>
             </button>
+            <!-- Lock: stops the drawing moving while clicking around it. Off, this topic, or every topic. -->
+            <div class="lock-wrap">
+              <button type="button" id="tool-lock" aria-label="Lock the view: off" aria-haspopup="true" aria-expanded="false" aria-controls="lock-menu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="lock-shackle" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                <span class="lock-badge" id="lock-badge" aria-hidden="true"></span>
+              </button>
+              <div class="lock-menu" id="lock-menu" role="radiogroup" aria-label="Lock the view" hidden>
+                <label><input type="radio" name="lock" value="off" checked> <span><strong>Unlocked</strong> Drag and wheel move the drawing</span></label>
+                <label><input type="radio" name="lock" value="topic"> <span><strong>Lock this topic</strong> Until you open another topic</span></label>
+                <label><input type="radio" name="lock" value="all"> <span><strong>Lock every topic</strong> Stays on, even after a reload</span></label>
+              </div>
+            </div>
             <span class="toolbar-gap" aria-hidden="true"></span>
             <button type="button" id="tool-terms" aria-label="Key terms" aria-expanded="false" aria-controls="drawer">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M9 9h6M9 13h4"/></svg>
@@ -140,6 +174,9 @@
         <!-- Lesson notes for the topic (Learn mode) -->
         <div class="lesson" id="lesson"></div>
       </section>
+
+      <!-- The practice exam (study.html#exam), drawn by exam.js in place of the window. -->
+      <section class="exam-panel" id="exam-panel" aria-label="Practice exam" hidden></section>
     </div>
   </main>
 
@@ -156,10 +193,13 @@
   <script src="study/routing.js"></script>
   <script src="study/views-routing.js"></script>
   <script src="study/views-cabling.js"></script>
+  <script src="study/views-numbers.js"></script>
+  <script src="study/views-cards.js"></script>
   <script src="study/blocks.js"></script>
   <script src="study/match.js"></script>
   <script src="study/terminal.js"></script>
   <script src="study/practice.js"></script>
+  <script src="study/exam.js"></script>
   <script src="study/app.js"></script>
   <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 </body>
