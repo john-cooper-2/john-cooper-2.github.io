@@ -1,5 +1,5 @@
 // study/data/routing-table.js
-// Topic 5.2: reading a routing table. Learn mode uses the 'output' view (views-routing.js): real-looking
+// Reading a routing table. Learn mode uses the 'output' view (views-routing.js): real-looking
 // show ip route, route print and ip route output, worked out by routing.js from the devices below, so
 // the output always agrees with the scenes and the quiz. Point at a line to see its route's path.
 (function () {
@@ -290,7 +290,6 @@
       ],
       items: CODES,
       deck: 'terms',
-      complete: { quiz: 80 },
       match: {
         roundSize: [6, 8],
         modes: [
