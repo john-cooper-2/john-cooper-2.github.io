@@ -7,6 +7,8 @@
 //   topics.js    STUDY_TOPICS (the sidebar list) and StudyData.add (how data files register)
 //   scene.js     StudyScene, which draws network scenes
 //   views.js     StudyViews, the Learn-mode views
+//   match.js     StudyMatch (the matching game) and StudyMemory (remembers missed items)
+//   blocks.js    StudyBlocks, bigger pieces inside lesson notes (range bars, sortable tables)
 //   practice.js  StudyPractice, Practice mode
 //   data/*.js    one file per topic, loaded the first time the topic is opened
 (function () {
@@ -56,19 +58,31 @@
     return node;
   };
 
-  // Turns `code` and **bold** in lesson text into elements, without using innerHTML.
+  // Turns `code`, **bold** and [links](#topic-id) in lesson text into elements, without using innerHTML.
+  // A link to a topic that isn't ready yet shows as plain text marked "(coming soon)".
   function rich(text) {
     const frag = document.createDocumentFragment();
-    text.split(/(`[^`]+`|\*\*[^*]+\*\*)/).forEach((part) => {
+    text.split(/(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\(#[\w-]+\))/).forEach((part) => {
       if (part.startsWith('`')) frag.appendChild(el('code', null, part.slice(1, -1)));
       else if (part.startsWith('**')) frag.appendChild(el('strong', null, part.slice(2, -2)));
-      else if (part) frag.appendChild(document.createTextNode(part));
+      else if (part.startsWith('[')) {
+        const [, label, id] = part.match(/^\[([^\]]+)\]\(#([\w-]+)\)$/);
+        const target = TOPICS.find((t) => t.id === id);
+        if (target && target.ready) {
+          const a = el('a', null, label);
+          a.href = '#' + id; // the hashchange listener opens the topic
+          frag.appendChild(a);
+        } else {
+          frag.appendChild(el('span', 'soon-link', `${label} (coming soon)`));
+        }
+      } else if (part) frag.appendChild(document.createTextNode(part));
     });
     return frag;
   }
 
   // ---------- 1. Saved progress ----------
-  // Stored in the browser as { topicId: { status: 'started' | 'done', score, total } }.
+  // Stored in the browser as { topicId: { status: 'started' | 'done', score, total, practice } }.
+  // practice is only used by topics with tabbed practice: { quizBest: percent, modes: [match modes finished] }.
   // Wrapped in try/catch: if storage is blocked (private mode, strict settings) the page
   // still works, it just won't remember progress.
   let progress = {};
@@ -199,8 +213,10 @@
     if (!window.confirm('Reset your progress on every topic?')) return;
     progress = {};
     saveProgress();
+    window.StudyMemory.clearAll(); // also forget which items were missed
     if (current) setProgress(current.id, 'started');
     drawSidebar();
+    if (data && mode === 'practice') setMode('practice'); // redraw the goals checklist from scratch
   });
 
   // ---------- 3. Loading and opening topics ----------
@@ -259,9 +275,12 @@
   let view = null; // the current Learn view (see views.js)
   let step = -1;   // the step it's on, -1 for the overview
 
+  let practiceRun = null; // tabbed practice on screen, if any
+
   function clearView() {
     stopPlay();
     if (view) { view.destroy(); view = null; }
+    if (practiceRun) { practiceRun.destroy(); practiceRun = null; }
     els.stage.replaceChildren();
     setExtra(null);
   }
@@ -286,6 +305,14 @@
       els.viewport.dataset.view = kind;
       view = window.StudyViews[kind](els.stage, data.learn, viewContext);
       goStep(-1);
+    } else if (data.practice.tabs) {
+      // Tabbed practice: the topic is complete once every goal in practice.complete is met.
+      const topic = current;
+      practiceRun = window.StudyPractice.tabs(els.practice, data, {
+        state: progress[topic.id] && progress[topic.id].practice,
+        onProgress: (state) => setProgress(topic.id, goalsMet(data.practice.complete, state) ? 'done' : 'started', { practice: state }),
+        onLearn: () => setMode('learn'),
+      });
     } else {
       els.practice.replaceChildren();
       window.StudyPractice.start(els.practice, data, {
@@ -295,6 +322,13 @@
     }
   }
   els.modes.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+  // For tabbed practice: true when the best quiz score reaches the goal and every listed
+  // matching mode has had a finished round.
+  function goalsMet(goals, state) {
+    if (!goals) return true;
+    return (state.quizBest || 0) >= goals.quiz && goals.matchModes.every((m) => (state.modes || []).includes(m));
+  }
 
   // What the Learn views can ask the app to do.
   const viewContext = {
@@ -545,13 +579,16 @@
   });
 
   // ---------- 9. Lesson notes under the canvas ----------
-  // learn.notes: [{ title, text: 'paragraph' or ['paragraph', ...], list: ['item', ...] }]
+  // learn.notes: [{ title, text: 'paragraph' or ['paragraph', ...], list: ['item', ...],
+  //                 block: { type: ... } (see blocks.js), wide: true, kind: 'tips' }]
+  //   wide  the note spans the full width (notes with a block always do)
+  //   kind  'tips' styles it as memory aids, so it isn't mistaken for facts
   // learn.caveats: ['...'], shown as "Good to know" notes: simplifications and places where sources differ.
   function drawLesson() {
     els.lesson.replaceChildren();
     const learn = data.learn;
     for (const note of learn.notes || []) {
-      const section = el('section', 'note');
+      const section = el('section', 'note' + (note.block || note.wide ? ' note-wide' : '') + (note.kind ? ` note-${note.kind}` : ''));
       section.appendChild(el('h3', null, note.title));
       for (const p of [].concat(note.text || [])) section.appendChild(el('p')).appendChild(rich(p));
       if (note.list) {
@@ -559,6 +596,7 @@
         for (const item of note.list) ul.appendChild(el('li')).appendChild(rich(item));
         section.appendChild(ul);
       }
+      if (note.block) section.appendChild(window.StudyBlocks.render(note.block));
       els.lesson.appendChild(section);
     }
     if (learn.caveats && learn.caveats.length) {
