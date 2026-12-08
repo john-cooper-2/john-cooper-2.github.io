@@ -1,5 +1,5 @@
 // study/data/poe.js
-// Topic 3.5: Power over Ethernet. Learn mode is a 'scene': one PoE switch powering a phone, an access
+// Power over Ethernet. Learn mode is a 'scene': one PoE switch powering a phone, an access
 // point and a camera, with its power budget being used up, and an injector for a non-PoE switch.
 (function () {
   'use strict';
@@ -135,7 +135,6 @@
       ],
       items: PAIRS,
       deck: 'terms',
-      complete: { quiz: 80 },
       match: {
         roundSize: [6, 8],
         modes: [{ id: 'poe-watts', label: 'Term → Power or role', term: (row) => row.term, answer: (row) => row.answer, say: (pair) => `${pair.row.term}: ${pair.row.answer}` }],
