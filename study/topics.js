@@ -55,7 +55,7 @@ window.STUDY_TOPICS = [
   // Unit 6: Delivering the Data
   { id: 'tcp', name: 'TCP', unit: 6 },
   { id: 'udp', name: 'UDP', unit: 6 },
-  { id: 'ports', name: 'Ports', unit: 6 },
+  { id: 'ports', name: 'Ports', unit: 6, ready: true },
 
   // Unit 7: The Apps You Use
   { id: 'dns', name: 'DNS', unit: 7 },
