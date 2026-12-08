@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study · John Cooper II</title>
+  <meta name="description" content="An interactive networking study guide for CompTIA A+, Network+ and Cisco CCNA: visual lessons with a practice mode for each topic.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1020'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' font-weight='700' fill='%23f5b544' text-anchor='middle'%3EJC%3C/text%3E%3C/svg%3E">
+  <script>
+    // Use the accent colour the visitor picked on the main page (blue, amber, green or violet).
+    // Same storage key as the theme control in index.html. Blue if nothing was picked or storage is blocked.
+    (function () {
+      var accent = 'blue';
+      try { accent = localStorage.getItem('theme-accent') || 'blue'; } catch (e) { /* storage blocked */ }
+      document.documentElement.dataset.accent = accent;
+    })();
+  </script>
+  <!-- Inter is the site's font (the resume's). -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="study/study.css">
+</head>
+<body>
+  <a class="skip" href="#study-app">Skip to the study guide</a>
+
+  <nav class="site-nav">
+    <div class="wrap">
+      <a class="brand" href="index.html" aria-label="John Cooper II, main page">JohnCooper<span>Ⅱ</span></a>
+      <ul>
+        <li class="nav-home"><a href="index.html">Home</a></li>
+        <li><a href="index.html#portfolio">Portfolio</a></li>
+        <li><a href="study.html" aria-current="page">Study</a></li>
+        <li><a href="index.html#contact">Contact</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="study">
+    <header class="study-head">
+      <h1>Study</h1>
+      <p>Networking for CompTIA A+, Network+ and Cisco CCNA. Each topic explains the idea visually in <strong>Learn</strong>, then tests it in <strong>Practice</strong>.</p>
+    </header>
+
+    <div class="study-app" id="study-app">
+      <!-- Topic list. Built by app.js from study/topics.js. -->
+      <aside class="topics" aria-label="Topics">
+        <button class="topics-toggle" id="topics-toggle" type="button" aria-expanded="false" aria-controls="topics-panel">
+          <span>Topics</span>
+          <span class="topics-current" id="topics-current"></span>
+          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="topics-panel" id="topics-panel">
+          <div class="topics-head">
+            <h2>Topics</h2>
+            <span class="topic-count" id="topic-count"></span>
+          </div>
+          <ol class="topic-list" id="topic-list"></ol>
+          <button class="reset-progress" id="reset-progress" type="button">Reset progress</button>
+        </div>
+      </aside>
+
+      <!-- The app window: title bar, canvas, step controls, then the lesson notes. -->
+      <section class="window" aria-labelledby="window-title">
+        <div class="window-bar">
+          <h2 id="window-title">Study <span class="window-sep" aria-hidden="true">/</span> <span id="window-topic"></span></h2>
+        </div>
+
+        <div class="canvas" id="canvas">
+          <div class="modes" role="group" aria-label="Mode">
+            <button type="button" data-mode="learn" aria-pressed="true">Learn</button>
+            <button type="button" data-mode="practice" aria-pressed="false">Practice</button>
+          </div>
+
+          <div class="toolbar" role="group" aria-label="Canvas tools">
+            <button type="button" id="tool-zoom-in" aria-label="Zoom in">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8 11h6M11 8v6"/></svg>
+            </button>
+            <button type="button" id="tool-zoom-out" aria-label="Zoom out">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8 11h6"/></svg>
+            </button>
+            <button type="button" id="tool-reset" aria-label="Reset view">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 15v5h5M20 9V4h-5"/></svg>
+            </button>
+            <span class="toolbar-gap" aria-hidden="true"></span>
+            <button type="button" id="tool-terms" aria-label="Key terms" aria-expanded="false" aria-controls="drawer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M9 9h6M9 13h4"/></svg>
+            </button>
+            <button type="button" id="tool-step" aria-label="Step through: next step">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7z"/><path d="M18 5v14"/></svg>
+            </button>
+          </div>
+
+          <!-- Learn mode draws into the stage. The viewport is what pans and zooms. -->
+          <div class="viewport" id="viewport" tabindex="0" aria-label="Diagram canvas. Drag or use the arrow keys to pan; plus and minus zoom; 0 resets.">
+            <div class="stage" id="stage"></div>
+          </div>
+
+          <!-- Practice mode draws here instead. -->
+          <div class="practice" id="practice" hidden></div>
+
+          <!-- Key terms drawer -->
+          <aside class="drawer" id="drawer" aria-labelledby="drawer-title" hidden>
+            <div class="drawer-head">
+              <h3 id="drawer-title">Key terms</h3>
+              <button type="button" class="drawer-close" id="drawer-close" aria-label="Close key terms">×</button>
+            </div>
+            <dl class="drawer-list" id="drawer-list"></dl>
+          </aside>
+
+          <!-- Device details, shown when a device in the scene is clicked -->
+          <div class="popup" id="popup" role="dialog" aria-label="Device details" hidden></div>
+        </div>
+
+        <!-- Step controls and caption (Learn mode) -->
+        <div class="stepbar" id="stepbar">
+          <div class="step-controls">
+            <button type="button" class="btn" id="step-prev">← Previous</button>
+            <button type="button" class="btn btn-primary" id="step-play" aria-label="Play">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M7 5l12 7-12 7z"/><path class="icon-pause" d="M8 5v14M16 5v14"/></svg>
+              <span class="play-text">Play</span>
+            </button>
+            <button type="button" class="btn" id="step-next">Next →</button>
+            <span class="step-count" id="step-count"></span>
+          </div>
+          <p class="step-caption" id="step-caption" aria-live="polite"></p>
+          <div class="step-extra" id="step-extra" hidden></div>
+        </div>
+
+        <!-- Lesson notes for the topic (Learn mode) -->
+        <div class="lesson" id="lesson"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap">
+    <span>© <span id="year">2026</span> John Cooper II · Harvey, LA</span>
+  </footer>
+
+  <!-- Order matters: the topic list, then the engine and views, then the app that uses them. -->
+  <script src="study/topics.js"></script>
+  <script src="study/scene.js"></script>
+  <script src="study/views.js"></script>
+  <script src="study/practice.js"></script>
+  <script src="study/app.js"></script>
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>
