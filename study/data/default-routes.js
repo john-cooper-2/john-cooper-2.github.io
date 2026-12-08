@@ -1,5 +1,5 @@
 // study/data/default-routes.js
-// Topic 5.6: default routes and the gateway of last resort. Learn mode is a 'scene' with a branch
+// Default routes and the gateway of last resort. Learn mode is a 'scene' with a branch
 // router whose only way out is the ISP; Practice has three terminal challenges (Cisco, Windows, Linux).
 (function () {
   'use strict';
@@ -162,7 +162,6 @@
         { id: 'cards', label: 'Flashcards', type: 'deck' },
       ],
       deck: 'terms',
-      complete: { quiz: 80, terminal: true },
       terminal: {
         challenges: [
           {
