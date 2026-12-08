@@ -30,6 +30,31 @@
     dl.append(el('dt', null, term), el('dd', null, Array.isArray(value) ? value.join(', ') : value));
   }
 
+  // Keeps a detail card as tall as its tallest content, so stepping through doesn't make the
+  // canvas grow and shrink and move the Previous/Next buttons under the visitor's pointer.
+  // draw(i) fills the card for step i (-1 is the overview); current() says which step is showing.
+  // It measures every step once, then again whenever the window is resized or the font loads,
+  // since both change how much the text wraps. Returns a function that stops listening.
+  function keepTallest(card, draw, count, current) {
+    let frame = 0;
+    function measure() {
+      card.style.minHeight = '';
+      let tallest = 0;
+      for (let i = -1; i < count; i++) {
+        draw(i);
+        tallest = Math.max(tallest, card.getBoundingClientRect().height); // exact, including fractions of a pixel
+      }
+      draw(current());
+      // Rounded up, so a fraction of a pixel can't nudge the buttons either. 0 means hidden: try again later.
+      if (tallest) card.style.minHeight = `${Math.ceil(tallest)}px`;
+    }
+    const onResize = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); };
+    window.addEventListener('resize', onResize);
+    if (document.fonts) document.fonts.ready.then(onResize);
+    measure();
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', onResize); };
+  }
+
   // ---------- OSI-style layer stack ----------
   // learn.layers: [{ n, name, job, pdu, addressing, protocols: [], devices: [], breaks }], top layer first.
   // learn.mnemonics: [{ id, label, phrase, words: { 1: 'Please', ... } }]
@@ -111,6 +136,7 @@
     stage.appendChild(wrap);
     drawMnemonic();
     drawDetail(-1);
+    const stopKeeping = keepTallest(detail, drawDetail, learn.layers.length, () => selected);
 
     return {
       count: learn.layers.length,
@@ -124,7 +150,7 @@
         const layer = learn.layers[i];
         return { caption: i < 0 ? learn.intro : `Layer ${layer.n}, ${layer.name}: ${layer.job}`, done: Promise.resolve() };
       },
-      destroy() { wrap.remove(); },
+      destroy() { stopKeeping(); wrap.remove(); },
     };
   }
 
@@ -193,6 +219,7 @@
     wrap.append(grid, detail);
     stage.appendChild(wrap);
     drawDetail(-1);
+    const stopKeeping = keepTallest(detail, drawDetail, learn.layers.length, () => selected);
 
     return {
       count: learn.layers.length,
@@ -207,7 +234,7 @@
           done: Promise.resolve(),
         };
       },
-      destroy() { wrap.remove(); },
+      destroy() { stopKeeping(); wrap.remove(); },
     };
   }
 
