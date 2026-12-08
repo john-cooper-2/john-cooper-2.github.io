@@ -19,6 +19,8 @@ window.STUDY_UNITS = [
 //   name   what the sidebar and the window title show.
 //   unit   the unit it belongs to (a number from STUDY_UNITS). Its number inside the unit comes from its order here.
 //   ready  true once study/data/<id>.js exists. Topics without it show as "Coming soon".
+//   deep   true for the deep-dive modules (cabling and wireless, routing). Their units get a
+//          "Deep Dive" badge in the sidebar, and the topic shows one in the window title.
 window.STUDY_TOPICS = [
   // Unit 1: Bits, Bytes & Speed
   { id: 'bits-and-bytes', name: 'Bits & Bytes', unit: 1 },
@@ -32,9 +34,14 @@ window.STUDY_TOPICS = [
   { id: 'tcp-ip-model', name: 'TCP/IP Model', unit: 2, ready: true },
   { id: 'encapsulation', name: 'Encapsulation & PDUs', unit: 2, ready: true },
 
-  // Unit 3: Cables, Wi-Fi & Switches
-  { id: 'ethernet', name: 'Ethernet', unit: 3 },
-  { id: 'wi-fi', name: 'Wi-Fi', unit: 3 },
+  // Unit 3: Cables, Wi-Fi & Switches (the cabling and wireless deep dive, then switching)
+  { id: 'copper-cabling', name: 'Copper Cabling', unit: 3, ready: true, deep: true },
+  { id: 'fiber-optics', name: 'Fiber Optics', unit: 3, ready: true, deep: true },
+  { id: 'transceivers', name: 'Transceivers & Ethernet Standards', unit: 3, ready: true, deep: true },
+  { id: 'connectors-wiring', name: 'Connectors & Wiring Standards', unit: 3, ready: true, deep: true },
+  { id: 'poe', name: 'Power over Ethernet (PoE)', unit: 3, ready: true, deep: true },
+  { id: 'wifi-standards', name: '802.11 Wi-Fi Standards', unit: 3, ready: true, deep: true },
+  { id: 'wireless-concepts', name: 'Wireless Concepts', unit: 3, ready: true, deep: true },
   { id: 'mac-address', name: 'MAC Address', unit: 3 },
   { id: 'switch', name: 'Switch', unit: 3 },
 
@@ -44,13 +51,14 @@ window.STUDY_TOPICS = [
   { id: 'dhcp', name: 'DHCP', unit: 4 },
   { id: 'arp', name: 'ARP', unit: 4 },
 
-  // Unit 5: Getting Between Networks
-  { id: 'router', name: 'Router', unit: 5 },
-  { id: 'default-gateway', name: 'Default Gateway', unit: 5 },
-  { id: 'routes', name: 'Routes', unit: 5 },
-  { id: 'static-routing', name: 'Static Routing', unit: 5 },
-  { id: 'ospf', name: 'OSPF', unit: 5 },
-  { id: 'bgp', name: 'BGP', unit: 5 },
+  // Unit 5: Getting Between Networks (the routing deep dive)
+  { id: 'router-gateway', name: 'Router & Default Gateway', unit: 5, ready: true, deep: true },
+  { id: 'routing-table', name: 'Reading a Routing Table', unit: 5, ready: true, deep: true },
+  { id: 'longest-prefix', name: 'Route Selection: Longest Prefix Match', unit: 5, ready: true, deep: true },
+  { id: 'admin-distance', name: 'Administrative Distance & Metrics', unit: 5, ready: true, deep: true },
+  { id: 'static-routes', name: 'Configuring Static Routes', unit: 5, ready: true, deep: true },
+  { id: 'default-routes', name: 'Default Routes & the Gateway of Last Resort', unit: 5, ready: true, deep: true },
+  { id: 'dynamic-routing', name: 'Dynamic Routing: OSPF & BGP', unit: 5, ready: true, deep: true },
 
   // Unit 6: Delivering the Data
   { id: 'tcp', name: 'TCP', unit: 6 },
