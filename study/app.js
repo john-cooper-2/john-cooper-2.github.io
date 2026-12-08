@@ -8,6 +8,9 @@
 //   scene.js     StudyScene, which draws network scenes
 //   views.js     StudyViews, the Learn-mode views
 //   match.js     StudyMatch (the matching game) and StudyMemory (remembers missed items)
+//   routing.js   StudyRouting, the routing engine behind the routing topics
+//   terminal.js  StudyTerminal, the command-line simulator
+//   views-routing.js, views-cabling.js   more Learn views (output, lpm, diagram)
 //   blocks.js    StudyBlocks, bigger pieces inside lesson notes (range bars, sortable tables)
 //   practice.js  StudyPractice, Practice mode
 //   data/*.js    one file per topic, loaded the first time the topic is opened
@@ -60,11 +63,13 @@
 
   // Turns `code`, **bold** and [links](#topic-id) in lesson text into elements, without using innerHTML.
   // A link to a topic that isn't ready yet shows as plain text marked "(coming soon)".
+  // A literal asterisk is written \* (in a JS string, '\\*'), so bold can contain one: **S\***.
+  const unescape = (s) => s.replace(/\\\*/g, '*');
   function rich(text) {
     const frag = document.createDocumentFragment();
-    text.split(/(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\(#[\w-]+\))/).forEach((part) => {
+    text.split(/(`[^`]+`|\*\*(?:\\\*|[^*])+?\*\*|\[[^\]]+\]\(#[\w-]+\))/).forEach((part) => {
       if (part.startsWith('`')) frag.appendChild(el('code', null, part.slice(1, -1)));
-      else if (part.startsWith('**')) frag.appendChild(el('strong', null, part.slice(2, -2)));
+      else if (part.startsWith('**')) frag.appendChild(el('strong', null, unescape(part.slice(2, -2))));
       else if (part.startsWith('[')) {
         const [, label, id] = part.match(/^\[([^\]]+)\]\(#([\w-]+)\)$/);
         const target = TOPICS.find((t) => t.id === id);
@@ -75,7 +80,7 @@
         } else {
           frag.appendChild(el('span', 'soon-link', `${label} (coming soon)`));
         }
-      } else if (part) frag.appendChild(document.createTextNode(part));
+      } else if (part) frag.appendChild(document.createTextNode(unescape(part)));
     });
     return frag;
   }
@@ -143,9 +148,12 @@
       toggle.type = 'button';
       toggle.setAttribute('aria-expanded', String(open));
       toggle.setAttribute('aria-controls', listId);
+      // Units with deep-dive topics get a badge after their progress.
+      const progressLine = el('span', 'unit-progress', `${done}/${topics.length} complete`);
+      if (topics.some((t) => t.deep)) progressLine.appendChild(el('span', 'deep-badge', 'Deep Dive'));
       toggle.append(
         el('span', 'unit-name', `Unit ${unit.n}: ${unit.name}`),
-        el('span', 'unit-progress', `${done}/${topics.length} complete`),
+        progressLine,
         chevron(),
       );
       heading.appendChild(toggle);
@@ -169,7 +177,7 @@
           item = el('button', 'topic');
           item.type = 'button';
           const status = statusOf(topic.id);
-          item.append(num, name, el('span', 'sr-only', `, ${STATUS_TEXT[status]}`), ring(status));
+          item.append(num, name, el('span', 'sr-only', `${topic.deep ? ', deep dive' : ''}, ${STATUS_TEXT[status]}`), ring(status));
           if (current && current.id === topic.id) item.setAttribute('aria-current', 'true');
           item.addEventListener('click', () => { openTopic(topic.id); closeTopicsMenu(); });
         } else {
@@ -251,6 +259,7 @@
       }
     }
     els.title.textContent = topic.name;
+    if (topic.deep) els.title.appendChild(el('span', 'deep-badge', 'Deep Dive'));
     els.topicsCurrent.textContent = `${numberOf(topic)} ${topic.name}`;
     document.title = `${topic.name} · Study · John Cooper II`;
     if (location.hash !== '#' + topic.id) history.replaceState(null, '', '#' + topic.id);
@@ -323,11 +332,14 @@
   }
   els.modes.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
-  // For tabbed practice: true when the best quiz score reaches the goal and every listed
-  // matching mode has had a finished round.
+  // For tabbed practice: true when the best quiz score reaches the goal, every listed matching
+  // mode has had a finished round, and (if the topic has them) every terminal challenge is solved.
   function goalsMet(goals, state) {
     if (!goals) return true;
-    return (state.quizBest || 0) >= goals.quiz && goals.matchModes.every((m) => (state.modes || []).includes(m));
+    const quizOk = (state.quizBest || 0) >= goals.quiz;
+    const modesOk = (goals.matchModes || []).every((m) => (state.modes || []).includes(m));
+    const terminalOk = !goals.terminal || data.practice.terminal.challenges.every((c) => (state.terminal || []).includes(c.id));
+    return quizOk && modesOk && terminalOk;
   }
 
   // What the Learn views can ask the app to do.
