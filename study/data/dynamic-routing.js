@@ -1,5 +1,5 @@
 // study/data/dynamic-routing.js
-// Topic 5.7: dynamic routing, comparing OSPF (inside an organisation) with BGP (between organisations).
+// Dynamic routing, comparing OSPF (inside an organisation) with BGP (between organisations).
 // Learn mode is a 'scene' with two autonomous systems; Practice has a speed sort: OSPF, BGP or either?
 (function () {
   'use strict';
@@ -165,7 +165,6 @@
       ],
       items: FACTS,
       deck: 'terms',
-      complete: { quiz: 80 },
       sort: {
         rounds: 10,
         mix: 'even',
