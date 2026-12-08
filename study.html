@@ -85,6 +85,7 @@
             <button type="button" id="tool-zoom-out" aria-label="Zoom out">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8 11h6"/></svg>
             </button>
+            <button type="button" class="zoom-level" id="tool-zoom-level" aria-label="Zoom 100%. Reset to actual size" title="Actual size">100%</button>
             <button type="button" id="tool-reset" aria-label="Reset view">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 15v5h5M20 9V4h-5"/></svg>
             </button>
@@ -101,6 +102,9 @@
           <div class="viewport" id="viewport" tabindex="0" aria-label="Diagram canvas. Drag or use the arrow keys to pan; plus and minus zoom; 0 resets.">
             <div class="stage" id="stage"></div>
           </div>
+
+          <!-- Focus mode: how to zoom and pan, shown for a few seconds -->
+          <p class="focus-hint" id="focus-hint" role="status" hidden></p>
 
           <!-- Practice mode draws here instead. -->
           <div class="practice" id="practice" hidden></div>
