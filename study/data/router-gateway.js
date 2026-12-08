@@ -1,5 +1,5 @@
 // study/data/router-gateway.js
-// Topic 5.1: routers and the default gateway. Learn mode uses the 'scene' view: two networks joined
+// Routers and the default gateway. Learn mode uses the 'scene' view: two networks joined
 // by a router, with a PC deciding whether each destination is local or needs the gateway.
 (function () {
   'use strict';
@@ -158,7 +158,6 @@
         { id: 'cards', label: 'Flashcards', type: 'deck', intro: 'One card for every key term.' },
       ],
       deck: 'terms',
-      complete: { quiz: 80 },
       quiz: [
         {
           q: 'PC 1 is 192.168.1.10/24. Which destination does it send straight to, without using its default gateway?',
