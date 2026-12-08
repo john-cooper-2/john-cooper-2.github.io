@@ -12,6 +12,17 @@
 //             rows: [{ id, port: '20, 21', ..., tags: ['A+', 'Net+'] }],
 //             tags: 'tags',                       // which field holds a row's tags (shown as chips)
 //             filter: { label: 'Exam', options: [{ label: 'All ports' }, { label: 'A+ ports', tag: 'A+' }] } }
+//           search: false hides the search box, for short tables.
+//
+//   syntax  commands with every part labelled, side by side
+//           { type: 'syntax', commands: [{ platform: 'Cisco', parts: [{ t: 'ip route', label: 'the command', c: 0 }, ...], note }] }
+//           c (0 to 5) is a part's colour, so the same kind of part matches across platforms;
+//           parts without a label are plain keywords.
+//
+//   code    command output in a terminal-style box   { type: 'code', title, text }
+//
+//   icons   simple drawings of connectors with a caption each
+//           { type: 'icons', items: [{ icon: 'rj45', name: 'RJ45', media: 'Twisted pair', text }] }
 (function () {
   'use strict';
 
@@ -94,7 +105,7 @@
     if (block.searchHint) search.placeholder = block.searchHint;
     search.addEventListener('input', () => { query = search.value.trim().toLowerCase(); draw(); });
     searchLabel.appendChild(search);
-    controls.appendChild(searchLabel);
+    if (block.search !== false) controls.appendChild(searchLabel);
     if (block.filter) {
       const filterLabel = el('label', 'table-filter');
       filterLabel.appendChild(el('span', null, block.filter.label));
@@ -191,11 +202,92 @@
       count.textContent = `Showing ${rows.length} of ${block.rows.length} ${noun}`;
     }
 
+    // A short table with nothing to search or filter doesn't need the row count either.
+    if (block.search === false && !block.filter) count.hidden = true;
     draw();
     return box;
   }
 
-  const TYPES = { ranges, table };
+  // ---------- Command syntax with labelled parts ----------
+  // Each part of a command gets its own colour, and the list under it uses the same colours,
+  // so "10.2.0.0 → destination network" reads straight across.
+  function syntax(block) {
+    const box = el('div', 'block-syntax');
+    for (const cmd of block.commands) {
+      const card = el('figure', 'syntax-card');
+      card.appendChild(el('figcaption', null, cmd.platform));
+      const code = el('code', 'syntax-line');
+      const legend = el('ol', 'syntax-legend');
+      cmd.parts.forEach((p, i) => {
+        if (i) code.appendChild(document.createTextNode(' '));
+        // c picks the colour, so the same kind of part (say, the destination) matches across
+        // platforms. Parts without a label are plain keywords.
+        const color = p.label ? `syn-${p.c != null ? p.c : i % 6}` : 'syn-plain';
+        const span = el('span', `syn ${color}`, p.t);
+        code.appendChild(span);
+        if (p.label) {
+          const li = el('li', color);
+          li.append(el('code', null, p.t), document.createTextNode(` ${p.label}`));
+          legend.appendChild(li);
+        }
+      });
+      card.append(code, legend);
+      if (cmd.note) card.appendChild(el('p', 'syntax-note', cmd.note));
+      box.appendChild(card);
+    }
+    return box;
+  }
+
+  // ---------- Terminal-style output ----------
+  function code(block) {
+    const box = el('figure', 'block-code');
+    if (block.title) box.appendChild(el('figcaption', null, block.title));
+    const pre = el('pre', 'term-out', block.text);
+    pre.tabIndex = 0; // long lines scroll sideways, so it must be reachable by keyboard
+    pre.setAttribute('aria-label', block.title || 'Command output');
+    box.appendChild(pre);
+    return box;
+  }
+
+  // ---------- Connector drawings ----------
+  // Simple line drawings on a 64 x 64 grid, in the text colour. They show each connector's shape,
+  // not an exact likeness.
+  const ICONS = {
+    // 8 gold contacts and the latch on top.
+    rj45: '<rect x="14" y="20" width="36" height="30" rx="3"/><path d="M26 20v-6h12v6"/>' + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<path d="M${18.5 + i * 3.8} 40v8"/>`).join(''),
+    // Narrower, with fewer contacts (4 drawn).
+    rj11: '<rect x="20" y="22" width="24" height="26" rx="3"/><path d="M28 22v-6h8v6"/>' + [0, 1, 2, 3].map((i) => `<path d="M${26 + i * 4} 40v6"/>`).join(''),
+    // A threaded hex nut with the bare centre wire sticking out.
+    ftype: '<path d="M22 18h20l8 14-8 14H22l-8-14z"/><circle cx="32" cy="32" r="7"/><circle cx="32" cy="32" r="1.5" fill="currentColor"/>',
+    // Round bayonet coupling with two lugs and a centre pin.
+    bnc: '<circle cx="32" cy="32" r="16"/><circle cx="32" cy="32" r="8"/><path d="M14 32h-6M50 32h6"/><circle cx="32" cy="32" r="2" fill="currentColor"/>',
+    // Small form factor: two little square ferrule housings with a latch.
+    lc: '<rect x="12" y="22" width="18" height="22" rx="2"/><rect x="34" y="22" width="18" height="22" rx="2"/><circle cx="21" cy="33" r="3"/><circle cx="43" cy="33" r="3"/><path d="M18 22l4-8h20l4 8"/>',
+    // Square push-pull body with a ferrule in the middle.
+    sc: '<rect x="18" y="14" width="28" height="36" rx="3"/><rect x="24" y="22" width="16" height="20" rx="2"/><circle cx="32" cy="32" r="3"/>',
+    // Round twist-lock (bayonet) with a long ferrule.
+    st: '<circle cx="32" cy="38" r="14"/><path d="M32 24V8M28 8h8"/><path d="M44 32l6-3"/><circle cx="32" cy="38" r="3"/>',
+    // A wide ferrule with a row of 12 fibers.
+    mpo: '<rect x="8" y="22" width="48" height="20" rx="3"/>' + Array.from({ length: 12 }, (_, i) => `<circle cx="${13.5 + i * 3.4}" cy="32" r="1.2" fill="currentColor"/>`).join(''),
+  };
+
+  function icons(block) {
+    const list = el('ul', 'block-icons');
+    for (const item of block.items) {
+      const li = el('li');
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 64 64');
+      svg.setAttribute('class', 'icon-drawing');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.innerHTML = ICONS[item.icon] || ''; // fixed markup from this file, not visitor text
+      li.append(svg, el('strong', null, item.name), el('span', 'icon-media', item.media));
+      if (item.text) li.appendChild(el('p', null, item.text));
+      list.appendChild(li);
+    }
+    return list;
+  }
+
+  const TYPES = { ranges, table, syntax, code, icons };
 
   // Draws a block, or a short message if the type doesn't exist (a typo in a data file).
   function render(block) {
