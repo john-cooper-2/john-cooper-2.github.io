@@ -13,6 +13,7 @@
   'use strict';
 
   const TOPICS = window.STUDY_TOPICS;
+  const UNITS = window.STUDY_UNITS;
   const STORAGE_KEY = 'study-progress-v1';
   const $ = (id) => document.getElementById(id);
 
@@ -104,31 +105,83 @@
   }
   const STATUS_TEXT = { new: 'not started', started: 'in progress', done: 'completed' };
 
+  // A topic's number inside its unit, e.g. "3.4" for the fourth topic of Unit 3.
+  const numberOf = (topic) => `${topic.unit}.${TOPICS.filter((t) => t.unit === topic.unit).indexOf(topic) + 1}`;
+
+  // Which units are open. The unit holding the chosen topic is opened when the topic is opened;
+  // the visitor can open and close any unit after that.
+  const openUnits = new Set();
+
+  // The sidebar: one collapsible section per unit, each listing its topics.
   function drawSidebar() {
     els.list.replaceChildren();
-    TOPICS.forEach((topic, i) => {
-      const li = el('li');
-      const num = el('span', 'topic-num', String(i + 1).padStart(2, '0'));
-      const name = el('span', 'topic-name', topic.name);
-      let item;
-      if (topic.ready) {
-        item = el('button', 'topic');
-        item.type = 'button';
-        const status = statusOf(topic.id);
-        item.append(num, name, el('span', 'sr-only', `, ${STATUS_TEXT[status]}`), ring(status));
-        if (current && current.id === topic.id) item.setAttribute('aria-current', 'true');
-        item.addEventListener('click', () => { openTopic(topic.id); closeTopicsMenu(); });
-      } else {
-        item = el('div', 'topic is-soon');
-        item.setAttribute('aria-disabled', 'true');
-        item.append(num, name, el('span', 'topic-tag', 'Coming soon'));
+    for (const unit of UNITS) {
+      const topics = TOPICS.filter((t) => t.unit === unit.n);
+      if (!topics.length) continue;
+      const done = topics.filter((t) => statusOf(t.id) === 'done').length;
+      const open = openUnits.has(unit.n);
+      const listId = `unit-${unit.n}-topics`;
+
+      // The unit header: a button that opens and closes the unit, with its progress.
+      const section = el('li', 'unit');
+      const heading = el('h3', 'unit-heading');
+      const toggle = el('button', 'unit-toggle');
+      toggle.type = 'button';
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-controls', listId);
+      toggle.append(
+        el('span', 'unit-name', `Unit ${unit.n}: ${unit.name}`),
+        el('span', 'unit-progress', `${done}/${topics.length} complete`),
+        chevron(),
+      );
+      heading.appendChild(toggle);
+
+      const list = el('ol', 'unit-topics');
+      list.id = listId;
+      list.hidden = !open;
+      toggle.addEventListener('click', () => {
+        const nowOpen = toggle.getAttribute('aria-expanded') !== 'true';
+        if (nowOpen) openUnits.add(unit.n); else openUnits.delete(unit.n);
+        toggle.setAttribute('aria-expanded', String(nowOpen));
+        list.hidden = !nowOpen;
+      });
+
+      for (const topic of topics) {
+        const li = el('li');
+        const num = el('span', 'topic-num', numberOf(topic));
+        const name = el('span', 'topic-name', topic.name);
+        let item;
+        if (topic.ready) {
+          item = el('button', 'topic');
+          item.type = 'button';
+          const status = statusOf(topic.id);
+          item.append(num, name, el('span', 'sr-only', `, ${STATUS_TEXT[status]}`), ring(status));
+          if (current && current.id === topic.id) item.setAttribute('aria-current', 'true');
+          item.addEventListener('click', () => { openTopic(topic.id); closeTopicsMenu(); });
+        } else {
+          item = el('div', 'topic is-soon');
+          item.setAttribute('aria-disabled', 'true');
+          item.append(num, name, el('span', 'topic-tag', 'Coming soon'));
+        }
+        li.appendChild(item);
+        list.appendChild(li);
       }
-      li.appendChild(item);
-      els.list.appendChild(li);
-    });
+      section.append(heading, list);
+      els.list.appendChild(section);
+    }
     const ready = TOPICS.filter((t) => t.ready);
     const done = ready.filter((t) => statusOf(t.id) === 'done').length;
     els.count.textContent = `${done} of ${ready.length} completed`;
+  }
+
+  // The small arrow on a unit header; it turns when the unit opens.
+  function chevron() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'unit-chevron');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = '<path d="M9 6l6 6-6 6"/>'; // fixed markup, no visitor text
+    return svg;
   }
 
   // On narrow screens the sidebar is a menu above the canvas that opens and closes.
@@ -170,6 +223,7 @@
   async function openTopic(id) {
     const topic = TOPICS.find((t) => t.id === id && t.ready) || TOPICS.find((t) => t.ready);
     current = topic;
+    openUnits.add(topic.unit); // make sure the chosen topic's unit is open
     drawSidebar();
     // Scroll the topic list so the chosen topic is in view (it may be far down, like Firewall).
     const chosen = els.list.querySelector('[aria-current="true"]');
@@ -181,7 +235,7 @@
       }
     }
     els.title.textContent = topic.name;
-    els.topicsCurrent.textContent = topic.name;
+    els.topicsCurrent.textContent = `${numberOf(topic)} ${topic.name}`;
     document.title = `${topic.name} · Study · John Cooper II`;
     if (location.hash !== '#' + topic.id) history.replaceState(null, '', '#' + topic.id);
     closeDrawer();
