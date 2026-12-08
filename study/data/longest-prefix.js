@@ -1,5 +1,5 @@
 // study/data/longest-prefix.js
-// Topic 5.3: longest prefix match. Learn mode uses the 'lpm' view (views-routing.js): type any address
+// Longest prefix match. Learn mode uses the 'lpm' view (views-routing.js): type any address
 // and compare it with every route in binary. The "Where does this packet go?" questions are worked out
 // by StudyRouting.question() from three routing tables, so every answer follows the real rules.
 (function () {
@@ -131,11 +131,10 @@
     practice: {
       tabs: [
         { id: 'quiz', label: 'Where does it go?', type: 'quiz', intro: 'Read the routing table and pick where each packet is sent. The tables have overlapping routes on purpose.' },
-        { id: 'concepts', label: 'Concepts', type: 'quiz', source: 'concepts', intro: 'Short questions on the rule itself (these don\'t count toward the goal).' },
+        { id: 'concepts', label: 'Concepts', type: 'quiz', source: 'concepts', intro: 'Short questions on the rule itself.' },
         { id: 'cards', label: 'Flashcards', type: 'deck' },
       ],
       deck: 'terms',
-      complete: { quiz: 80 },
       quiz: WHERE,
       concepts: [
         {
