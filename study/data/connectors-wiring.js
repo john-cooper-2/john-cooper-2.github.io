@@ -1,5 +1,5 @@
 // study/data/connectors-wiring.js
-// Topic 3.4: connectors, T568A/B wiring, straight-through and crossover cables, and cabling tools.
+// Connectors, T568A/B wiring, straight-through and crossover cables, and cabling tools.
 // Learn mode uses the 'diagram' view with the 'pinout' drawing (views-cabling.js): pick T568A or T568B
 // for each end and see whether the cable comes out straight-through or crossover.
 (function () {
@@ -143,7 +143,6 @@
       ],
       items: CONNECTORS,
       deck: 'terms',
-      complete: { quiz: 80 },
       order: {
         prompt: 'Put the wires in T568B order, from pin 1 to pin 8',
         items: T568B,
