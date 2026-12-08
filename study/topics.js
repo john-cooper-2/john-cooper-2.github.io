@@ -1,40 +1,76 @@
 // study/topics.js
-// The topic list shown in the sidebar, in order, plus the place topic data files register themselves.
-//
-// Each entry:
+// The units and topics shown in the sidebar, in order, plus the place topic data files register themselves.
+
+// Units group the topics in the sidebar. Topics are numbered inside their unit, e.g. "3.4 Switch".
+window.STUDY_UNITS = [
+  { n: 1, name: 'Data Basics' },
+  { n: 2, name: 'How Networks Are Organized' },
+  { n: 3, name: 'Physical & Link Layer' },
+  { n: 4, name: 'Addressing' },
+  { n: 5, name: 'Routing' },
+  { n: 6, name: 'Transport' },
+  { n: 7, name: 'Services & Applications' },
+  { n: 8, name: 'Security' },
+  { n: 9, name: 'Troubleshooting & Tools' },
+];
+
+// Each topic:
 //   id     the topic's id. It is also the data file's name (study/data/<id>.js) and the page link (study.html#<id>).
 //   name   what the sidebar and the window title show.
+//   unit   the unit it belongs to (a number from STUDY_UNITS). Its number inside the unit comes from its order here.
 //   ready  true once study/data/<id>.js exists. Topics without it show as "Coming soon".
 window.STUDY_TOPICS = [
-  { id: 'osi-model', name: 'OSI Model', ready: true },
-  { id: 'tcp-ip-model', name: 'TCP/IP Model', ready: true },
-  { id: 'encapsulation', name: 'Encapsulation & PDUs', ready: true },
-  { id: 'ethernet', name: 'Ethernet' },
-  { id: 'wi-fi', name: 'Wi-Fi' },
-  { id: 'mac-address', name: 'MAC Address' },
-  { id: 'switch', name: 'Switch' },
-  { id: 'ip-address', name: 'IP Address' },
-  { id: 'static-ip', name: 'Static IP' },
-  { id: 'dhcp', name: 'DHCP' },
-  { id: 'router', name: 'Router' },
-  { id: 'default-gateway', name: 'Default Gateway' },
-  { id: 'routes', name: 'Routes' },
-  { id: 'static-routing', name: 'Static Routing' },
-  { id: 'ospf', name: 'OSPF' },
-  { id: 'bgp', name: 'BGP' },
-  { id: 'ping', name: 'Ping' },
-  { id: 'icmp', name: 'ICMP' },
-  { id: 'arp', name: 'ARP' },
-  { id: 'tcp', name: 'TCP' },
-  { id: 'udp', name: 'UDP' },
-  { id: 'ports', name: 'Ports' },
-  { id: 'firewall', name: 'Firewall', ready: true },
-  { id: 'dns', name: 'DNS' },
-  { id: 'http', name: 'HTTP' },
-  { id: 'https', name: 'HTTPS' },
-  { id: 'tls-ssl', name: 'TLS/SSL' },
-  { id: 'vpn', name: 'VPN' },
-  { id: 'load-balancer', name: 'Load Balancer' },
+  // Unit 1: Data Basics
+  { id: 'bits-and-bytes', name: 'Bits & Bytes', unit: 1 },
+  { id: 'binary', name: 'Binary', unit: 1 },
+  { id: 'hexadecimal', name: 'Hexadecimal', unit: 1 },
+  { id: 'data-units', name: 'Data Units', unit: 1 },
+  { id: 'bandwidth-throughput-latency', name: 'Bandwidth, Throughput & Latency', unit: 1 },
+
+  // Unit 2: How Networks Are Organized
+  { id: 'osi-model', name: 'OSI Model', unit: 2, ready: true },
+  { id: 'tcp-ip-model', name: 'TCP/IP Model', unit: 2, ready: true },
+  { id: 'encapsulation', name: 'Encapsulation & PDUs', unit: 2, ready: true },
+
+  // Unit 3: Physical & Link Layer
+  { id: 'ethernet', name: 'Ethernet', unit: 3 },
+  { id: 'wi-fi', name: 'Wi-Fi', unit: 3 },
+  { id: 'mac-address', name: 'MAC Address', unit: 3 },
+  { id: 'switch', name: 'Switch', unit: 3 },
+
+  // Unit 4: Addressing
+  { id: 'ip-address', name: 'IP Address', unit: 4 },
+  { id: 'static-ip', name: 'Static IP', unit: 4 },
+  { id: 'dhcp', name: 'DHCP', unit: 4 },
+  { id: 'arp', name: 'ARP', unit: 4 },
+
+  // Unit 5: Routing
+  { id: 'router', name: 'Router', unit: 5 },
+  { id: 'default-gateway', name: 'Default Gateway', unit: 5 },
+  { id: 'routes', name: 'Routes', unit: 5 },
+  { id: 'static-routing', name: 'Static Routing', unit: 5 },
+  { id: 'ospf', name: 'OSPF', unit: 5 },
+  { id: 'bgp', name: 'BGP', unit: 5 },
+
+  // Unit 6: Transport
+  { id: 'tcp', name: 'TCP', unit: 6 },
+  { id: 'udp', name: 'UDP', unit: 6 },
+  { id: 'ports', name: 'Ports', unit: 6 },
+
+  // Unit 7: Services & Applications
+  { id: 'dns', name: 'DNS', unit: 7 },
+  { id: 'http', name: 'HTTP', unit: 7 },
+  { id: 'https', name: 'HTTPS', unit: 7 },
+  { id: 'load-balancer', name: 'Load Balancer', unit: 7 },
+
+  // Unit 8: Security
+  { id: 'firewall', name: 'Firewall', unit: 8, ready: true },
+  { id: 'tls-ssl', name: 'TLS/SSL', unit: 8 },
+  { id: 'vpn', name: 'VPN', unit: 8 },
+
+  // Unit 9: Troubleshooting & Tools
+  { id: 'ping', name: 'Ping', unit: 9 },
+  { id: 'icmp', name: 'ICMP', unit: 9 },
 ];
 
 // Topic data files call StudyData.add({ id: '...', ... }) when they load.
