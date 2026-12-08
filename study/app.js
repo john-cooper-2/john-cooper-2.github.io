@@ -52,6 +52,8 @@
     caption: $('step-caption'),
     extra: $('step-extra'),
     lesson: $('lesson'),
+    window: document.querySelector('.window'),
+    focusBtn: $('focus-toggle'),
   };
 
   const el = (tag, className, text) => {
@@ -522,6 +524,54 @@
     e.preventDefault();
   });
 
+  // ---------- 6b. Focus mode ----------
+  // The window fills the screen: the canvas takes the space left over and the step caption stays
+  // in view under it, so nothing needs scrolling to read. It also asks for real fullscreen to hide
+  // the browser's own bars; where that's refused (iPhone Safari), the CSS alone fills the tab.
+  // F toggles it; Esc leaves it; in Learn, the left and right arrow keys step.
+  let focused = false;
+  let usedFullscreen = false;
+
+  function setFocus(on) {
+    if (on === focused) return;
+    focused = on;
+    els.window.classList.toggle('is-focus', on);
+    document.body.classList.toggle('focus-open', on);
+    els.focusBtn.setAttribute('aria-pressed', String(on));
+    els.focusBtn.querySelector('.focus-text').textContent = on ? 'Exit focus' : 'Focus';
+    els.focusBtn.title = on ? 'Exit focus mode (F or Esc)' : 'Focus mode (F)';
+    if (on && els.window.requestFullscreen) {
+      els.window.requestFullscreen().then(() => { usedFullscreen = true; }, () => {});
+    } else if (!on && document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+    if (!on) usedFullscreen = false;
+    hidePopup();
+    resetZoom();
+    // Views that size themselves to their content measure again on resize.
+    window.dispatchEvent(new Event('resize'));
+  }
+  els.focusBtn.addEventListener('click', () => setFocus(!focused));
+
+  // Leaving fullscreen through the browser (its own Esc) leaves focus mode too.
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && usedFullscreen) setFocus(false);
+  });
+
+  const isTyping = (t) => t instanceof Element && t.closest('input, textarea, select, [contenteditable="true"]');
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || isTyping(e.target)) return;
+    // Practice games use letter keys of their own, so F only works outside them.
+    if ((e.key === 'f' || e.key === 'F') && !els.practice.contains(e.target)) {
+      setFocus(!focused);
+      e.preventDefault();
+    } else if (focused && mode === 'learn' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')
+      && !els.viewport.contains(e.target)) {
+      (e.key === 'ArrowRight' ? els.next : els.prev).click();
+      e.preventDefault();
+    }
+  });
+
   // ---------- 7. Key terms drawer ----------
   function drawTerms() {
     els.drawerList.replaceChildren();
@@ -580,11 +630,12 @@
     popupFor = null;
   }
 
-  // Escape closes the popup or the drawer; clicking elsewhere closes the popup.
+  // Escape closes the popup, then the drawer, then focus mode; clicking elsewhere closes the popup.
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (!els.popup.hidden) hidePopup(true);
     else if (!els.drawer.hidden) closeDrawer(true);
+    else if (focused) setFocus(false);
   });
   document.addEventListener('click', (e) => {
     if (!els.popup.hidden && !els.popup.contains(e.target) && !(popupFor && popupFor.contains(e.target))) hidePopup();
