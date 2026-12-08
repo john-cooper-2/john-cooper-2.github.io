@@ -1,5 +1,5 @@
 // study/data/copper-cabling.js
-// Topic 3.1: copper cabling: twisted-pair categories, shielding, jackets, coax and twinax.
+// Copper cabling: twisted-pair categories, shielding, jackets, coax and twinax.
 // Learn mode is a 'scene' of one small site where each link uses a different kind of copper.
 (function () {
   'use strict';
@@ -177,7 +177,6 @@
       ],
       items: CABLES,
       deck: 'terms',
-      complete: { quiz: 80 },
       match: {
         roundSize: [6, 8],
         modes: [
