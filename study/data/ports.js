@@ -1,5 +1,5 @@
 // study/data/ports.js
-// Topic 6.3: ports. Learn mode uses the 'scene' view (views.js): a laptop talking to a server
+// Ports. Learn mode uses the 'scene' view (views.js): a laptop talking to a server
 // that has a numbered "door" for each service. The reference table and the range bar are lesson
 // blocks (blocks.js). Practice mode uses tabs (practice.js): matching, flashcards, a TCP/UDP
 // sort, the quiz and a firewall challenge.
@@ -263,7 +263,7 @@
     },
 
     practice: {
-      // Shown as tabs; the goals in complete decide when the topic is marked complete.
+      // Shown as tabs.
       tabs: [
         { id: 'match', label: 'Matching', type: 'match' },
         { id: 'cards', label: 'Flashcards', type: 'deck', intro: 'Flip a card, then mark it. Cards you send back come up again in this deck, and more often in the matching game, until you get them 3 times in a row.' },
@@ -273,7 +273,6 @@
       ],
       items: ROWS,
       filter: { label: 'Exam', options: [{ label: 'All ports' }, { label: 'A+ ports', tag: 'A+' }] },
-      complete: { quiz: 80, matchModes: ['port-protocol', 'protocol-function', 'port-function'] },
 
       // ----- Matching game: three modes, each turning a row into a term and its answer -----
       match: {
