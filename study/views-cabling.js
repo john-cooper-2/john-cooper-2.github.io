@@ -7,6 +7,7 @@
 //   'pinout'    the 8 wires of T568A and T568B, straight-through and crossover cables
 //   'timeline'  the 802.11 standards in order, with bands and top speeds
 //   'channels'  2.4 GHz channel overlap, and 5 GHz channel widths
+//   (views-numbers.js adds 'bits', 'units' and 'transfer' through StudyViews.addDiagram)
 //
 // learn.steps: [{ caption, title, facts: { label: value }, state: { ...what the drawing shows } }]
 // learn.overview: { title, facts } for the detail card before the first step.
@@ -453,6 +454,8 @@
     };
   }
 
-  Object.assign(window.StudyViews, { diagram });
+  // Other files add drawings with StudyViews.addDiagram(name, fn): fn(box, learn) returns { set(state) }.
+  const addDiagram = (name, fn) => { DIAGRAMS[name] = fn; };
+  Object.assign(window.StudyViews, { diagram, addDiagram });
   window.StudyCabling = { decode, WIRES };
 })();
