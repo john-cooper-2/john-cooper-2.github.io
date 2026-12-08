@@ -1,5 +1,5 @@
 // study/data/tcp-ip-model.js
-// Topic 2: the TCP/IP model, side by side with OSI. Learn mode uses the 'compare' view (views.js).
+// The TCP/IP model, side by side with OSI. Learn mode uses the 'compare' view (views.js).
 (function () {
   'use strict';
 
