@@ -54,6 +54,8 @@
     lesson: $('lesson'),
     window: document.querySelector('.window'),
     focusBtn: $('focus-toggle'),
+    focusHint: $('focus-hint'),
+    zoomLevel: $('tool-zoom-level'),
   };
 
   const el = (tag, className, text) => {
@@ -316,7 +318,12 @@
       els.viewport.dataset.view = kind;
       view = window.StudyViews[kind](els.stage, data.learn, viewContext);
       goStep(-1);
-    } else if (data.practice.tabs) {
+      // In focus mode a new drawing opens fitted to the screen.
+      if (focused) requestAnimationFrame(() => { if (focused && mode === 'learn') fitView(); });
+      return;
+    }
+    if (focused) hideHint();
+    if (data.practice.tabs) {
       // Tabbed practice: the topic is complete once every goal in practice.complete is met.
       const topic = current;
       practiceRun = window.StudyPractice.tabs(els.practice, data, {
@@ -414,17 +421,32 @@
   // ---------- 6. Zoom and pan ----------
   // The stage (what's drawn) is moved and scaled with a CSS transform inside the viewport.
   const zoom = { scale: 1, x: 0, y: 0 };
-  const MIN = 0.5;
-  const MAX = 3;
+  const MIN = 0.4;
+  const MAX = 4;
+  const KEEP = 60; // pixels of the drawing that always stay on screen, so it can't be lost by panning
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+  let focused = false; // focus mode (section 6b); the wheel zooms without Ctrl while it's on
 
   function applyZoom() {
+    // Keep part of the drawing inside the viewport. Skipped while the viewport is hidden (size 0).
+    const vw = els.viewport.clientWidth;
+    const vh = els.viewport.clientHeight;
+    const sw = els.stage.offsetWidth * zoom.scale;
+    const sh = els.stage.offsetHeight * zoom.scale;
+    if (vw && vh && sw && sh) {
+      zoom.x = clamp(zoom.x, Math.min(0, KEEP - sw), Math.max(0, vw - KEEP));
+      zoom.y = clamp(zoom.y, Math.min(0, KEEP - sh), Math.max(0, vh - KEEP));
+    }
     const { scale, x, y } = zoom;
     const moved = scale !== 1 || x !== 0 || y !== 0;
     els.stage.style.transform = moved ? `translate(${x}px, ${y}px) scale(${scale})` : '';
     els.viewport.classList.toggle('is-zoomed', moved);
     els.zoomIn.disabled = mode !== 'learn' || scale >= MAX;
     els.zoomOut.disabled = mode !== 'learn' || scale <= MIN;
+    const percent = `${Math.round(scale * 100)}%`;
+    els.zoomLevel.textContent = percent;
+    els.zoomLevel.disabled = mode !== 'learn';
+    els.zoomLevel.setAttribute('aria-label', `Zoom ${percent}. Reset to actual size`);
   }
 
   // Zooms by factor, keeping the point (px, py) inside the viewport in the same place.
@@ -438,9 +460,27 @@
   const zoomCenter = (factor) => zoomAt(factor, els.viewport.clientWidth / 2, els.viewport.clientHeight / 2);
   function resetZoom() { zoom.scale = 1; zoom.x = 0; zoom.y = 0; applyZoom(); }
 
+  // Scales the drawing down (never up) until all of it fits, and centres it. Used in focus mode,
+  // where the viewport is a fixed size and a tall view would otherwise run off the bottom.
+  function fitView() {
+    const vw = els.viewport.clientWidth;
+    const vh = els.viewport.clientHeight;
+    const sw = els.stage.offsetWidth;
+    const sh = els.stage.offsetHeight;
+    if (!vw || !vh || !sw || !sh) { resetZoom(); return; }
+    const scale = clamp(Math.min(1, vw / sw, vh / sh), MIN, 1);
+    zoom.scale = scale;
+    zoom.x = Math.max(0, (vw - sw * scale) / 2);
+    zoom.y = Math.max(0, (vh - sh * scale) / 2);
+    applyZoom();
+  }
+  // The reset button: fit the screen in focus mode, actual size otherwise.
+  const resetView = () => (focused ? fitView() : resetZoom());
+
   els.zoomIn.addEventListener('click', () => zoomCenter(1.25));
   els.zoomOut.addEventListener('click', () => zoomCenter(1 / 1.25));
-  els.zoomReset.addEventListener('click', resetZoom);
+  els.zoomReset.addEventListener('click', resetView);
+  els.zoomLevel.addEventListener('click', resetZoom);
 
   // Dragging pans; two fingers pinch to zoom. A drag only starts after the pointer moves a few
   // pixels, so ordinary clicks on devices and buttons still work.
@@ -504,22 +544,47 @@
     if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; }
   }, true);
 
-  // Ctrl + mouse wheel (and trackpad pinch, which browsers report the same way) zooms.
+  // The wheel. On the page, only Ctrl + wheel zooms (and trackpad pinch, which browsers report the
+  // same way), so plain scrolling still scrolls the page. In focus mode the canvas is the whole
+  // screen, so the plain wheel zooms too, towards the pointer; Shift + wheel, or a sideways trackpad
+  // swipe, pans instead. Zooming follows the wheel's distance, so a trackpad zooms smoothly and a
+  // mouse wheel moves about 20% a notch.
   els.viewport.addEventListener('wheel', (e) => {
-    if (!e.ctrlKey || mode !== 'learn') return;
+    if (mode !== 'learn' || (!e.ctrlKey && !focused)) return;
     e.preventDefault();
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? els.viewport.clientHeight : 1; // lines, pages
+    const dx = e.deltaX * unit;
+    const dy = e.deltaY * unit;
+    if (!e.ctrlKey && (e.shiftKey || Math.abs(dx) > Math.abs(dy))) {
+      zoom.x -= e.shiftKey && !dx ? dy : dx;
+      if (!e.shiftKey) zoom.y -= dy;
+      applyZoom();
+      return;
+    }
+    // A trackpad pinch sends small steps; give those more weight than a wheel's big ones.
+    const rate = e.ctrlKey && Math.abs(dy) < 50 ? 0.01 : 0.002;
     const rect = els.viewport.getBoundingClientRect();
-    zoomAt(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - rect.left, e.clientY - rect.top);
+    zoomAt(Math.exp(-clamp(dy, -120, 120) * rate), e.clientX - rect.left, e.clientY - rect.top);
   }, { passive: false });
 
+  // In focus mode, double-click zooms in on that spot; Shift + double-click zooms out.
+  // Controls inside the drawing keep their own double-click.
+  els.viewport.addEventListener('dblclick', (e) => {
+    if (!focused || mode !== 'learn' || e.target.closest('button, a, input, select, textarea')) return;
+    e.preventDefault();
+    const rect = els.viewport.getBoundingClientRect();
+    zoomAt(e.shiftKey ? 1 / 1.6 : 1.6, e.clientX - rect.left, e.clientY - rect.top);
+  });
+
   // Keyboard: with the canvas focused, arrow keys pan, + and - zoom, 0 resets.
+  // (In focus mode, + - and 0 work from anywhere: see section 6b.)
   els.viewport.addEventListener('keydown', (e) => {
     if (e.target !== els.viewport) return;
     const moves = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] };
     if (moves[e.key]) { zoom.x += moves[e.key][0]; zoom.y += moves[e.key][1]; applyZoom(); }
     else if (e.key === '+' || e.key === '=') zoomCenter(1.25);
     else if (e.key === '-') zoomCenter(1 / 1.25);
-    else if (e.key === '0') resetZoom();
+    else if (e.key === '0') resetView();
     else return;
     e.preventDefault();
   });
@@ -528,9 +593,26 @@
   // The window fills the screen: the canvas takes the space left over and the step caption stays
   // in view under it, so nothing needs scrolling to read. It also asks for real fullscreen to hide
   // the browser's own bars; where that's refused (iPhone Safari), the CSS alone fills the tab.
-  // F toggles it; Esc leaves it; in Learn, the left and right arrow keys step.
-  let focused = false;
+  // F toggles it; Esc leaves it; in Learn, the left and right arrow keys step and + - 0 zoom.
+  // The canvas then works like a map: wheel to zoom, drag to pan (section 6). It opens fitted to
+  // the screen, and a hint lists the controls for a few seconds.
   let usedFullscreen = false;
+  let hintTimer = 0;
+
+  function showHint() {
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    els.focusHint.textContent = touch
+      ? 'Pinch to zoom · Drag to move · Tap Exit focus to leave'
+      : 'Scroll to zoom · Drag to move · Double-click to zoom in · ← → step · F or Esc to exit';
+    els.focusHint.hidden = false;
+    els.focusHint.classList.remove('is-fading');
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => {
+      els.focusHint.classList.add('is-fading');
+      hintTimer = setTimeout(() => { els.focusHint.hidden = true; }, 600);
+    }, 4000);
+  }
+  function hideHint() { clearTimeout(hintTimer); els.focusHint.hidden = true; }
 
   function setFocus(on) {
     if (on === focused) return;
@@ -550,12 +632,20 @@
     resetZoom();
     // Views that size themselves to their content measure again on resize.
     window.dispatchEvent(new Event('resize'));
+    if (on) {
+      requestAnimationFrame(() => { if (focused && mode === 'learn') fitView(); });
+      if (mode === 'learn') showHint();
+    } else {
+      hideHint();
+    }
   }
   els.focusBtn.addEventListener('click', () => setFocus(!focused));
 
-  // Leaving fullscreen through the browser (its own Esc) leaves focus mode too.
+  // Leaving fullscreen through the browser (its own Esc) leaves focus mode too. Entering it
+  // resizes the window a moment later, so fit again then.
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement && usedFullscreen) setFocus(false);
+    else if (document.fullscreenElement && focused && mode === 'learn') fitView();
   });
 
   const isTyping = (t) => t instanceof Element && t.closest('input, textarea, select, [contenteditable="true"]');
@@ -568,6 +658,11 @@
     } else if (focused && mode === 'learn' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')
       && !els.viewport.contains(e.target)) {
       (e.key === 'ArrowRight' ? els.next : els.prev).click();
+      e.preventDefault();
+    } else if (focused && mode === 'learn' && ['+', '=', '-', '0'].includes(e.key)) {
+      if (e.key === '-') zoomCenter(1 / 1.25);
+      else if (e.key === '0') resetView();
+      else zoomCenter(1.25);
       e.preventDefault();
     }
   });
