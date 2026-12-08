@@ -1,85 +1,161 @@
 // study/topics.js
-// The units and topics shown in the sidebar, in order, plus the place topic data files register themselves.
+// The sections, exams and topics shown in the sidebar, in order, plus the place topic data files register themselves.
 
-// Units group the topics in the sidebar. Topics are numbered inside their unit, e.g. "3.4 Switch".
-window.STUDY_UNITS = [
-  { n: 1, name: 'Bits, Bytes & Speed' },
-  { n: 2, name: 'How Data Gets Around' },
-  { n: 3, name: 'Cables, Wi-Fi & Switches' },
-  { n: 4, name: 'Finding Each Device' },
-  { n: 5, name: 'Getting Between Networks' },
-  { n: 6, name: 'Delivering the Data' },
-  { n: 7, name: 'The Apps You Use' },
-  { n: 8, name: 'Keeping Traffic Safe' },
-  { n: 9, name: 'Fixing What Breaks' },
+// Sections group the topics in the sidebar. They're for finding things, not an order to study in.
+window.STUDY_SECTIONS = [
+  { id: 'basics', name: 'Bits, Bytes & Speed' },
+  { id: 'models', name: 'How Data Gets Around' },
+  { id: 'cabling', name: 'Cables, Wi-Fi & Switches' },
+  { id: 'addressing', name: 'Finding Each Device' },
+  { id: 'routing', name: 'Getting Between Networks' },
+  { id: 'transport', name: 'Delivering the Data' },
+  { id: 'apps', name: 'The Apps You Use' },
+  { id: 'security', name: 'Keeping Traffic Safe' },
+  { id: 'troubleshooting', name: 'Fixing What Breaks' },
+  { id: 'sec-foundations', name: 'Security Foundations' },
+  { id: 'sec-threats', name: 'Threats & Attacks' },
+  { id: 'sec-architecture', name: 'Security Architecture' },
+  { id: 'sec-operations', name: 'Security Operations' },
+  { id: 'sec-governance', name: 'Governance & Risk' },
+  { id: 'linux-system', name: 'Linux: The System' },
+  { id: 'linux-files', name: 'Linux: Files & Text' },
+  { id: 'linux-admin', name: 'Linux: Running a System' },
+];
+
+// The exams a topic can count towards. A concept is written once and tagged with every exam it
+// appears on, so the sidebar filter and the practice exam never repeat it.
+window.STUDY_EXAMS = [
+  { id: 'aplus', short: 'A+', name: 'CompTIA A+' },
+  { id: 'netplus', short: 'Network+', name: 'CompTIA Network+' },
+  { id: 'secplus', short: 'Security+', name: 'CompTIA Security+ (V8, SY0-801)' },
+  { id: 'ccna', short: 'CCNA', name: 'Cisco CCNA' },
+  { id: 'linux', short: 'Linux', name: 'Linux fundamentals' },
+];
+
+// How a topic's Learn tab works, for the sidebar's Format filter.
+window.STUDY_FORMATS = [
+  { id: 'walk', name: 'Animated walkthroughs' },
+  { id: 'tool', name: 'Interactive drawings' },
+  { id: 'cards', name: 'Concept cards' },
+  { id: 'lab', name: 'Has a terminal lab' },
+  { id: 'drill', name: 'Has number drills' },
 ];
 
 // Each topic:
-//   id     the topic's id. It is also the data file's name (study/data/<id>.js) and the page link (study.html#<id>).
-//   name   what the sidebar and the window title show.
-//   unit   the unit it belongs to (a number from STUDY_UNITS). Its number inside the unit comes from its order here.
-//   ready  true once study/data/<id>.js exists. Topics without it show as "Coming soon".
-//   deep   true for the deep-dive modules (cabling and wireless, routing). Their units get a
-//          "Deep Dive" badge in the sidebar, and the topic shows one in the window title.
-window.STUDY_TOPICS = [
-  // Unit 1: Bits, Bytes & Speed
-  { id: 'bits-and-bytes', name: 'Bits & Bytes', unit: 1 },
-  { id: 'binary', name: 'Binary', unit: 1 },
-  { id: 'hexadecimal', name: 'Hexadecimal', unit: 1 },
-  { id: 'data-units', name: 'Data Units', unit: 1 },
-  { id: 'bandwidth-throughput-latency', name: 'Bandwidth, Throughput & Latency', unit: 1 },
+//   id       the topic's id. It is also the data file's name (study/data/<id>.js) and the page link (study.html#<id>).
+//   name     what the sidebar and the window title show.
+//   section  the section it's listed under (an id from STUDY_SECTIONS).
+//   exams    the exams it's on (ids from STUDY_EXAMS). The practice exam draws its questions from these.
+//   format   'walk' (an animated scene), 'tool' (an interactive drawing) or 'cards' (concept cards).
+//   lab      true if Practice has terminal challenges.  drill: true if it has generated number drills.
+//   soon     true while study/data/<id>.js doesn't exist yet: the topic shows as "Coming soon".
+window.STUDY_TOPICS = (() => {
+  const A = 'aplus', N = 'netplus', S = 'secplus', C = 'ccna', L = 'linux'; // short names for the exam ids
+  return [
+    // Bits, Bytes & Speed
+    { id: 'bits-and-bytes', name: 'Bits & Bytes', section: 'basics', exams: [A, N], format: 'tool' },
+    { id: 'binary', name: 'Binary', section: 'basics', exams: [N, C], format: 'tool', drill: true },
+    { id: 'hexadecimal', name: 'Hexadecimal', section: 'basics', exams: [N, C], format: 'tool', drill: true },
+    { id: 'data-units', name: 'Data Units', section: 'basics', exams: [A, N], format: 'tool' },
+    { id: 'bandwidth-throughput-latency', name: 'Bandwidth, Throughput & Latency', section: 'basics', exams: [A, N, C], format: 'tool' },
 
-  // Unit 2: How Data Gets Around
-  { id: 'osi-model', name: 'OSI Model', unit: 2, ready: true },
-  { id: 'tcp-ip-model', name: 'TCP/IP Model', unit: 2, ready: true },
-  { id: 'encapsulation', name: 'Encapsulation & PDUs', unit: 2, ready: true },
+    // How Data Gets Around
+    { id: 'osi-model', name: 'OSI Model', section: 'models', exams: [N, C, S], format: 'tool' },
+    { id: 'tcp-ip-model', name: 'TCP/IP Model', section: 'models', exams: [A, N, C], format: 'tool' },
+    { id: 'encapsulation', name: 'Encapsulation & PDUs', section: 'models', exams: [N, C], format: 'walk' },
 
-  // Unit 3: Cables, Wi-Fi & Switches (the cabling and wireless deep dive, then switching)
-  { id: 'copper-cabling', name: 'Copper Cabling', unit: 3, ready: true, deep: true },
-  { id: 'fiber-optics', name: 'Fiber Optics', unit: 3, ready: true, deep: true },
-  { id: 'transceivers', name: 'Transceivers & Ethernet Standards', unit: 3, ready: true, deep: true },
-  { id: 'connectors-wiring', name: 'Connectors & Wiring Standards', unit: 3, ready: true, deep: true },
-  { id: 'poe', name: 'Power over Ethernet (PoE)', unit: 3, ready: true, deep: true },
-  { id: 'wifi-standards', name: '802.11 Wi-Fi Standards', unit: 3, ready: true, deep: true },
-  { id: 'wireless-concepts', name: 'Wireless Concepts', unit: 3, ready: true, deep: true },
-  { id: 'mac-address', name: 'MAC Address', unit: 3 },
-  { id: 'switch', name: 'Switch', unit: 3 },
+    // Cables, Wi-Fi & Switches
+    { id: 'copper-cabling', name: 'Copper Cabling', section: 'cabling', exams: [A, N, C], format: 'walk' },
+    { id: 'fiber-optics', name: 'Fiber Optics', section: 'cabling', exams: [A, N, C], format: 'tool' },
+    { id: 'transceivers', name: 'Transceivers & Ethernet Standards', section: 'cabling', exams: [N, C], format: 'tool' },
+    { id: 'connectors-wiring', name: 'Connectors & Wiring Standards', section: 'cabling', exams: [A, N], format: 'tool' },
+    { id: 'poe', name: 'Power over Ethernet (PoE)', section: 'cabling', exams: [A, N, C], format: 'walk' },
+    { id: 'wifi-standards', name: '802.11 Wi-Fi Standards', section: 'cabling', exams: [A, N, C], format: 'tool' },
+    { id: 'wireless-concepts', name: 'Wireless Concepts', section: 'cabling', exams: [A, N, C, S], format: 'tool' },
+    { id: 'mac-address', name: 'MAC Address', section: 'cabling', exams: [A, N, C], format: 'walk' },
+    { id: 'switch', name: 'Switch', section: 'cabling', exams: [A, N, C], format: 'walk' },
 
-  // Unit 4: Finding Each Device
-  { id: 'ip-address', name: 'IP Address', unit: 4 },
-  { id: 'static-ip', name: 'Static IP', unit: 4 },
-  { id: 'dhcp', name: 'DHCP', unit: 4 },
-  { id: 'arp', name: 'ARP', unit: 4 },
+    // Finding Each Device
+    { id: 'ip-address', name: 'IP Address', section: 'addressing', exams: [A, N, C], format: 'walk', drill: true },
+    { id: 'static-ip', name: 'Static IP', section: 'addressing', exams: [A, N, C], format: 'walk' },
+    { id: 'dhcp', name: 'DHCP', section: 'addressing', exams: [A, N, C], format: 'walk' },
+    { id: 'arp', name: 'ARP', section: 'addressing', exams: [N, C, S], format: 'walk' },
 
-  // Unit 5: Getting Between Networks (the routing deep dive)
-  { id: 'router-gateway', name: 'Router & Default Gateway', unit: 5, ready: true, deep: true },
-  { id: 'routing-table', name: 'Reading a Routing Table', unit: 5, ready: true, deep: true },
-  { id: 'longest-prefix', name: 'Route Selection: Longest Prefix Match', unit: 5, ready: true, deep: true },
-  { id: 'admin-distance', name: 'Administrative Distance & Metrics', unit: 5, ready: true, deep: true },
-  { id: 'static-routes', name: 'Configuring Static Routes', unit: 5, ready: true, deep: true },
-  { id: 'default-routes', name: 'Default Routes & the Gateway of Last Resort', unit: 5, ready: true, deep: true },
-  { id: 'dynamic-routing', name: 'Dynamic Routing: OSPF & BGP', unit: 5, ready: true, deep: true },
+    // Getting Between Networks
+    { id: 'router-gateway', name: 'Router & Default Gateway', section: 'routing', exams: [A, N, C], format: 'walk' },
+    { id: 'routing-table', name: 'Reading a Routing Table', section: 'routing', exams: [N, C], format: 'tool' },
+    { id: 'longest-prefix', name: 'Route Selection: Longest Prefix Match', section: 'routing', exams: [N, C], format: 'tool' },
+    { id: 'admin-distance', name: 'Administrative Distance & Metrics', section: 'routing', exams: [N, C], format: 'walk', lab: true },
+    { id: 'static-routes', name: 'Configuring Static Routes', section: 'routing', exams: [N, C], format: 'walk', lab: true },
+    { id: 'default-routes', name: 'Default Routes & the Gateway of Last Resort', section: 'routing', exams: [N, C], format: 'walk', lab: true },
+    { id: 'dynamic-routing', name: 'Dynamic Routing: OSPF & BGP', section: 'routing', exams: [N, C], format: 'walk' },
 
-  // Unit 6: Delivering the Data
-  { id: 'tcp', name: 'TCP', unit: 6 },
-  { id: 'udp', name: 'UDP', unit: 6 },
-  { id: 'ports', name: 'Ports', unit: 6, ready: true },
+    // Delivering the Data
+    { id: 'tcp', name: 'TCP', section: 'transport', exams: [A, N, C], format: 'walk' },
+    { id: 'udp', name: 'UDP', section: 'transport', exams: [A, N, C], format: 'walk' },
+    { id: 'ports', name: 'Ports', section: 'transport', exams: [A, N, C, S], format: 'walk' },
 
-  // Unit 7: The Apps You Use
-  { id: 'dns', name: 'DNS', unit: 7 },
-  { id: 'http', name: 'HTTP', unit: 7 },
-  { id: 'https', name: 'HTTPS', unit: 7 },
-  { id: 'load-balancer', name: 'Load Balancer', unit: 7 },
+    // The Apps You Use
+    { id: 'dns', name: 'DNS', section: 'apps', exams: [A, N, C, S], format: 'walk' },
+    { id: 'http', name: 'HTTP', section: 'apps', exams: [A, N], format: 'walk' },
+    { id: 'https', name: 'HTTPS', section: 'apps', exams: [A, N, S], format: 'walk' },
+    { id: 'load-balancer', name: 'Load Balancer', section: 'apps', exams: [N, S], format: 'walk' },
 
-  // Unit 8: Keeping Traffic Safe
-  { id: 'firewall', name: 'Firewall', unit: 8, ready: true },
-  { id: 'tls-ssl', name: 'TLS/SSL', unit: 8 },
-  { id: 'vpn', name: 'VPN', unit: 8 },
+    // Keeping Traffic Safe
+    { id: 'firewall', name: 'Firewall', section: 'security', exams: [A, N, C, S], format: 'walk' },
+    { id: 'tls-ssl', name: 'TLS/SSL', section: 'security', exams: [N, S], format: 'walk' },
+    { id: 'vpn', name: 'VPN', section: 'security', exams: [A, N, C, S], format: 'walk' },
 
-  // Unit 9: Fixing What Breaks
-  { id: 'ping', name: 'Ping', unit: 9 },
-  { id: 'icmp', name: 'ICMP', unit: 9 },
-];
+    // Fixing What Breaks
+    { id: 'ping', name: 'Ping', section: 'troubleshooting', exams: [A, N, C], format: 'walk' },
+    { id: 'icmp', name: 'ICMP', section: 'troubleshooting', exams: [N, C, S], format: 'walk' },
+
+    // Security Foundations
+    { id: 'security-concepts', name: 'CIA, AAA & Zero Trust', section: 'sec-foundations', exams: [A, S], format: 'cards' },
+    { id: 'security-controls', name: 'Security Controls', section: 'sec-foundations', exams: [S], format: 'cards' },
+    { id: 'cryptography', name: 'Cryptography', section: 'sec-foundations', exams: [S], format: 'cards' },
+    { id: 'pki-certificates', name: 'PKI & Certificates', section: 'sec-foundations', exams: [N, S], format: 'cards' },
+    { id: 'identity-access', name: 'Identity & Access Management', section: 'sec-foundations', exams: [A, S], format: 'cards' },
+
+    // Threats & Attacks
+    { id: 'threat-actors', name: 'Threat Actors & Vectors', section: 'sec-threats', exams: [S], format: 'cards' },
+    { id: 'social-engineering', name: 'Social Engineering', section: 'sec-threats', exams: [A, S], format: 'cards' },
+    { id: 'malware', name: 'Malware', section: 'sec-threats', exams: [A, S], format: 'cards' },
+    { id: 'network-attacks', name: 'Network Attacks', section: 'sec-threats', exams: [N, S], format: 'cards' },
+    { id: 'application-attacks', name: 'Application & Password Attacks', section: 'sec-threats', exams: [S], format: 'cards' },
+    { id: 'ai-security', name: 'AI Threats & Security', section: 'sec-threats', exams: [S], format: 'cards' },
+
+    // Security Architecture
+    { id: 'security-architecture', name: 'Secure Architecture & Cloud', section: 'sec-architecture', exams: [N, S], format: 'cards' },
+    { id: 'resilience-recovery', name: 'Resilience, Backups & Recovery', section: 'sec-architecture', exams: [A, N, S], format: 'cards' },
+    { id: 'hardening', name: 'Hardening Devices & Data', section: 'sec-architecture', exams: [A, S], format: 'cards' },
+
+    // Security Operations
+    { id: 'vulnerability-management', name: 'Vulnerability Management', section: 'sec-operations', exams: [S], format: 'cards' },
+    { id: 'security-operations', name: 'Monitoring & Security Tools', section: 'sec-operations', exams: [N, S], format: 'cards' },
+    { id: 'incident-response', name: 'Incident Response & Forensics', section: 'sec-operations', exams: [A, S], format: 'cards' },
+
+    // Governance & Risk
+    { id: 'governance-risk', name: 'Governance & Risk Management', section: 'sec-governance', exams: [S], format: 'cards' },
+    { id: 'compliance-privacy', name: 'Compliance, Privacy & Third Parties', section: 'sec-governance', exams: [A, S], format: 'cards' },
+
+    // Linux: The System
+    { id: 'linux-architecture', name: 'Kernel, Shells & Terminals', section: 'linux-system', exams: [L, A], format: 'cards' },
+    { id: 'linux-processes', name: 'Processes & Jobs', section: 'linux-system', exams: [L, A], format: 'cards' },
+    { id: 'linux-packages-services', name: 'Packages, Services & Logs', section: 'linux-system', exams: [L, A], format: 'cards' },
+
+    // Linux: Files & Text
+    { id: 'linux-filesystem', name: 'The Filesystem & Navigation', section: 'linux-files', exams: [L, A], format: 'cards' },
+    { id: 'linux-file-management', name: 'Managing Files', section: 'linux-files', exams: [L, A], format: 'cards' },
+    { id: 'linux-text-tools', name: 'grep, man & Text Tools', section: 'linux-files', exams: [L, A], format: 'cards' },
+
+    // Linux: Running a System
+    { id: 'linux-users-groups', name: 'Users & Groups', section: 'linux-admin', exams: [L, A], format: 'cards' },
+    { id: 'linux-permissions', name: 'Permissions & Ownership', section: 'linux-admin', exams: [L, A, S], format: 'cards' },
+    { id: 'linux-networking', name: 'Networking Commands', section: 'linux-admin', exams: [L, A, N], format: 'cards' },
+    { id: 'linux-shell-scripting', name: 'Shell Scripting & Scheduling', section: 'linux-admin', exams: [L], format: 'cards' },
+  ];
+})();
 
 // Topic data files call StudyData.add({ id: '...', ... }) when they load.
 // The page loads a topic's file the first time it's opened (see loadTopic in app.js).
