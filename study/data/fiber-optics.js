@@ -1,5 +1,5 @@
 // study/data/fiber-optics.js
-// Topic 3.2: fiber optics. Learn mode uses the 'diagram' view with the 'fiber' drawing
+// Fiber optics. Learn mode uses the 'diagram' view with the 'fiber' drawing
 // (views-cabling.js): light bouncing through multimode fiber, and travelling straight through single-mode.
 (function () {
   'use strict';
@@ -131,7 +131,6 @@
       ],
       items: FACTS,
       deck: 'terms',
-      complete: { quiz: 80 },
       sort: {
         rounds: 10,
         mix: 'even',
