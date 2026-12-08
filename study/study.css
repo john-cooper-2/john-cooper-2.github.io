@@ -122,7 +122,24 @@ button.topic:hover { background: var(--bg-raised); }
   box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 25%, transparent);
   color: var(--heading);
 }
-.topic-num { font-family: var(--code); font-size: 0.75rem; color: var(--muted); min-width: 1.6em; }
+.topic-num { font-family: var(--code); font-size: 0.75rem; color: var(--muted); min-width: 2.2em; }
+
+/* Units: a header that opens and closes, then its topics */
+.unit + .unit { margin-top: 4px; }
+.unit-heading { margin: 0; }
+/* Name on the first line, progress under it, arrow on the right. */
+.unit-toggle {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1px 8px;
+  width: 100%; padding: 9px 10px;
+  font: inherit; text-align: left; color: var(--heading);
+  background: none; border: 0; border-radius: 8px; cursor: pointer;
+}
+.unit-toggle:hover { background: var(--bg-raised); }
+.unit-name { grid-column: 1; font-size: 0.84rem; font-weight: 700; line-height: 1.35; }
+.unit-progress { grid-column: 1; font-size: 0.75rem; font-weight: 500; color: var(--muted); }
+.unit-chevron { grid-column: 2; grid-row: 1 / span 2; width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
+.unit-toggle[aria-expanded="true"] .unit-chevron { transform: rotate(90deg); }
+.unit-topics { list-style: none; margin: 0 0 6px; padding: 0 0 0 6px; border-left: 1px solid var(--border); margin-left: 12px; }
 .topic-name { flex: 1; }
 .topic-tag { font-size: 0.72rem; color: var(--soon); white-space: nowrap; }
 .topic.is-soon { color: var(--soon); cursor: default; }
