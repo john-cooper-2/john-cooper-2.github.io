@@ -1,5 +1,5 @@
 // study/data/static-routes.js
-// Topic 5.5: configuring static routes on Cisco IOS, Windows and Linux. Learn mode is a 'scene' plus a
+// Configuring static routes on Cisco IOS, Windows and Linux. Learn mode is a 'scene' plus a
 // syntax comparison; Practice has six terminal challenges (see practice.js, "Terminal challenges"),
 // each a small network that only works once the right route is typed in.
 (function () {
@@ -240,7 +240,6 @@
         { id: 'cards', label: 'Flashcards', type: 'deck' },
       ],
       deck: 'terms',
-      complete: { quiz: 80, terminal: true },
       terminal: {
         challenges: [
           {
