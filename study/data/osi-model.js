@@ -1,5 +1,5 @@
 // study/data/osi-model.js
-// Topic 1: the OSI model. Learn mode uses the 'layers' view (views.js).
+// The OSI model. Learn mode uses the 'layers' view (views.js).
 (function () {
   'use strict';
 
