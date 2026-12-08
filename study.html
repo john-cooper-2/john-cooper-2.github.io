@@ -64,6 +64,12 @@
       <section class="window" aria-labelledby="window-title">
         <div class="window-bar">
           <h2 id="window-title">Study <span class="window-sep" aria-hidden="true">/</span> <span id="window-topic"></span></h2>
+          <!-- Focus mode: the window fills the screen, so the diagram is bigger and the caption stays in view. -->
+          <button type="button" class="focus-btn" id="focus-toggle" aria-pressed="false" aria-keyshortcuts="F" title="Focus mode (F)">
+            <svg class="icon-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+            <svg class="icon-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
+            <span class="focus-text">Focus</span>
+          </button>
         </div>
 
         <div class="canvas" id="canvas">
