@@ -1,5 +1,5 @@
 // study/data/firewall.js
-// Topic 24: firewalls. Learn mode uses the 'scene' view (views.js): a local network and the
+// Firewalls. Learn mode uses the 'scene' view (views.js): a local network and the
 // internet, with a firewall between them that allows one packet and drops another.
 (function () {
   'use strict';
