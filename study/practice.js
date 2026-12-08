@@ -10,7 +10,13 @@
 // Scoring: 1 point per quiz question, 1 for the order (all in the right place), 1 per matched
 // pair, 1 per scene challenge. Flashcards aren't scored.
 //
-// StudyPractice.start(root, data, { onFinish(score, total), onLearn() })
+// StudyPractice.start(root, data, { onFinish(score, total), onLearn(), resultNote(percent), quietStart })
+//   resultNote  optional: returns the sentence under the score, instead of the "marked complete" one
+//   quietStart  optional: don't move focus to the first question (used inside tabs, so arrow keys
+//               on the tab list keep working)
+//
+// StudyPractice.tabs(root, data, { state, onProgress(state), onLearn() })
+//   For topics with several activities shown as tabs (Ports). See "Tabbed practice" further down.
 (function () {
   'use strict';
 
@@ -108,8 +114,11 @@
       body.appendChild(panel);
       // Move focus to the new question so keyboard and screen reader users start there.
       const heading = panel.querySelector('h3');
-      if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+      if (heading) heading.tabIndex = -1;
+      if (heading && !quiet) heading.focus({ preventScroll: true });
+      quiet = false; // only the first card can start quietly
     }
+    let quiet = Boolean(opts.quietStart);
 
     // ---------- Multiple choice ----------
     function quiz(panel, card, answered) {
@@ -320,11 +329,11 @@
       const percent = total ? Math.round((score / total) * 100) : 100;
       const panel = el('section', 'practice-card practice-results');
       const heading = el('h3', null, `You scored ${score} of ${total} (${percent}%)`);
-      const note = percent >= 85 ? 'Exam-ready on this topic. It\'s marked complete in the topic list.'
+      const note = opts.resultNote ? opts.resultNote(percent) : percent >= 85 ? 'Exam-ready on this topic. It\'s marked complete in the topic list.'
         : percent >= 60 ? 'Nearly there. It\'s marked complete; a quick look back at Learn mode will help with the ones you missed.'
           : 'It\'s marked complete, but this one is worth another look in Learn mode before trying again.';
       const again = button('Practice again', 'btn btn-primary');
-      again.addEventListener('click', () => start(root, data, opts));
+      again.addEventListener('click', () => start(root, data, Object.assign({}, opts, { quietStart: false })));
       const learn = button('Back to Learn', 'btn');
       learn.addEventListener('click', () => opts.onLearn && opts.onLearn());
       const actions = el('div', 'practice-actions');
@@ -339,5 +348,498 @@
     show();
   }
 
-  window.StudyPractice = { start };
+  // =====================================================================================
+  // Tabbed practice
+  // A topic uses tabs instead of the one-card-at-a-time runner when its data has practice.tabs:
+  //   tabs:     [{ id, label, type: 'match' | 'deck' | 'sort' | 'quiz' | 'rules' }]
+  //   items:    the rows the match, deck and sort activities draw from, each with an id and tags
+  //   filter:   { label, options: [{ label, tag }] }   a dropdown that narrows items to one tag
+  //   complete: { quiz: 80, matchModes: ['mode-id', ...] }  the goals for finishing the topic
+  // and one section per activity type it uses (match, deck, sort, quiz, rules; see each below).
+  // opts.state is what was saved last time ({ quizBest, modes }); opts.onProgress(state) is called
+  // whenever it changes, and app.js decides from it whether the topic is complete.
+  // =====================================================================================
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+  function tabs(root, data, opts) {
+    const p = data.practice;
+    const saved = opts.state || {};
+    const state = { quizBest: saved.quizBest || 0, modes: (saved.modes || []).slice() };
+    let filter = p.filter ? p.filter.options[0] : null;
+    let active = 0;
+    let cleanup = null; // stops the activity on screen (timers, scenes) when leaving its tab
+
+    // The items the current filter lets through, e.g. only the A+ ports.
+    const items = () => p.items.filter((row) => !filter || !filter.tag || (row.tags || []).includes(filter.tag));
+
+    root.replaceChildren();
+
+    // ---------- Goals checklist ----------
+    const goals = el('section', 'practice-goals');
+    goals.setAttribute('aria-label', 'Goals for completing this topic');
+
+    function goal(met, text, detail) {
+      const li = el('li', met ? 'is-met' : null);
+      const mark = el('span', 'goal-mark', met ? '✓' : '○');
+      mark.setAttribute('aria-hidden', 'true');
+      const body = el('span', 'goal-text', text);
+      if (detail) body.appendChild(el('span', 'goal-detail', detail));
+      li.append(mark, el('span', 'sr-only', met ? 'Done: ' : 'Not done yet: '), body);
+      return li;
+    }
+
+    function drawGoals() {
+      const c = p.complete;
+      goals.hidden = !c;
+      if (!c) return;
+      goals.replaceChildren(el('h3', null, 'To complete this topic'));
+      const ul = el('ul');
+      ul.appendChild(goal(state.quizBest >= c.quiz, `Score ${c.quiz}% or more on the quiz`,
+        state.quizBest ? `Best so far: ${state.quizBest}%` : 'Not tried yet'));
+      const done = c.matchModes.filter((m) => state.modes.includes(m));
+      const li = goal(done.length === c.matchModes.length, 'Finish one matching round in each mode', `${done.length} of ${c.matchModes.length}`);
+      const chips = el('span', 'goal-modes');
+      for (const id of c.matchModes) {
+        const mode = p.match.modes.find((m) => m.id === id);
+        const on = state.modes.includes(id);
+        chips.appendChild(el('span', 'goal-chip' + (on ? ' is-met' : ''), (on ? '✓ ' : '') + mode.label));
+      }
+      li.appendChild(chips);
+      ul.appendChild(li);
+      goals.appendChild(ul);
+    }
+
+    // Saves a change: redraws the checklist and tells app.js.
+    function report() {
+      drawGoals();
+      if (opts.onProgress) opts.onProgress({ quizBest: state.quizBest, modes: state.modes.slice() });
+    }
+
+    // ---------- Tab bar: the tabs, then the filter ----------
+    // Tabs follow the usual keyboard pattern: Tab reaches the chosen tab, arrow keys move between tabs.
+    const bar = el('div', 'tab-bar');
+    const list = el('div', 'tab-list');
+    list.setAttribute('role', 'tablist');
+    list.setAttribute('aria-label', 'Practice activities');
+    const tabButtons = p.tabs.map((t, i) => {
+      const b = el('button', 'tab', t.label);
+      b.type = 'button';
+      b.id = `ptab-${t.id}`;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-controls', 'ptab-panel');
+      b.addEventListener('click', () => select(i));
+      b.addEventListener('keydown', (e) => {
+        const moves = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: p.tabs.length - 1 };
+        if (!(e.key in moves)) return;
+        e.preventDefault();
+        const to = (moves[e.key] + p.tabs.length) % p.tabs.length;
+        select(to);
+        tabButtons[to].focus();
+      });
+      list.appendChild(b);
+      return b;
+    });
+    bar.appendChild(list);
+
+    if (p.filter) {
+      const label = el('label', 'tab-filter');
+      label.appendChild(el('span', null, p.filter.label));
+      const filterSelect = el('select');
+      p.filter.options.forEach((o, i) => { filterSelect.appendChild(el('option', null, o.label)).value = String(i); });
+      // A new filter restarts the open activity with the new set of items.
+      filterSelect.addEventListener('change', () => { filter = p.filter.options[Number(filterSelect.value)]; select(active); });
+      label.appendChild(filterSelect);
+      bar.appendChild(label);
+    }
+
+    const panel = el('div', 'tab-panel');
+    panel.id = 'ptab-panel';
+    panel.setAttribute('role', 'tabpanel');
+    root.append(goals, bar, panel);
+
+    const ACTIVITIES = { match: matchTab, deck: deckTab, sort: sortTab, quiz: quizTab, rules: rulesTab };
+
+    function select(i) {
+      if (cleanup) { cleanup(); cleanup = null; }
+      active = i;
+      tabButtons.forEach((b, j) => {
+        b.setAttribute('aria-selected', String(i === j));
+        b.tabIndex = i === j ? 0 : -1;
+      });
+      panel.setAttribute('aria-labelledby', tabButtons[i].id);
+      panel.replaceChildren();
+      const tab = p.tabs[i];
+      if (tab.intro) panel.appendChild(el('p', 'muted tab-intro', tab.intro));
+      cleanup = ACTIVITIES[tab.type](panel) || null;
+    }
+
+    // ---------- Matching game (match.js) ----------
+    // practice.match: { roundSize: [6, 8], modes: [{ id, label, term(row), answer(row), say(pair) }] }
+    // Each mode turns the filtered items into term/answer pairs. A pair's id is its row's id, so a
+    // missed port is remembered across every mode and the flashcards.
+    function matchTab(holder) {
+      const modes = p.match.modes.map((m) => ({
+        id: m.id,
+        label: m.label,
+        say: m.say,
+        pairs: () => items().map((row) => ({ id: row.id, term: m.term(row), answer: m.answer(row), row })),
+      }));
+      const game = StudyMatch.create(holder, {
+        topic: data.id,
+        modes,
+        roundSize: p.match.roundSize,
+        onRoundComplete: (result) => {
+          if (!state.modes.includes(result.mode)) { state.modes.push(result.mode); report(); }
+        },
+      });
+      return () => game.destroy();
+    }
+
+    // ---------- Flashcards with "Got it" and "Review again" ----------
+    // practice.deck: { faces: [{ id, label, front(row) }], back(row) => [{ label, text }] }
+    // The visitor picks which face is on the front. "Review again" puts the card back a few cards
+    // later and marks it missed (shared with the matching game); "Got it" takes it out of the deck.
+    function deckTab(holder) {
+      const d = p.deck;
+      const memory = StudyMemory.forTopic(data.id);
+      let face = d.faces[0];
+      let queue = [];
+      let flipped = false;
+      let got = 0;
+      let again = 0;
+
+      const top = el('div', 'deck-top');
+      const faceLabel = el('label', 'deck-face');
+      faceLabel.appendChild(el('span', null, 'Front of card'));
+      const faceSelect = el('select');
+      d.faces.forEach((f, i) => { faceSelect.appendChild(el('option', null, f.label)).value = String(i); });
+      faceSelect.addEventListener('change', () => { face = d.faces[Number(faceSelect.value)]; restart(); });
+      faceLabel.appendChild(faceSelect);
+      const count = el('p', 'deck-count');
+      count.setAttribute('aria-live', 'polite');
+      top.append(faceLabel, count);
+
+      const card = el('button', 'flashcard deck-card');
+      card.type = 'button';
+      const side = el('span', 'flashcard-side');
+      const text = el('span', 'flashcard-text');
+      card.append(side, text);
+      card.addEventListener('click', () => { flipped = !flipped; draw(); });
+
+      const actions = el('div', 'deck-actions');
+      const reviewBtn = button('Review again', 'btn');
+      const gotBtn = button('Got it', 'btn btn-primary');
+      actions.append(reviewBtn, gotBtn);
+      const done = el('div', 'deck-done');
+      holder.append(top, card, actions, done);
+
+      // Cards being relearned come first, then the rest, each group shuffled.
+      function restart() {
+        const rows = items();
+        queue = shuffle(rows.filter((r) => memory.isMissed(r.id))).concat(shuffle(rows.filter((r) => !memory.isMissed(r.id))));
+        got = 0;
+        again = 0;
+        flipped = false;
+        draw();
+      }
+
+      function draw() {
+        const row = queue[0];
+        card.hidden = actions.hidden = !row;
+        done.hidden = Boolean(row);
+        count.textContent = `${queue.length} card${queue.length === 1 ? '' : 's'} left · ${got} got · ${again} to review again`;
+        if (!row) {
+          done.replaceChildren(el('h3', null, 'Deck finished'), el('p', null, `You went through all ${got} cards.${again ? ` ${again} needed another look; they'll come up first next time and more often in the matching game until you get them 3 times in a row.` : ''}`));
+          const restartBtn = button('Start over', 'btn btn-primary');
+          restartBtn.addEventListener('click', () => { restart(); card.focus(); });
+          done.appendChild(restartBtn);
+          return;
+        }
+        card.classList.toggle('is-flipped', flipped);
+        side.textContent = flipped ? 'Answer' : face.label;
+        text.replaceChildren();
+        if (!flipped) {
+          text.textContent = face.front(row);
+        } else {
+          for (const line of d.back(row).filter((l) => l.face !== face.id)) {
+            const span = el('span', 'flash-line');
+            span.append(el('span', 'flash-label', line.label + ': '), document.createTextNode(line.text));
+            text.appendChild(span);
+          }
+        }
+        card.setAttribute('aria-label', `${side.textContent}: ${text.textContent}. ${flipped ? 'Press to see the front.' : 'Press to flip.'}`);
+        if (memory.isMissed(row.id)) count.textContent += ' · this one was missed before';
+      }
+
+      gotBtn.addEventListener('click', () => {
+        const row = queue.shift();
+        memory.hit(row.id);
+        got++;
+        flipped = false;
+        draw();
+        (queue.length ? card : done.querySelector('button')).focus();
+      });
+      reviewBtn.addEventListener('click', () => {
+        const row = queue.shift();
+        memory.miss(row.id);
+        again++;
+        queue.splice(Math.min(3, queue.length), 0, row); // back in, three cards later
+        flipped = false;
+        draw();
+        card.focus();
+      });
+
+      restart();
+    }
+
+    // ---------- Speed sort: TCP, UDP or both? ----------
+    // practice.sort: { rounds: 10, options: ['TCP', 'UDP', 'Both'], name(row), hint(row), answer(row), explain(row) }
+    // Most protocols use TCP, so each game deliberately mixes in 3 to 5 that don't.
+    // Keyboard: the answer buttons, or the first letter of each answer (T, U, B).
+    function sortTab(holder) {
+      const s = p.sort;
+      let rounds = [];
+      let at = 0;
+      let score = 0;
+      let started = 0;
+      let answered = false;
+      const box = el('div', 'sort');
+      holder.appendChild(box);
+
+      function restart() {
+        const rows = items();
+        const other = shuffle(rows.filter((r) => s.answer(r) !== s.options[0]));
+        const main = shuffle(rows.filter((r) => s.answer(r) === s.options[0]));
+        const mix = other.slice(0, Math.min(other.length, 3 + Math.floor(Math.random() * 3)));
+        rounds = shuffle(mix.concat(main).slice(0, s.rounds));
+        at = 0;
+        score = 0;
+        started = Date.now();
+        show();
+      }
+
+      function show() {
+        box.replaceChildren();
+        answered = false;
+        if (at >= rounds.length) return results();
+        const row = rounds[at];
+        const head = el('div', 'sort-head');
+        head.append(el('span', null, `Round ${at + 1} of ${rounds.length}`), el('span', 'sort-score', `Score ${score}`));
+        const prompt = el('h3', 'sort-prompt');
+        prompt.append(el('span', 'sort-name', s.name(row)), el('span', 'sort-hint', s.hint(row)));
+        prompt.tabIndex = -1;
+        const choices = el('div', 'sort-choices');
+        choices.setAttribute('role', 'group');
+        choices.setAttribute('aria-label', 'Which transport does it use?');
+        const buttons = s.options.map((option) => {
+          const b = button(option, 'choice sort-choice');
+          b.setAttribute('aria-keyshortcuts', option[0]);
+          b.addEventListener('click', () => choose(option, buttons));
+          choices.appendChild(b);
+          return b;
+        });
+        box.append(head, prompt, choices, el('p', 'muted sort-keys', `Keys: ${s.options.map((o) => o[0]).join(', ')}`));
+        prompt.focus({ preventScroll: true });
+      }
+
+      function choose(option, buttons) {
+        if (answered) return;
+        answered = true;
+        const row = rounds[at];
+        const right = s.answer(row);
+        buttons.forEach((b, i) => {
+          b.setAttribute('aria-disabled', 'true');
+          if (s.options[i] === right) b.classList.add('is-right');
+          else if (s.options[i] === option) b.classList.add('is-wrong');
+        });
+        const ok = option === right;
+        if (ok) score++;
+        box.querySelector('.sort-score').textContent = `Score ${score}`;
+        const next = button(at === rounds.length - 1 ? 'See results' : 'Next', 'btn btn-primary practice-next');
+        next.addEventListener('click', () => { at++; show(); });
+        box.append(feedback(ok, s.explain(row), ok ? null : `It's ${right}.`), next);
+        next.focus({ preventScroll: true });
+      }
+
+      function results() {
+        const seconds = Math.round((Date.now() - started) / 1000);
+        const heading = el('h3', null, `You sorted ${score} of ${rounds.length} correctly`);
+        heading.tabIndex = -1;
+        const again = button('Play again', 'btn btn-primary');
+        again.addEventListener('click', restart);
+        box.append(heading, el('p', null, `Time: ${clock(seconds)}. Each game picks a new mix of protocols.`), again);
+        heading.focus({ preventScroll: true });
+      }
+
+      // Letter keys answer while the sort is on screen and nothing else (like the filter) is being typed in.
+      const onKey = (e) => {
+        if (answered || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, select, textarea')) return;
+        const i = s.options.findIndex((o) => o[0].toLowerCase() === e.key.toLowerCase());
+        const buttons = box.querySelectorAll('.sort-choice');
+        if (i >= 0 && buttons[i]) { e.preventDefault(); buttons[i].click(); }
+      };
+      holder.addEventListener('keydown', onKey);
+      restart();
+      return () => holder.removeEventListener('keydown', onKey);
+    }
+
+    // ---------- Exam-style quiz (the same runner as other topics) ----------
+    // practice.quiz: [{ q, choices, answer, explain }], asked in a new order each time.
+    function quizTab(holder) {
+      const goalPct = p.complete ? p.complete.quiz : 0;
+      const run = () => start(holder, { practice: { quiz: shuffle(p.quiz) } }, {
+        quietStart: true,
+        onLearn: opts.onLearn,
+        onFinish: (score, total) => {
+          const percent = Math.round((score / total) * 100);
+          if (percent > state.quizBest) { state.quizBest = percent; report(); }
+        },
+        resultNote: (percent) => (percent >= goalPct
+          ? `That meets the ${goalPct}% quiz goal for this topic.`
+          : `The goal is ${goalPct}%. Read the explanations for the ones you missed, then try again; the questions come in a new order.`),
+      });
+      run();
+    }
+
+    // ---------- Firewall rules challenge ----------
+    // practice.rules: {
+    //   scene: a scene with a client, a firewall and a server; ids named by client, firewall, server
+    //   options: [{ port: '443', name: 'HTTPS', why: 'what it is, for explaining an extra port' }]
+    //   scenarios: [{ goal, allow: ['443', '22'], tests: ['80', '23'] }]
+    // }
+    // The visitor turns on the ports to allow and presses Test. A packet for each port in the goal,
+    // each test port and each extra port they chose then crosses the firewall: allowed ones reach the
+    // server, the rest are dropped.
+    function rulesTab(holder) {
+      const r = p.rules;
+      let at = 0;
+      let score = 0;
+      let scene = null;
+      let alive = true; // false once the visitor leaves the tab, so a running test stops talking
+      const box = el('div', 'rules');
+      holder.appendChild(box);
+      const optionFor = (port) => r.options.find((o) => o.port === port) || { port, name: '', why: '' };
+      const nameOf = (port) => `port ${port}${optionFor(port).name ? ` (${optionFor(port).name})` : ''}`;
+
+      function drawScene(holderEl, chosen) {
+        if (scene) scene.destroy();
+        // A copy of the scene with the current rules written over the firewall.
+        const def = Object.assign({}, r.scene, {
+          labels: (r.scene.labels || []).concat({
+            id: 'rules-text', type: 'code', near: r.firewall, dy: -78,
+            text: chosen.length ? `allow ${chosen.join(', ')} · deny the rest` : 'deny everything',
+          }),
+        });
+        scene = StudyScene.create(holderEl, def, { devicesClickable: false });
+        scene.setFocus([]);
+      }
+
+      function show() {
+        box.replaceChildren();
+        if (at >= r.scenarios.length) return results();
+        const sc = r.scenarios[at];
+        const chosen = new Set();
+        const head = el('div', 'sort-head');
+        head.append(el('span', null, `Scenario ${at + 1} of ${r.scenarios.length}`), el('span', 'sort-score', `Score ${score}`));
+        const goalText = el('h3', null, `Goal: ${sc.goal}`);
+        goalText.tabIndex = -1;
+        const help = el('p', 'muted', 'Turn on the ports the firewall should allow, then press Test rules. Anything you don\'t allow is denied.');
+        const grid = el('div', 'rule-grid');
+        grid.setAttribute('role', 'group');
+        grid.setAttribute('aria-label', 'Ports to allow');
+        const ruleButtons = r.options.map((o) => {
+          const b = el('button', 'rule-btn');
+          b.type = 'button';
+          b.setAttribute('aria-pressed', 'false');
+          b.append(el('span', 'rule-port', o.port), el('span', 'rule-name', o.name));
+          b.setAttribute('aria-label', `Allow port ${o.port}, ${o.name}`);
+          b.addEventListener('click', () => {
+            if (b.getAttribute('aria-disabled') === 'true') return;
+            const on = !chosen.has(o.port);
+            if (on) chosen.add(o.port); else chosen.delete(o.port);
+            b.setAttribute('aria-pressed', String(on));
+            drawScene(sceneBox, sorted());
+          });
+          grid.appendChild(b);
+          return b;
+        });
+        const sorted = () => [...chosen].sort((a, b) => Number(a) - Number(b));
+        const testBtn = button('Test rules', 'btn btn-primary');
+        const sceneBox = el('div', 'practice-scene rules-scene');
+        const log = el('ul', 'rules-log');
+        log.setAttribute('aria-live', 'polite');
+        log.setAttribute('aria-label', 'Test results');
+        box.append(head, goalText, help, grid, testBtn, sceneBox, log);
+        drawScene(sceneBox, []);
+        goalText.focus({ preventScroll: true });
+
+        testBtn.addEventListener('click', async () => {
+          testBtn.disabled = true;
+          ruleButtons.forEach((b) => b.setAttribute('aria-disabled', 'true'));
+          const allowed = sorted();
+          drawScene(sceneBox, allowed);
+          // Ports to try: the goal's, the scenario's tests, then any extra ones the visitor allowed.
+          const tries = [...new Set(sc.allow.concat(sc.tests, allowed))];
+          for (const port of tries) {
+            const pass = chosen.has(port);
+            const needed = sc.allow.includes(port);
+            scene.setStatus(r.firewall, null);
+            await scene.packet({
+              path: pass ? [r.client, r.firewall, r.server] : [r.client, r.firewall],
+              label: `Port ${port}`,
+              color: pass ? 'green' : 'red',
+              drop: !pass,
+            });
+            if (!alive) return;
+            scene.setStatus(r.firewall, pass ? 'ok' : 'bad');
+            const ok = pass === needed;
+            const li = el('li', ok ? 'is-right' : 'is-wrong');
+            li.append(el('span', 'rules-mark', ok ? '✓' : '✗'),
+              el('span', null, `${nameOf(port)}: ${pass ? 'allowed' : 'dropped'}${needed ? (pass ? ', and the goal needs it.' : ', but the goal needs it.') : (pass ? ', but the goal didn\'t ask for it.' : ', as it should be.')}`));
+            log.appendChild(li);
+            await wait(reduceMotion() ? 400 : 650);
+            if (!alive) return;
+          }
+
+          // The verdict, with an explanation of every missing or extra port.
+          const missing = sc.allow.filter((port) => !chosen.has(port));
+          const extra = allowed.filter((port) => !sc.allow.includes(port));
+          const right = !missing.length && !extra.length;
+          if (right) score++;
+          head.querySelector('.sort-score').textContent = `Score ${score}`;
+          const lines = [];
+          for (const port of missing) lines.push(`Missing ${nameOf(port)}: ${optionFor(port).why}`);
+          for (const port of extra) lines.push(`Extra ${nameOf(port)} was opened: ${optionFor(port).why} Every open port is another way in, so only open what the goal needs.`);
+          const fb = feedback(right, right ? `Exactly the ports the goal needs: ${sc.allow.map(nameOf).join(' and ')}.` : null);
+          for (const line of lines) fb.appendChild(el('p', null, line));
+          const next = button(at === r.scenarios.length - 1 ? 'See results' : 'Next scenario', 'btn btn-primary practice-next');
+          next.addEventListener('click', () => { at++; show(); });
+          box.append(fb, next);
+          next.focus({ preventScroll: true });
+        });
+      }
+
+      function results() {
+        if (scene) { scene.destroy(); scene = null; }
+        const heading = el('h3', null, `You set up ${score} of ${r.scenarios.length} firewalls exactly right`);
+        heading.tabIndex = -1;
+        const again = button('Play again', 'btn btn-primary');
+        again.addEventListener('click', () => { at = 0; score = 0; show(); });
+        box.append(heading, el('p', null, 'The safest rule set allows exactly what\'s needed and nothing more.'), again);
+        heading.focus({ preventScroll: true });
+      }
+
+      show();
+      return () => { alive = false; if (scene) scene.destroy(); };
+    }
+
+    drawGoals();
+    select(0);
+    // app.js calls this when leaving Practice mode or the topic, to stop timers and animations.
+    return { destroy() { if (cleanup) cleanup(); cleanup = null; root.replaceChildren(); } };
+  }
+
+  window.StudyPractice = { start, tabs };
 })();
