@@ -12,7 +12,7 @@
 //     labels:  [{ id, type: 'text' | 'tag' | 'code', text, x, y } or { ..., near: 'deviceId', dx, dy }],
 //     focus:   ['fw', ...],                  // what glows when nothing else is chosen
 //   }
-// Device types: pc, server, switch, router, firewall, cloud, ap.
+// Device types: pc, server, switch, router, firewall, cloud, ap, phone, camera.
 // Colours: blue, red, green, amber, violet, grey, or any CSS colour.
 // A link's id defaults to "from-to", e.g. "pc1-sw".
 //
@@ -70,6 +70,18 @@
     ap: [
       ['circle', { cx: 12, cy: 15.5, r: 1.6, fill: 'currentColor' }],
       ['path', { d: 'M8.5 12a5 5 0 0 1 7 0M5.6 9.1a9 9 0 0 1 12.8 0M12 17.1V21M8.5 21h7' }],
+    ],
+    // A desk phone: handset on top of a keypad.
+    phone: [
+      ['path', { d: 'M4 7c0-2 2-3 8-3s8 1 8 3v1.5h-4V7H8v1.5H4z' }],
+      ['rect', { x: 5, y: 11, width: 14, height: 10, rx: 2 }],
+      ['path', { d: 'M9 14.5h.01M12 14.5h.01M15 14.5h.01M9 17.5h.01M12 17.5h.01M15 17.5h.01' }],
+    ],
+    // A security camera on a wall mount.
+    camera: [
+      ['rect', { x: 3, y: 6, width: 14, height: 8, rx: 2 }],
+      ['path', { d: 'M17 8.5l4-2v7l-4-2M8 14v3H5v4' }],
+      ['circle', { cx: 7, cy: 10, r: 1.4 }],
     ],
   };
 
