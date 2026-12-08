@@ -3,6 +3,7 @@
 //   'layers'   an interactive stack of layers (OSI Model)
 //   'compare'  two models side by side (TCP/IP Model vs. OSI)
 //   'scene'    a network scene with animated steps (Encapsulation, Firewall, and most future topics)
+// More views are added by views-routing.js (output, lpm) and views-cabling.js (diagram).
 //
 // Every view is a function (stage, learn, ctx) that draws into stage and returns:
 //   count     how many steps it has
@@ -294,5 +295,6 @@
     return box;
   }
 
-  window.StudyViews = { layers, compare, scene };
+  // keepTallest and drawPdu are shared so views in other files (views-routing.js, views-cabling.js) can use them.
+  window.StudyViews = { layers, compare, scene, keepTallest, drawPdu };
 })();
