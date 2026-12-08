@@ -1,5 +1,5 @@
 // study/data/wifi-standards.js
-// Topic 3.6: the 802.11 standards. Learn mode uses the 'diagram' view with the 'timeline' drawing
+// The 802.11 standards. Learn mode uses the 'diagram' view with the 'timeline' drawing
 // (views-cabling.js). Each timeline item has a matching step (same order), so clicking an item
 // jumps to its step.
 (function () {
@@ -100,7 +100,6 @@
       ],
       items: WIFI,
       deck: 'terms',
-      complete: { quiz: 80 },
       match: {
         roundSize: [6, 8],
         modes: [
