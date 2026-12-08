@@ -1,5 +1,5 @@
 // study/data/transceivers.js
-// Topic 3.3: transceivers and Ethernet standards. Learn mode uses the 'diagram' view with the
+// Transceivers and Ethernet standards. Learn mode uses the 'diagram' view with the
 // 'decoder' drawing (views-cabling.js): type a standard like 10GBASE-LR and see each part explained.
 (function () {
   'use strict';
@@ -148,7 +148,6 @@
       ],
       items: STANDARDS,
       deck: 'terms',
-      complete: { quiz: 80 },
       match: {
         roundSize: [6, 8],
         modes: [
