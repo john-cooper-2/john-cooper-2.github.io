@@ -8,7 +8,7 @@ The Study page (`study.html`) teaches networking topics for CompTIA A+, Network+
 | --- | --- |
 | `study.html` | The page: menu bar, topic sidebar, app window (canvas, toolbar, step controls) and lesson notes. Loads the scripts below in order. |
 | `study/study.css` | All the styles. Colours match the main site's dark theme. |
-| `study/topics.js` | The sidebar's topic list, in order, and `StudyData.add`, which data files call to register themselves. |
+| `study/topics.js` | The sidebar's units and topic list, in order, and `StudyData.add`, which data files call to register themselves. |
 | `study/scene.js` | The network scene engine. Draws devices, links, zones and labels as SVG from data, and animates packets, glows and status colours. |
 | `study/views.js` | The Learn-mode views: `layers` (OSI stack), `compare` (TCP/IP vs. OSI) and `scene` (a network scene with steps). |
 | `study/practice.js` | Practice mode: quiz, drag-to-order, matching, scene challenges, flashcards and the score. |
@@ -21,7 +21,7 @@ Progress is saved in the browser (localStorage, key `study-progress-v1`). If sto
 
 ## Adding a topic
 
-1. **Pick the id.** It's the topic's entry in `study/topics.js`, e.g. `arp`. The data file must be named after it (`study/data/arp.js`), and the page link will be `study.html#arp`.
+1. **Pick the id.** It's the topic's entry in `study/topics.js`, e.g. `arp`. Each entry has a `unit` (a number from `STUDY_UNITS`); its number in the sidebar, like 4.4, comes from its order within that unit. A brand-new topic needs an entry there first. The data file must be named after it (`study/data/arp.js`), and the page link will be `study.html#arp`.
 2. **Copy the closest data file.** For a topic with a network diagram, copy `study/data/firewall.js` to `study/data/arp.js`.
 3. **Change the id and name** in the `StudyData.add({ id: 'arp', name: 'ARP', ... })` call. The id must match the file name.
 4. **Write the content:**
