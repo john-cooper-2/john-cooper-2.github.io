@@ -6,8 +6,14 @@
   <title>Portfolio · John Cooper II</title>
   <meta name="description" content="Projects by John Cooper II from Operation Spark, 2017–2018: browser games, animation, and JavaScript exercises.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1020'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' font-weight='700' fill='%23f5b544' text-anchor='middle'%3EJC%3C/text%3E%3C/svg%3E">
+  <script src="theme.js"></script> <!-- light/dark mode and accent, shared with the main page; before the page draws -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="callout.css">
+  <link rel="stylesheet" href="theme.css">
   <style>
-    /* Same "Midnight + amber" theme as index.html. If you change the colors there, change them here too. */
+    /* Fallback colours if theme.js doesn't run. The site theme below replaces them. */
     :root {
       --bg: #0b1020;
       --bg-raised: #141b2e;
@@ -19,10 +25,52 @@
       --accent-dim: #8a6a2e;
       --glow-1: rgba(245, 181, 68, 0.06);
       --glow-2: rgba(76, 110, 245, 0.08);
+      --nav-bg: rgba(11, 16, 32, 0.85);
       --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Liberation Mono", monospace;
       --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       --max: 960px;
     }
+
+    /* The site theme (theme.js and theme.css, like the main page): the resume's charcoal greys,
+       with a light mode. In light mode the top bar and code blocks stay charcoal. */
+    html.theme-resume {
+      --bg: #18181b;
+      --bg-raised: #27272a;
+      --border: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #fafafa;
+      --muted: #a1a1aa;
+      --glow-1: transparent;
+      --glow-2: transparent;
+      --nav-bg: rgba(24, 24, 27, 0.88);
+      --shadow: rgba(0, 0, 0, 0.4);
+      --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color-scheme: dark;
+    }
+    html.theme-resume[data-mode="light"] {
+      --bg: #ffffff;
+      --bg-raised: #f4f4f5;
+      --border: #d4d4d8;
+      --text: #3f3f46;
+      --heading: #18181b;
+      --muted: #52525b;
+      --nav-bg: #27272a;
+      --shadow: rgba(0, 0, 0, 0.12);
+      color-scheme: light;
+    }
+    html.theme-resume[data-mode="light"] :is(nav, pre) {
+      --text: #e4e4e7;
+      --heading: #ffffff;
+      --muted: #a1a1aa;
+      --border: #3f3f46;
+      color: var(--text);
+    }
+    /* On the charcoal, the accent uses its bright dark-mode shade (white for Charcoal). */
+    html.theme-resume[data-mode="light"][data-accent="blue"] :is(nav, pre)   { --accent: #60a5fa; --accent-dim: #1e3a5f; }
+    html.theme-resume[data-mode="light"][data-accent="amber"] :is(nav, pre)  { --accent: #f5b544; --accent-dim: #8a6a2e; }
+    html.theme-resume[data-mode="light"][data-accent="green"] :is(nav, pre)  { --accent: #4ade80; --accent-dim: #14532d; }
+    html.theme-resume[data-mode="light"][data-accent="violet"] :is(nav, pre) { --accent: #a78bfa; --accent-dim: #4c3a7a; }
+    html.theme-resume[data-mode="light"][data-light-accent="mono"] :is(nav, pre) { --accent: #ffffff; --accent-dim: #71717a; }
 
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -44,7 +92,7 @@
     /* Nav */
     nav {
       position: sticky; top: 0; z-index: 10;
-      background: rgba(11, 16, 32, 0.85);
+      background: var(--nav-bg);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
     }
@@ -247,5 +295,6 @@
     // Keep the footer year current.
     document.getElementById('year').textContent = new Date().getFullYear();
   </script>
+  <script src="callout.js"></script>
 </body>
 </html>
