@@ -17,15 +17,14 @@
   --ok: #4ade80;
   --bad: #f87171;
   --amber: #f5b544;
+  --shadow: rgba(0, 0, 0, 0.4); /* under the theme control */
   --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --code: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Liberation Mono", monospace;
   --max: 960px;           /* the site's content width, used for the menu bar */
   color-scheme: dark;
 }
-/* The visitor's accent choice from the main page (set in study.html's <head>). */
-html[data-accent="amber"]  { --accent: #f5b544; }
-html[data-accent="green"]  { --accent: #4ade80; }
-html[data-accent="violet"] { --accent: #a78bfa; }
+/* The accent colour, light/dark mode and the theme control come from theme.js and theme.css,
+   shared with the main page. Light mode is at the end of this file. */
 
 /* ---------- Basics ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -613,7 +612,7 @@ button.topic:hover { background: var(--bg-raised); }
 .block-ranges { margin: 12px 0 0; }
 .ranges-bar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
 /* Each range's width matches its share of the ports; min-width keeps the tiny first range visible. */
-.ranges-seg { flex-basis: 0; min-width: 6px; background: color-mix(in srgb, var(--seg) 70%, #18181b); }
+.ranges-seg { flex-basis: 0; min-width: 6px; background: color-mix(in srgb, var(--seg) 70%, var(--bg)); }
 .ranges-seg + .ranges-seg { border-left: 2px solid var(--bg); }
 .ranges-scale { position: relative; height: 1.4em; margin-top: 4px; font-family: var(--code); font-size: 0.75rem; color: var(--muted); }
 .ranges-scale span { position: absolute; top: 0; white-space: nowrap; }
@@ -1242,3 +1241,48 @@ footer.wrap { margin-top: 56px; padding: 24px 24px 40px; border-top: 1px solid v
   .wifi-name, .wifi-bar { display: none; }
   .decoder-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- Light mode (the theme control, theme.js) ----------
+   Like the main page's light mode: a white page with the resume's greys, and a charcoal band.
+   Here the band is the top bar, the drawing area (Learn and Practice) and code, so the diagrams,
+   scenes and terminals keep the colours they were drawn for. */
+html.theme-resume[data-mode="light"] {
+  --bg: #ffffff;
+  --bg-raised: #f4f4f5;
+  --panel: #fafafa;
+  --border: #d4d4d8;
+  --text: #3f3f46;
+  --heading: #18181b;
+  --muted: #52525b;
+  --soon: #71717a;
+  --ok: #15803d;
+  --bad: #dc2626;
+  --amber: #b45309;
+  --shadow: rgba(0, 0, 0, 0.12);
+  color-scheme: light;
+}
+/* The charcoal band: dark colours again inside it. */
+html.theme-resume[data-mode="light"] :is(.site-nav, .canvas, .block-code, .syntax-card, .term-out, .terminal) {
+  --bg: #18181b;
+  --bg-raised: #27272a;
+  --panel: #1f1f23;
+  --border: #3f3f46;
+  --text: #d4d4d8;
+  --heading: #fafafa;
+  --muted: #a1a1aa;
+  --soon: #8e8e97;
+  --ok: #4ade80;
+  --bad: #f87171;
+  --amber: #f5b544;
+  color: var(--text);
+  color-scheme: dark;
+}
+/* On the band, the accent uses its bright dark-mode shade so it stays readable (white for Charcoal). */
+html.theme-resume[data-mode="light"][data-accent="blue"] :is(.site-nav, .canvas, .block-code, .syntax-card, .term-out, .terminal)   { --accent: #60a5fa; --accent-dim: #1e3a5f; }
+html.theme-resume[data-mode="light"][data-accent="amber"] :is(.site-nav, .canvas, .block-code, .syntax-card, .term-out, .terminal)  { --accent: #f5b544; --accent-dim: #8a6a2e; }
+html.theme-resume[data-mode="light"][data-accent="green"] :is(.site-nav, .canvas, .block-code, .syntax-card, .term-out, .terminal)  { --accent: #4ade80; --accent-dim: #14532d; }
+html.theme-resume[data-mode="light"][data-accent="violet"] :is(.site-nav, .canvas, .block-code, .syntax-card, .term-out, .terminal) { --accent: #a78bfa; --accent-dim: #4c3a7a; }
+html.theme-resume[data-mode="light"][data-light-accent="mono"] :is(.site-nav, .canvas, .block-code, .syntax-card, .term-out, .terminal) { --accent: #ffffff; --accent-dim: #71717a; }
+/* The practice exam sits on the page, not the band, so its question card turns light too. */
+html.theme-resume[data-mode="light"] .exam-panel .practice-card { background: var(--bg); }
+html.theme-resume[data-mode="light"] .window { box-shadow: 0 20px 60px var(--shadow); }
