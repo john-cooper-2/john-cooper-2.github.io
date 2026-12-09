@@ -40,7 +40,7 @@
     viewport: $('viewport'),
     stage: $('stage'),
     practice: $('practice'),
-    modes: document.querySelectorAll('[data-mode]'),
+    modes: document.querySelectorAll('.modes [data-mode]'), // not <html data-mode>, which is the theme
     zoomIn: $('tool-zoom-in'),
     zoomOut: $('tool-zoom-out'),
     zoomReset: $('tool-reset'),
