@@ -20,13 +20,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="study/study.css">
+  <!-- Styles for the hint bubble made by callout.js ("Click to return home" on the logo). -->
+  <link rel="stylesheet" href="callout.css">
 </head>
 <body>
   <a class="skip" href="#study-app">Skip to the study guide</a>
 
   <nav class="site-nav">
     <div class="wrap">
-      <a class="brand" href="index.html" aria-label="John Cooper II, main page">JohnCooper<span>Ⅱ</span></a>
+      <a class="brand" href="index.html" aria-label="John Cooper II, main page" data-callout="Click to return home" data-callout-side="right" data-callout-side-mobile="bottom" data-callout-duration="3000">JohnCooper<span>Ⅱ</span></a>
       <ul>
         <li><a href="index.html#portfolio">Portfolio</a></li>
         <li><a href="study.html" aria-current="page">Study</a></li>
@@ -199,6 +201,7 @@
   <script src="study/terminal.js"></script>
   <script src="study/practice.js"></script>
   <script src="study/exam.js"></script>
+  <script src="callout.js"></script>
   <script src="study/app.js"></script>
   <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
 </body>
