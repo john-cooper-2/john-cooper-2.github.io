@@ -1,0 +1,113 @@
+/* ==========================================================================
+   theme.css: the accent colours, the theme control (bottom right) and the light mode style
+   pill (bottom left). Shared by index.html and study.html, with theme.js, which sets
+   <html class="theme-resume" data-mode data-accent data-light-accent> and builds the controls.
+   Each page sets its own --bg, --bg-raised, --border, --text, --heading, --muted and --shadow
+   for dark and light mode; the controls use those.
+   ========================================================================== */
+
+/* The four accent colours: bright on the dark background, darker shades on white. */
+html.theme-resume {
+  --c-amber: #f5b544;  --c-amber-dim: #8a6a2e;
+  --c-blue: #60a5fa;   --c-blue-dim: #1e3a5f;
+  --c-green: #4ade80;  --c-green-dim: #14532d;
+  --c-violet: #a78bfa; --c-violet-dim: #4c3a7a;
+}
+html.theme-resume[data-mode="light"] {
+  --c-amber: #b45309;  --c-amber-dim: #f3c97a;
+  --c-blue: #2563eb;   --c-blue-dim: #93c5fd;
+  --c-green: #15803d;  --c-green-dim: #86efac;
+  --c-violet: #7c3aed; --c-violet-dim: #c4b5fd;
+}
+html.theme-resume[data-accent="amber"]  { --accent: var(--c-amber);  --accent-dim: var(--c-amber-dim); }
+html.theme-resume[data-accent="blue"]   { --accent: var(--c-blue);   --accent-dim: var(--c-blue-dim); }
+html.theme-resume[data-accent="green"]  { --accent: var(--c-green);  --accent-dim: var(--c-green-dim); }
+html.theme-resume[data-accent="violet"] { --accent: var(--c-violet); --accent-dim: var(--c-violet-dim); }
+
+/* Light mode style: Charcoal ("mono", no accent colour) or Colours (the chosen accent). */
+html.theme-resume[data-mode="light"][data-light-accent="mono"] { --accent: #27272a; --accent-dim: #a1a1aa; }
+
+/* Charcoal bubbles get a thin outline so they still show up on the charcoal top bar. */
+html.theme-resume[data-mode="light"][data-light-accent="mono"] .callout {
+  box-shadow: 0 0 0 1px #71717a, 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+/* A pull-out tab on the left edge: only the arrow handle shows until you hover over it
+   (or tab into it, or tap it on a phone); then the whole pill slides out. */
+.light-style {
+  position: fixed; left: 0; bottom: 16px; z-index: 30;
+  display: none; align-items: center; gap: 4px; padding: 4px 4px 4px 10px;
+  background: var(--bg-raised); border: 1px solid var(--border); border-left: 0;
+  border-radius: 0 999px 999px 0;
+  box-shadow: 0 6px 24px var(--shadow);
+  font-family: var(--sans); font-size: 0.78rem; font-weight: 600;
+  transform: translateX(calc(-100% + 30px));   /* tucked away: just the handle peeks out */
+  transition: transform 0.25s ease;
+}
+.light-style:hover, .light-style:focus-within, .light-style.open, .light-style.peek { transform: none; }
+html.theme-resume[data-mode="light"] .light-style { display: flex; }  /* only matters in light mode */
+.light-style .label { padding: 0 6px 0 0; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.7rem; }
+.light-style .handle {
+  display: flex; align-items: center; justify-content: center; width: 22px; height: 26px;
+  color: var(--muted); cursor: pointer;
+}
+.light-style .handle svg { width: 14px; height: 14px; transition: transform 0.25s ease; }
+.light-style:is(:hover, :focus-within, .open, .peek) .handle svg { transform: rotate(180deg); }  /* arrow points back in */
+@media (prefers-reduced-motion: reduce) { .light-style, .light-style .handle svg { transition: none; } }
+.light-style > button {
+  padding: 5px 12px; border: 0; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--muted); font: inherit;
+}
+.light-style > button[aria-pressed="true"] { background: var(--band, #27272a); color: #ffffff; }
+/* Phones: the theme control (light/dark + colours) moves into this tab, so there's one tab
+   instead of two pills. The tab then shows in dark mode too, holding just the theme control. */
+@media (max-width: 600px) {
+  /* Two rows so it fits a phone: the theme control on top, Light / Charcoal / Colours below
+     (light mode only), and the handle on the right. */
+  html.theme-resume[data-mode] .light-style {
+    display: grid; grid-template-columns: auto auto auto auto; align-items: center;
+    column-gap: 4px; row-gap: 6px; padding: 6px 4px 6px 10px; border-radius: 0 18px 18px 0;
+  }
+  .light-style .theme-control.merged {
+    grid-column: 1 / 4; grid-row: 1;
+    position: static; gap: 8px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none;
+  }
+  .light-style .label { grid-row: 2; }
+  .light-style > button { grid-row: 2; }
+  .light-style .handle { grid-column: 4; grid-row: 1 / 3; }
+  html.theme-resume[data-mode="dark"] .light-style { border-radius: 0 999px 999px 0; padding: 4px 4px 4px 10px; }
+  html.theme-resume[data-mode="dark"] .light-style .handle { grid-row: 1; }
+  html.theme-resume[data-mode="dark"] .light-style > :is(.label, button) { display: none; }
+}
+
+/* The theme control, bottom right: a light/dark button, then the accent colours.
+   Only the current colour shows until you hover over it (or tap it on a phone); then the
+   other colours slide out next to it. */
+.theme-control {
+  position: fixed; right: 16px; bottom: 16px; z-index: 30;
+  display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px;
+  background: var(--bg-raised); border: 1px solid var(--border); border-radius: 999px;
+  box-shadow: 0 6px 24px var(--shadow);
+}
+.theme-control .mode {
+  display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
+  background: none; border: 0; border-radius: 50%; cursor: pointer; color: var(--muted);
+}
+.theme-control .mode:hover { color: var(--heading); background: var(--border); }
+.theme-control .mode svg { width: 17px; height: 17px; }
+.theme-control .divider { width: 1px; height: 18px; background: var(--border); }
+.theme-control .swatches { display: flex; align-items: center; }
+.theme-control .swatches button {
+  width: 20px; height: 20px; padding: 0; margin-left: 8px; border-radius: 50%; cursor: pointer;
+  border: 2px solid var(--bg-raised); background: var(--swatch); outline-offset: 1px;
+  transition: width 0.2s ease, margin 0.2s ease, opacity 0.2s ease;
+}
+.theme-control .swatches button:first-child { margin-left: 0; }
+.theme-control .swatches button[aria-pressed="true"] { outline: 2px solid var(--swatch); }
+.theme-control .swatches button:focus-visible { outline: 2px solid var(--heading); }
+/* Folded: only the current colour shows. */
+.theme-control:not(:hover):not(:focus-within):not(.open):not(.merged) .swatches button:not([aria-pressed="true"]) {
+  width: 0; margin-left: 0; border-width: 0; opacity: 0; pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) { .theme-control .swatches button { transition: none; } }
+
