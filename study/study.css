@@ -1224,10 +1224,6 @@ footer.wrap { margin-top: 56px; padding: 24px 24px 40px; border-top: 1px solid v
   .match-row { grid-template-columns: 1fr auto; }
   .match-row select { grid-column: 1 / -1; grid-row: 2; }
 }
-/* Phones: the logo already goes home, so drop "Home" to make room for the other links. */
-@media (max-width: 480px) {
-  .site-nav .nav-home { display: none; }
-}
 
 /* ---------- Reduced motion: no movement, just the end state ---------- */
 @media (prefers-reduced-motion: reduce) {
