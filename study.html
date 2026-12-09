@@ -6,22 +6,17 @@
   <title>Study · John Cooper II</title>
   <meta name="description" content="An interactive reference for CompTIA A+, Network+ and Security+, Cisco CCNA and Linux: visual explanations, practice for every topic and a practice exam.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1020'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' font-weight='700' fill='%23f5b544' text-anchor='middle'%3EJC%3C/text%3E%3C/svg%3E">
-  <script>
-    // Use the accent colour the visitor picked on the main page (blue, amber, green or violet).
-    // Same storage key as the theme control in index.html. Blue if nothing was picked or storage is blocked.
-    (function () {
-      var accent = 'blue';
-      try { accent = localStorage.getItem('theme-accent') || 'blue'; } catch (e) { /* storage blocked */ }
-      document.documentElement.dataset.accent = accent;
-    })();
-  </script>
+  <!-- Light/dark mode, accent colour and the theme control, shared with the main page (theme.js, theme.css).
+       It runs before the page draws, so there's no flash of the wrong colours. -->
+  <script src="theme.js"></script>
   <!-- Inter is the site's font (the resume's). -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="study/study.css">
-  <!-- Styles for the hint bubble made by callout.js ("Click to return home" on the logo). -->
+  <!-- Styles for the hint bubbles made by callout.js, and the theme control. -->
   <link rel="stylesheet" href="callout.css">
+  <link rel="stylesheet" href="theme.css">
 </head>
 <body>
   <a class="skip" href="#study-app">Skip to the study guide</a>
