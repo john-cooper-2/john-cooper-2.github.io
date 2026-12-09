@@ -210,20 +210,22 @@
     .ach-kicker { font-family: var(--mono); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
     .ach-text strong { font-size: 0.95rem; line-height: 1.3; }
     .ach-desc { font-size: 0.82rem; line-height: 1.4; color: var(--muted); }
-    .next-quest { display: inline-block; margin-top: 12px; font-family: var(--mono); font-size: 0.85rem; }
-    /* The animation: armed by the script (so everything shows without it), played on first scroll into view. */
+    /* The animation. Without the script every card shows unlocked. The script locks them (dim, grey,
+       a padlock), fills the XP bar when the section scrolls into view, then unlocks the cards one by one. */
+    .ach { transition: opacity 0.3s, filter 0.3s, transform 0.3s cubic-bezier(.3, 1.6, .5, 1); }
+    .ach-icon { position: relative; }
+    .ach-lock { position: absolute; inset: 0; display: none; place-items: center; }
+    .ach-lock svg { width: 20px; height: 20px; stroke: var(--muted); }
+    .k-locked { display: none; color: var(--muted); }
+    .ach.is-locked { opacity: 0.45; filter: grayscale(1); }
+    .ach.is-locked .ach-icon > svg:first-child { visibility: hidden; }
+    .ach.is-locked .ach-lock { display: grid; }
+    .ach.is-locked .k-locked { display: inline; }
+    .ach.is-locked .k-open { display: none; }
+    .ach.is-unlocking { transform: scale(1.03); animation: ach-glow 0.9s ease-out 1; }
     .quest-log.is-armed .xp-fill { width: 0; }
-    .quest-log.is-armed .ach { opacity: 0; transform: translateY(8px) scale(0.96); }
-    .quest-log.is-armed .quest-kicker { opacity: 0; }
     .quest-log.is-in .xp-fill { width: 100%; transition: width 1.1s cubic-bezier(.3, .7, .3, 1); }
-    .quest-log.is-in .quest-kicker { opacity: 1; transition: opacity 0.3s 1.1s; animation: quest-blink 0.45s steps(2) 1.1s 3; }
-    .quest-log.is-in .ach {
-      opacity: 1; transform: none;
-      transition: opacity 0.25s, transform 0.35s cubic-bezier(.3, 1.6, .5, 1);
-      transition-delay: calc(1.2s + var(--i) * 0.18s);
-      animation: ach-glow 0.9s ease-out calc(1.2s + var(--i) * 0.18s) 1;
-    }
-    @keyframes quest-blink { 50% { opacity: 0.2; } }
+    .quest-log.is-done .quest-kicker { animation: quest-blink 0.45s steps(2) 3; }
     @keyframes ach-glow {
       0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); border-color: var(--accent); }
       100% { box-shadow: 0 0 0 10px transparent; border-color: var(--border); }
@@ -248,7 +250,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       details.tech summary::before { transition: none; }
-      .quest-log.is-in .xp-fill, .quest-log.is-in .ach, .quest-log.is-in .quest-kicker { transition: none; animation: none; }
+      .ach, .ach.is-unlocking, .quest-log.is-in .xp-fill, .quest-log.is-done .quest-kicker { transition: none; animation: none; transform: none; }
     }
   </style>
 </head>
@@ -257,7 +259,6 @@
     <div class="wrap">
       <a class="brand" href="../../index.html" aria-label="John Cooper II, main page">JohnCooper<span>Ⅱ</span></a>
       <ul>
-        <li><a href="../../index.html">Home</a></li>
         <li><a href="../../index.html#portfolio" aria-current="page">Portfolio</a></li>
         <li><a href="../../study.html">Study</a></li>
         <li><a href="../../index.html#contact">Contact</a></li>
@@ -417,42 +418,41 @@ zfs list -t snapshot</code></pre><ul><li><strong>Restoring a file:</strong> snap
   </div>
   <ul class="achievements">
     <li class="ach" style="--i:0">
-      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M7.5 7h.01M7.5 17h.01"/></svg></span>
-      <span class="ach-text"><span class="ach-kicker">Skill unlocked</span><strong>Virtualisation</strong><span class="ach-desc">Installed a hypervisor and ran services in containers</span></span>
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M7.5 7h.01M7.5 17h.01"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Virtualisation</strong><span class="ach-desc">Installed a hypervisor and ran services in containers</span></span>
     </li>
     <li class="ach" style="--i:1">
-      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10l3 2-3 2M12 15h5"/></svg></span>
-      <span class="ach-text"><span class="ach-kicker">Skill unlocked</span><strong>Linux administration</strong><span class="ach-desc">Config files, services, packages, users and permissions</span></span>
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10l3 2-3 2M12 15h5"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Linux administration</strong><span class="ach-desc">Config files, services, packages, users and permissions</span></span>
     </li>
     <li class="ach" style="--i:2">
-      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></svg></span>
-      <span class="ach-text"><span class="ach-kicker">Skill unlocked</span><strong>Storage</strong><span class="ach-desc">Built a ZFS pool, scheduled snapshots, planned a mirror</span></span>
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Storage</strong><span class="ach-desc">Built a ZFS pool, scheduled snapshots, planned a mirror</span></span>
     </li>
     <li class="ach" style="--i:3">
-      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v5M12 12l-5.5 5.5M12 12l5.5 5.5"/></svg></span>
-      <span class="ach-text"><span class="ach-kicker">Skill unlocked</span><strong>Networking</strong><span class="ach-desc">Address planning, subnets, routing and bridges</span></span>
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v5M12 12l-5.5 5.5M12 12l5.5 5.5"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Networking</strong><span class="ach-desc">Address planning, subnets, routing and bridges</span></span>
     </li>
     <li class="ach" style="--i:4">
-      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.6-.4-.4-2.6z"/></svg></span>
-      <span class="ach-text"><span class="ach-kicker">Skill unlocked</span><strong>Troubleshooting</strong><span class="ach-desc">11 problems solved by finding the cause first</span></span>
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.6-.4-.4-2.6z"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Troubleshooting</strong><span class="ach-desc">11 problems solved by finding the cause first</span></span>
     </li>
     <li class="ach" style="--i:5">
-      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
-      <span class="ach-text"><span class="ach-kicker">Skill unlocked</span><strong>Security</strong><span class="ach-desc">Isolated containers, nothing extra on the host, email alerts</span></span>
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Security</strong><span class="ach-desc">Isolated containers, nothing extra on the host, email alerts</span></span>
     </li>
     <li class="ach" style="--i:6">
-      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg></span>
-      <span class="ach-text"><span class="ach-kicker">Skill unlocked</span><strong>Hardware</strong><span class="ach-desc">BIOS setup, plus USB and power diagnosis</span></span>
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Hardware</strong><span class="ach-desc">BIOS setup, plus USB and power diagnosis</span></span>
     </li>
     <li class="ach" style="--i:7">
-      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3M9 11h6M9 15h6"/></svg></span>
-      <span class="ach-text"><span class="ach-kicker">Skill unlocked</span><strong>Documentation</strong><span class="ach-desc">This log: every step reproducible</span></span>
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3M9 11h6M9 15h6"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Documentation</strong><span class="ach-desc">This log: every step reproducible</span></span>
     </li>
   </ul>
-  <a class="next-quest" href="#next-steps">Next quest: firewall and security monitoring →</a>
 </div>
 <h2 id="next-steps">Next steps</h2>
-<aside class="author-note"><span class="note-label">Author's note</span> Each next project lines up with tools used at work: OPNsense to get comfortable with firewalls like FortiGate, and Wazuh for the kind of security monitoring companies rely on.</aside>
+<aside class="author-note"><span class="note-label">Author's note</span> I picked my next projects to match the tools I'll see on the job. OPNsense will get me comfortable with firewalls like FortiGate, and Wazuh will teach me the kind of security monitoring companies rely on.</aside>
 <ul class="todo"><li>Add the second 8 TB drive to make the pool a mirror</li><li>Swap in the genuine Dell charger</li><li>Keep an off-pool backup of irreplaceable files, since snapshots and the mirror share the same hardware</li><li>Jellyfin container for streaming the media share</li><li>Pi-hole container for network-wide ad blocking and local DNS</li><li>OPNsense firewall, a Wireshark lab and a Wazuh security monitor</li></ul>
 <h2 id="command-reference">Command reference</h2>
 <details class="tech"><summary>All commands used, by where they run</summary><div class="tech-body"><div class="table-wrap"><table><thead><tr><th>Where</th><th>Command</th><th>Purpose</th></tr></thead><tbody><tr><td>Windows</td><td><code>ipconfig</code></td><td>Show IP, subnet mask and gateway</td></tr><tr><td>Windows</td><td><code>ping -t 192.168.X.10</code></td><td>Continuous reachability test</td></tr><tr><td>Windows</td><td><code>arp -a</code></td><td>IP-to-MAC pairs this PC knows</td></tr><tr><td>Windows</td><td><code>ssh root@192.168.X.10</code></td><td>Remote shell on the host</td></tr><tr><td>Host</td><td><code>lsblk -o NAME,SIZE,MODEL,SERIAL,TRAN,FSTYPE,MOUNTPOINT</code></td><td>List disks</td></tr><tr><td>Host</td><td><code>zpool status</code></td><td>Pool health</td></tr><tr><td>Host</td><td><code>zpool attach tank &lt;existing-id&gt; &lt;new-id&gt;</code></td><td>Turn one disk into a mirror</td></tr><tr><td>Host</td><td><code>zfs create tank/media</code> / <code>zfs list</code></td><td>Create and list datasets</td></tr><tr><td>Host</td><td><code>free -h</code></td><td>Memory use</td></tr><tr><td>Host</td><td><code>systemd-analyze cat-config systemd/logind.conf</code></td><td>Show merged lid settings</td></tr><tr><td>Host</td><td><code>pct list</code> / <code>pct start 100</code> / <code>pct enter 100</code></td><td>Manage containers</td></tr><tr><td>Host</td><td><code>pct set 100 -mp0 /tank/media,mp=/mnt/media</code></td><td>Link a host folder into a container</td></tr><tr><td>Container</td><td><code>ip -4 addr show eth0</code> / <code>ip route</code></td><td>Check address and route</td></tr><tr><td>Container</td><td><code>cat /etc/resolv.conf</code></td><td>Check DNS server</td></tr><tr><td>Container</td><td><code>apt update &amp;&amp; apt install -y samba</code></td><td>Install Samba</td></tr><tr><td>Container</td><td><code>adduser nasuser</code> / <code>smbpasswd -a nasuser</code></td><td>Create the share user</td></tr><tr><td>Container</td><td><code>systemctl restart smbd</code></td><td>Reload shares</td></tr><tr><td>Container</td><td><code>testparm -s</code></td><td>Check Samba config</td></tr></tbody></table></div></div></details>
@@ -500,14 +500,22 @@ zfs list -t snapshot</code></pre><ul><li><strong>Restoring a file:</strong> snap
     window.addEventListener('scroll', markCurrent, { passive: true });
     markCurrent();
 
-    // Skills unlocked: play the quest-complete animation the first time it scrolls into view.
+    // Skills unlocked: the first time the section scrolls into view, fill the XP bar, then unlock the cards one by one.
     const quest = document.getElementById('quest-log');
     if (quest && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const cards = [...quest.querySelectorAll('.ach')];
       quest.classList.add('is-armed');
+      cards.forEach((c) => c.classList.add('is-locked'));
       const watch = new IntersectionObserver((entries) => {
         if (!entries[0].isIntersecting) return;
-        requestAnimationFrame(() => quest.classList.add('is-in'));
         watch.disconnect();
+        requestAnimationFrame(() => quest.classList.add('is-in'));
+        cards.forEach((c, i) => setTimeout(() => {
+          c.classList.remove('is-locked');
+          c.classList.add('is-unlocking');
+          setTimeout(() => c.classList.remove('is-unlocking'), 900);
+        }, 1100 + i * 200));
+        setTimeout(() => quest.classList.add('is-done'), 1100 + cards.length * 200);
       }, { threshold: 0.35 });
       watch.observe(quest);
     }
