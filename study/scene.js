@@ -138,6 +138,7 @@
       make('stop', { offset: '100%', 'stop-color': color, 'stop-opacity': 0 }, grad);
 
       const g = make('g', { class: 'zone', 'data-id': zone.id }, layer.zones);
+      g.style.setProperty('--zone-color', color); // the label's colour (study.css darkens it in light mode)
       make('circle', { cx: zone.x, cy: zone.y, r: zone.r, fill: `url(#${gradId})` }, g);
       make('circle', { class: 'zone-ring', cx: zone.x, cy: zone.y, r: zone.r * 0.92, stroke: color }, g);
       if (zone.label) {
