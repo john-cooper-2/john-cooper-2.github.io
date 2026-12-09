@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home Lab Build Log · John Cooper II</title>
+  <meta name="description" content="How I turned an old laptop into a Proxmox home server with an 8 TB ZFS pool shared to Windows over Samba: 9 steps and the 11 problems solved along the way.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1020'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' font-weight='700' fill='%23f5b544' text-anchor='middle'%3EJC%3C/text%3E%3C/svg%3E">
+  <style>
+    /* Same "Midnight + amber" theme as index.html and portfolio.html. If you change the colors there, change them here too. */
+    :root {
+      --bg: #0b1020;
+      --bg-raised: #141b2e;
+      --border: #263152;
+      --text: #dbe2f0;
+      --heading: #f4f6fb;
+      --muted: #8a96b3;
+      --accent: #f5b544;
+      --accent-dim: #8a6a2e;
+      --bad: #f87171;
+      --ok: #4ade80;
+      --glow-1: rgba(245, 181, 68, 0.06);
+      --glow-2: rgba(76, 110, 245, 0.08);
+      --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --max: 960px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 0%, var(--glow-1), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 90% 10%, var(--glow-2), transparent 70%),
+        var(--bg);
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 17px;
+      line-height: 1.65;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Nav */
+    nav {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(11, 16, 32, 0.85);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+    nav .brand { font-family: var(--mono); color: var(--heading); font-weight: 700; }
+    nav .brand span { color: var(--accent); }
+    nav ul { list-style: none; display: flex; gap: 22px; margin: 0; padding: 0; }
+    nav ul a { color: var(--muted); font-size: 0.92rem; }
+    nav ul a:hover { color: var(--text); text-decoration: none; }
+    nav ul a[aria-current="page"] { color: var(--accent); }
+
+    /* Page heading */
+    header { padding: 48px 0 8px; }
+    .back { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); }
+    .back:hover { color: var(--accent); text-decoration: none; }
+    h1 {
+      font-family: var(--mono); font-size: 1.4rem; font-weight: 600; line-height: 1.4;
+      color: var(--accent); margin: 18px 0 10px; letter-spacing: 0.02em;
+    }
+    h1::before { content: "## "; color: var(--accent-dim); }
+    .meta { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); margin: 0; }
+
+    /* Layout: the log, with contents beside it on wide screens */
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 48px; align-items: start; }
+    .toc { position: sticky; top: 80px; padding-top: 36px; font-size: 0.85rem; }
+    .toc h2 { margin: 0 0 8px; font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); border: 0; padding: 0; }
+    .toc ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--border); }
+    .toc a { display: block; padding: 3px 0 3px 12px; margin-left: -1px; color: var(--muted); border-left: 2px solid transparent; line-height: 1.4; }
+    .toc a:hover { color: var(--text); text-decoration: none; }
+    .toc a.is-current { color: var(--accent); border-left-color: var(--accent); }
+
+    /* The log */
+    article { min-width: 0; }
+    article h2 {
+      margin: 48px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+      font-size: 1.2rem; color: var(--heading); scroll-margin-top: 76px;
+    }
+    article h3 { margin: 28px 0 10px; font-size: 1rem; color: var(--heading); scroll-margin-top: 76px; }
+    article p { margin: 0 0 14px; }
+    article strong { color: var(--heading); }
+    code {
+      font-family: var(--mono); font-size: 0.86em; color: var(--heading);
+      background: var(--bg-raised); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px;
+    }
+    pre {
+      margin: 0 0 16px; padding: 14px 16px; overflow-x: auto;
+      background: #070b16; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.85rem; line-height: 1.55;
+    }
+    pre code { background: none; border: 0; padding: 0; color: var(--text); font-size: inherit; }
+    article ul, article ol { margin: 0 0 16px; padding-left: 22px; }
+    article li { margin: 4px 0; }
+    article li::marker { color: var(--accent-dim); }
+    ul.todo { list-style: none; padding-left: 0; }
+    ul.todo li { position: relative; padding-left: 28px; }
+    ul.todo li::before {
+      content: ""; position: absolute; left: 2px; top: 0.45em; width: 13px; height: 13px;
+      border: 1.5px solid var(--accent-dim); border-radius: 3px;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+    th { font-family: var(--mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; color: var(--accent); background: var(--bg-raised); }
+    tr:last-child td { border-bottom: 0; }
+    td:first-child { color: var(--heading); }
+
+    /* Author's notes, roadblocks and technical details */
+    .author-note {
+      margin: 0 0 18px; padding: 12px 16px;
+      border-left: 3px solid var(--accent); background: rgba(245, 181, 68, 0.06); border-radius: 0 8px 8px 0;
+      font-style: italic; color: var(--text);
+    }
+    .note-label {
+      display: block; margin-bottom: 2px; font-style: normal;
+      font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent);
+    }
+    .roadblock {
+      margin: 0 0 18px; padding: 12px 16px;
+      border: 1px solid rgba(248, 113, 113, 0.35); border-left: 3px solid var(--bad); border-radius: 0 8px 8px 0;
+      background: rgba(248, 113, 113, 0.06);
+    }
+    .roadblock p { margin: 4px 0; }
+    .roadblock p:first-child strong { color: var(--bad); }
+    .roadblock p:last-child strong { color: var(--ok); }
+    details.tech {
+      margin: 0 0 18px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px;
+    }
+    details.tech summary {
+      cursor: pointer; padding: 10px 14px; list-style: none;
+      font-family: var(--mono); font-size: 0.85rem; color: var(--muted);
+    }
+    details.tech summary::-webkit-details-marker { display: none; }
+    details.tech summary::before { content: "▸ "; color: var(--accent); display: inline-block; transition: transform 0.15s; }
+    details.tech[open] summary::before { transform: rotate(90deg); }
+    details.tech summary:hover { color: var(--text); }
+    .tech-body { padding: 0 16px 6px; font-size: 0.93rem; }
+
+    /* Diagrams */
+    .diagram { margin: 8px 0 18px; padding: 8px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px; }
+    .diagram svg { display: block; width: 100%; height: auto; font-family: var(--sans); font-size: 13px; }
+    .diagram figcaption { padding: 4px 8px 2px; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+    .d-title { font-size: 15px; font-weight: 600; fill: var(--heading); }
+    .d-name { font-weight: 600; fill: var(--heading); }
+    .d-line { font-size: 11.5px; fill: var(--muted); }
+    .d-strong { fill: var(--heading); font-weight: 600; }
+    .d-box { fill: none; stroke: var(--border); stroke-width: 1.25; }
+    .d-main { fill: rgba(245, 181, 68, 0.12); stroke: var(--accent); stroke-width: 2; }
+    .d-host { fill: rgba(76, 110, 245, 0.06); stroke: var(--border); stroke-width: 1.25; }
+    .d-link { fill: none; stroke: var(--muted); stroke-width: 1.25; }
+    .d-arrow { fill: var(--muted); }
+
+    footer {
+      margin-top: 64px; padding: 24px 0 40px; border-top: 1px solid var(--border);
+      font-family: var(--mono); font-size: 0.8rem; color: var(--muted);
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .toc { display: none; }
+    }
+    @media (max-width: 760px) {
+      nav ul { gap: 14px; }
+      header { padding-top: 32px; }
+      body { font-size: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      details.tech summary::before { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a class="brand" href="../../index.html" aria-label="John Cooper II, main page">JohnCooper<span>Ⅱ</span></a>
+      <ul>
+        <li><a href="../../index.html">Home</a></li>
+        <li><a href="../../portfolio.html" aria-current="page">Portfolio</a></li>
+        <li><a href="../../study.html">Study</a></li>
+        <li><a href="../../index.html#contact">Contact</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <!-- Written from my build log. Addresses and user names are anonymised (192.168.X.x, nasuser). -->
+    <header>
+      <a class="back" href="../../portfolio.html#project-home-lab-nas">← Portfolio</a>
+      <h1>Home Lab Build Log: Proxmox NAS on a Repurposed Laptop</h1>
+      <p class="meta">Proxmox VE 9 · ZFS · Debian 13 · Samba · Dec 9, 2026</p>
+    </header>
+
+    <div class="layout">
+      <article>
+
+
+<h2 id="overview">Overview</h2>
+<p>I turned an old laptop into a home server that stores files for every computer in the house. The laptop runs Proxmox, free software that lets one machine host many small virtual computers, and it lives closed on a shelf with only power and a network cable attached. I built it in nine steps: make an installer, prepare the laptop, install Proxmox, set it up to run without a screen, update it, build an 8 TB storage pool, create a small file-sharing server, connect my Windows PC to it, and protect the data with alerts and automatic snapshots. Along the way I hit 11 problems. Each is listed below with what caused it and how I fixed it.</p>
+<aside class="author-note"><span class="note-label">Author's note</span> I clip a lot of my gameplay, and my drives were always full. That's why a NAS was the very first project in this lab. I finally have room to keep everything.</aside>
+<h3 id="how-it-fits-together">How it fits together</h3>
+<figure class="diagram"><svg viewBox="0 0 760 388" role="img" aria-label="My PC reaches the 8 TB drive through one container on the Proxmox host">
+<defs><marker id="arrow-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-arrow"/></marker></defs>
+<text x="24" y="32" class="d-title">My PC reaches the 8 TB drive through one container on the Proxmox host</text>
+<rect x="24" y="156" width="712" height="208" rx="8" class="d-host"/>
+<text x="720" y="180" text-anchor="end" class="d-name">Proxmox VE host · pve.lab.home.arpa · 192.168.X.10</text>
+<g class="d-link"><path d="M516 84H244" marker-end="url(#arrow-a)"/><path d="M134 112V196" marker-end="url(#arrow-a)"/><path d="M240 224H280" marker-end="url(#arrow-a)"/><path d="M480 224H520" marker-end="url(#arrow-a)"/><path d="M620 252V292" marker-end="url(#arrow-a)"/></g>
+<text x="380" y="74" text-anchor="middle" class="d-line">SMB (TCP 445) and web UI (8006)</text>
+<rect x="24" y="56" width="220" height="56" rx="8" class="d-box"/><text x="134" y="80" text-anchor="middle" class="d-name">ISP gateway</text><text x="134" y="96" text-anchor="middle" class="d-line">router · 192.168.X.254</text>
+<rect x="516" y="56" width="220" height="56" rx="8" class="d-box"/><text x="626" y="80" text-anchor="middle" class="d-name">Windows PC</text><text x="626" y="96" text-anchor="middle" class="d-line">drives M: and F: mapped</text>
+<rect x="40" y="196" width="200" height="56" rx="8" class="d-box"/><text x="140" y="220" text-anchor="middle" class="d-name">vmbr0 bridge</text><text x="140" y="236" text-anchor="middle" class="d-line">nic0 · USB Ethernet (r8152)</text>
+<rect x="280" y="196" width="200" height="56" rx="8" class="d-box d-main"/><text x="380" y="220" text-anchor="middle" class="d-name">CT 100 · nas</text><text x="380" y="236" text-anchor="middle" class="d-line d-strong">Samba · 192.168.X.11</text>
+<rect x="520" y="196" width="200" height="56" rx="8" class="d-box"/><text x="620" y="220" text-anchor="middle" class="d-name">ZFS pool: tank</text><text x="620" y="236" text-anchor="middle" class="d-line">datasets media and files</text>
+<rect x="520" y="292" width="200" height="56" rx="8" class="d-box"/><text x="620" y="316" text-anchor="middle" class="d-name">WD Red Plus 8 TB</text><text x="620" y="332" text-anchor="middle" class="d-line">USB dock · mirror planned</text>
+</svg><figcaption>NAS architecture · PC to drive</figcaption></figure>
+<p>A file saved from the PC travels through the router into the laptop, through the file-sharing server, and onto the 8 TB drive.</p>
+<p>Network addresses and names in this log are anonymised (<code>192.168.X.x</code>, <code>nasuser</code>).</p>
+<div class="table-wrap"><table><thead><tr><th>At a glance</th><th></th></tr></thead><tbody><tr><td><strong>Hardware</strong></td><td>Dell Inspiron 2-in-1 laptop, 16 GB RAM, 8 TB WD Red Plus drive in a USB dock</td></tr><tr><td><strong>Software</strong></td><td>Proxmox VE 9 (host), Debian 13 + Samba (file server)</td></tr><tr><td><strong>Result</strong></td><td>Two network drives in Windows, stored on a pool that can become a mirrored pair</td></tr><tr><td><strong>Managed from</strong></td><td>My desk, through a web page and a remote terminal</td></tr><tr><td><strong>Cost</strong></td><td>$0 in software; all free and open source</td></tr></tbody></table></div>
+<h2 id="the-build-in-9-steps">The build in 9 steps</h2>
+<figure class="diagram"><svg viewBox="0 0 760 392" role="img" aria-label="Most roadblocks hit during the install and the file-server setup">
+<defs><marker id="arrow-s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-arrow"/></marker></defs>
+<text x="24" y="32" class="d-title">Most roadblocks hit during the install and the file-server setup</text>
+<g class="d-link"><path d="M240 96H272" marker-end="url(#arrow-s)"/><path d="M488 96H520" marker-end="url(#arrow-s)"/><path d="M628 128V156H132V184" marker-end="url(#arrow-s)"/><path d="M240 216H272" marker-end="url(#arrow-s)"/><path d="M488 216H520" marker-end="url(#arrow-s)"/><path d="M628 248V276H132V304" marker-end="url(#arrow-s)"/><path d="M240 336H272" marker-end="url(#arrow-s)"/><path d="M488 336H520" marker-end="url(#arrow-s)"/></g><rect x="24" y="64" width="216" height="64" rx="8" class="d-box"/><text x="132" y="90" text-anchor="middle" class="d-name">1 · Installer USB</text><text x="132" y="106" text-anchor="middle" class="d-line">1 roadblock</text><rect x="272" y="64" width="216" height="64" rx="8" class="d-box"/><text x="380" y="90" text-anchor="middle" class="d-name">2 · BIOS setup</text><text x="380" y="106" text-anchor="middle" class="d-line">2 roadblocks</text><rect x="520" y="64" width="216" height="64" rx="8" class="d-box d-main"/><text x="628" y="90" text-anchor="middle" class="d-name">3 · Install Proxmox</text><text x="628" y="106" text-anchor="middle" class="d-line d-strong">4 roadblocks</text><rect x="24" y="184" width="216" height="64" rx="8" class="d-box"/><text x="132" y="210" text-anchor="middle" class="d-name">4 · Lid-closed mode</text><text x="132" y="226" text-anchor="middle" class="d-line">1 roadblock</text><rect x="272" y="184" width="216" height="64" rx="8" class="d-box"/><text x="380" y="210" text-anchor="middle" class="d-name">5 · Login, updates</text><text x="380" y="226" text-anchor="middle" class="d-line">no roadblocks</text><rect x="520" y="184" width="216" height="64" rx="8" class="d-box"/><text x="628" y="210" text-anchor="middle" class="d-name">6 · Storage pool</text><text x="628" y="226" text-anchor="middle" class="d-line">no roadblocks</text><rect x="24" y="304" width="216" height="64" rx="8" class="d-box d-main"/><text x="132" y="330" text-anchor="middle" class="d-name">7 · File server</text><text x="132" y="346" text-anchor="middle" class="d-line d-strong">3 roadblocks</text><rect x="272" y="304" width="216" height="64" rx="8" class="d-box"/><text x="380" y="330" text-anchor="middle" class="d-name">8 · Windows drives</text><text x="380" y="346" text-anchor="middle" class="d-line">no roadblocks</text><rect x="520" y="304" width="216" height="64" rx="8" class="d-box"/><text x="628" y="330" text-anchor="middle" class="d-name">9 · Protect the data</text><text x="628" y="346" text-anchor="middle" class="d-line">no roadblocks</text></svg><figcaption>The build in 9 steps · roadblocks per step</figcaption></figure>
+<p>The highlighted steps are where most of the learning happened: getting the laptop onto the right network, and getting the file server online.</p>
+<h2 id="step-1-make-the-installer-usb">Step 1 · Make the installer USB</h2>
+<p><strong>Goal:</strong> a USB stick the laptop can start up from to install Proxmox.</p>
+<aside class="author-note"><span class="note-label">Author's note</span> I never expected a USB port to be the problem. It turned into a real-world lesson in physical-layer troubleshooting before I had even installed anything.</aside>
+<div class="table-wrap"><table><thead><tr><th>What I did</th><th>Why</th></tr></thead><tbody><tr><td>Downloaded the Proxmox VE installer file (an ISO)</td><td>An ISO is a complete copy of an install disc</td></tr><tr><td>Wrote it to a USB stick with balenaEtcher</td><td>A bootable USB needs the image written block by block, not copied like a normal file</td></tr></tbody></table></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> the write kept failing, and Windows made its "device disconnected" sound.</p><p><strong>Cause:</strong> the stick was in a front USB port on the PC case. Those connect through a long internal cable that weakens fast signals.</p><p><strong>Fix:</strong> moved it to a rear port built into the motherboard. It worked first time.</p></div>
+<details class="tech"><summary>Technical details</summary><div class="tech-body"><p>This is a physical-layer (OSI Layer 1) failure: cable length, shielding and electrical noise. The same limits are why Ethernet cables have maximum lengths and shielded types. Fast USB 3.2 transfers also draw more power than front ports reliably supply, so the drive briefly dropped off the bus.</p></div></details>
+<h2 id="step-2-prepare-the-laptop-s-bios">Step 2 · Prepare the laptop's BIOS</h2>
+<p><strong>Goal:</strong> let the laptop start from the USB stick and see its own drive. The BIOS is the settings screen that runs before any operating system.</p>
+<div class="table-wrap"><table><thead><tr><th>Setting</th><th>Changed to</th><th>Why</th></tr></thead><tbody><tr><td>Secure Boot</td><td>Off</td><td>Stops the firmware rejecting the installer</td></tr><tr><td>Boot order</td><td>USB first</td><td>So it starts the installer, not Windows</td></tr><tr><td>Storage mode</td><td>RAID On → AHCI/NVMe</td><td>Lets Linux see the internal drive</td></tr><tr><td>Drive health reports (SMART)</td><td>On</td><td>Early warning before a drive fails</td></tr></tbody></table></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> the internal drive showed up under an Intel brand name instead of as a normal drive.</p><p><strong>Cause:</strong> in RAID mode, Intel's storage controller hides the drive behind a layer only Windows has a driver for.</p><p><strong>Fix:</strong> switched to AHCI/NVMe mode, which hands the drive straight to the operating system.</p></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> the battery sat at 0% while plugged in.</p><p><strong>Cause:</strong> Dell laptops check an ID chip in the charger plug. A third-party charger fails the check, so the laptop runs but will not charge.</p><p><strong>Fix:</strong> a genuine Dell 65 W charger. Until then, the power cable could not be bumped during the install.</p></div>
+<aside class="author-note"><span class="note-label">Author's note</span> The charger seemed fine at first glance. It was a 180 W universal charger, nearly three times the 65 W the laptop needs, so I assumed power couldn't be the problem. It turned out wattage had nothing to do with it: the laptop has to recognise the charger before it will charge the battery. A bigger number on the label doesn't help if the laptop doesn't trust what's plugged in.</aside>
+<details class="tech"><summary>Technical details</summary><div class="tech-body"><ul><li>Enter the BIOS with <strong>F2</strong> at the Dell logo; <strong>F12</strong> opens a one-time boot menu.</li><li>The drive is an Intel Optane H10: one stick holding a 1 TB drive and a 32 GB cache. In RAID On mode, Intel RST combines them behind its VMD controller. In AHCI/NVMe mode they appear as two separate NVMe devices.</li><li>Switching the mode makes an existing Windows install unbootable, which did not matter because Proxmox replaces it.</li><li>The boot mode is UEFI only; this laptop has no legacy BIOS option.</li><li><strong>Charger ID check:</strong> Dell barrel chargers (4.5 mm, 19.5 V) carry a one-wire ID signal on the plug's centre pin that reports the adapter's type and wattage. If the laptop cannot read a genuine Dell ID, it runs on the charger but limits or blocks battery charging, whatever the charger's rated wattage. The fix is a matching Dell 65 W adapter; this model also charges over a USB-C PD adapter on its Thunderbolt port.</li></ul></div></details>
+<h2 id="step-3-install-proxmox">Step 3 · Install Proxmox</h2>
+<p><strong>Goal:</strong> install Proxmox on the laptop's internal drive and give it a permanent address on my home network.</p>
+<aside class="author-note"><span class="note-label">Author's note</span> I chose Proxmox over simpler home-server options like ZimaOS because it works like the hypervisors companies run, such as VMware and Nutanix. I want this lab to prepare me for the systems I'll manage on the job.</aside>
+<div class="table-wrap"><table><thead><tr><th>Installer choice</th><th>What I picked</th><th>Why, in plain terms</th></tr></thead><tbody><tr><td>Disk</td><td>The 1 TB drive</td><td>The other drive (27 GB) was the small cache, far too small</td></tr><tr><td>Filesystem</td><td>ext4</td><td>Simple and light for a single drive</td></tr><tr><td>Network card</td><td>Wired USB adapter</td><td>Proxmox needs a cable; it cannot share Wi-Fi with virtual machines</td></tr><tr><td>Address</td><td><code>192.168.X.10</code></td><td>A fixed address the router will never give to another device</td></tr><tr><td>Gateway / DNS</td><td><code>192.168.X.254</code></td><td>The home router, which also looks up website names</td></tr><tr><td>Name</td><td><code>pve.lab.home.arpa</code></td><td>Uses <code>home.arpa</code>, the ending reserved for home networks</td></tr></tbody></table></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> the installer only listed the Wi-Fi card.</p><p><strong>Cause:</strong> the installer looks for network cards once, when it starts, and the USB adapter was not plugged in yet.</p><p><strong>Fix:</strong> restarted with the adapter connected. Its driver name (<code>r8152</code>) confirmed it was the wired card.</p></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> my PC could not reach the laptop.</p><p><strong>Cause:</strong> the laptop was plugged into a Wi-Fi extender that created its own separate network.</p><p><strong>Fix:</strong> moved the cable to the main router so both machines shared one network.</p></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> the installer suggested an address the router could later hand to someone else.</p><p><strong>Cause:</strong> it came from the router's pool of automatically assigned addresses (<code>.64</code> to <code>.253</code>).</p><p><strong>Fix:</strong> picked <code>.10</code>, outside that pool, so two devices can never collide.</p></div>
+<details class="tech"><summary>Technical details</summary><div class="tech-body"><ul><li><strong>Why not Wi-Fi:</strong> Proxmox puts its address on a Linux bridge (<code>vmbr0</code>) shared with every VM. Wi-Fi only lets a device send traffic from its own MAC address, so a bridge over Wi-Fi fails.</li><li><strong>Card names:</strong> newer Proxmox names cards <code>nic0</code>, <code>nic1</code>, and the numbers can swap between boots. The driver in brackets tells them apart: <code>iwlwifi</code> is Intel Wi-Fi, <code>r8152</code> is Realtek USB Ethernet.</li><li><strong>Extender:</strong> in router mode it ran its own DHCP server on <code>192.168.Y.0/24</code>, with no route back to my PC's <code>192.168.X.0/24</code>.</li><li><strong>Reading the network:</strong> <code>ipconfig</code> on the PC gives the subnet mask (<code>255.255.255.0</code> = <code>/24</code>) and default gateway. A ping sweep plus <code>arp -a</code> lists addresses already in use:</li></ul><pre><code>for /L %i in (1,1,254) do @ping -n 1 -w 100 192.168.X.%i | find "TTL="
+arp -a</code></pre><ul><li><strong>Domain name:</strong> <code>home.arpa</code> is reserved by RFC 8375 and left unsigned by DNSSEC, so local DNS answers are trusted. <code>.local</code> clashes with mDNS (Bonjour/Avahi), and made-up endings like <code>.lan</code> can become real public domains.</li></ul></div></details>
+<h2 id="step-4-keep-it-running-with-the-lid-closed">Step 4 · Keep it running with the lid closed</h2>
+<p><strong>Goal:</strong> close the laptop and tuck it away without it going to sleep.</p>
+<aside class="author-note"><span class="note-label">Author's note</span> The laptop lives in another room, and I wanted to do all my work comfortably from my own desk. Running it with the lid closed is what made that possible.</aside>
+<p>Linux has no Power Options window. Settings live in small text files, so I created one that says "when the lid closes, do nothing":</p>
+<pre><code>mkdir -p /etc/systemd/logind.conf.d
+cat &gt; /etc/systemd/logind.conf.d/lid.conf &lt;&lt; 'EOF'
+[Login]
+HandleLidSwitch=ignore
+HandleLidSwitchExternalPower=ignore
+HandleLidSwitchDocked=ignore
+EOF
+systemctl restart systemd-logind</code></pre>
+<p><strong>Test:</strong> a continuous ping from my PC kept getting replies with the lid shut.</p>
+<div class="roadblock"><p><strong>Roadblock:</strong> <code>command not found</code> when opening the text editor.</p><p><strong>Cause:</strong> a typo: I had typed <code>nono</code> instead of <code>nano</code>.</p><p><strong>Fix:</strong> read the error carefully before assuming anything else was wrong.</p></div>
+<details class="tech"><summary>Technical details</summary><div class="tech-body"><ul><li><strong>Reading the prompt</strong> <code>root@pve:~#</code>: user <code>root</code>, machine <code>pve</code>, current folder <code>~</code> (home), and <code>#</code> means administrator.</li><li><strong>Drop-in files:</strong> systemd reads the main <code>logind.conf</code>, then every file in <code>logind.conf.d/</code>; later files win. Updates can overwrite the main file but never drop-ins.</li><li><strong>The heredoc:</strong> <code>cat &gt; file &lt;&lt; 'EOF'</code> writes every line typed until <code>EOF</code>. <code>&gt;</code> overwrites a file; <code>&gt;&gt;</code> adds to the end.</li><li><strong>No output means success</strong> on Linux; programs only speak up when something fails.</li><li><strong>Check the merged result:</strong> <code>systemd-analyze cat-config systemd/logind.conf</code></li></ul></div></details>
+<h2 id="step-5-first-login-and-updates">Step 5 · First login and updates</h2>
+<p><strong>Goal:</strong> manage everything from my desk and get the server up to date.</p>
+<div class="table-wrap"><table><thead><tr><th>Task</th><th>How</th><th>Plain-English note</th></tr></thead><tbody><tr><td>Open the control panel</td><td><code>https://192.168.X.10:8006</code> in a browser</td><td>The certificate warning is expected: the server signs its own</td></tr><tr><td>Log in</td><td>User <code>root</code>, realm <strong>Linux PAM</strong></td><td>PAM checks the server's own user accounts, where <code>root</code> lives</td></tr><tr><td>Fix updates</td><td>Swap the paid "enterprise" update source for the free "no-subscription" one</td><td>The paid source refuses downloads without a licence key</td></tr><tr><td>Update</td><td><strong>Refresh → Upgrade</strong>, then reboot</td><td>Installs the latest fixes and kernel</td></tr></tbody></table></div>
+<p>The "No valid subscription" popup at each login is only a reminder; every feature works without one.</p>
+<details class="tech"><summary>Technical details</summary><div class="tech-body"><ul><li><strong>Port 8006:</strong> ports below 1024 need root to open. Proxmox's web service runs as an unprivileged user on 8006, so it never needs root (least privilege). Other Proxmox ports: 22 SSH, 3128 SPICE, 5900–5999 VNC.</li><li><strong>Repositories:</strong> under <strong>pve → Updates → Repositories</strong>, disable <code>pve-enterprise</code> and the Ceph enterprise entry, then <strong>Add → No-Subscription</strong>. The enterprise repo answers HTTP 401 without a key.</li><li><strong>Other remote options:</strong> <code>ssh root@192.168.X.10</code> from PowerShell (with a key from <code>ssh-keygen -t ed25519</code>), or VS Code's Remote-SSH extension for editing files.</li></ul></div></details>
+<h2 id="step-6-build-the-storage-pool">Step 6 · Build the storage pool</h2>
+<p><strong>Goal:</strong> turn the 8 TB drive into reliable storage that can later be mirrored onto a second drive.</p>
+<p>I used <strong>ZFS</strong>, a storage system that checks every piece of data each time it is read and can repair damage when it has a second copy. A single-drive pool today can become a mirrored pair later without moving any files.</p>
+<div class="table-wrap"><table><thead><tr><th>Setting</th><th>Picked</th><th>Why</th></tr></thead><tbody><tr><td>Pool name</td><td><code>tank</code></td><td>The traditional ZFS name</td></tr><tr><td>Layout</td><td>Single disk</td><td>Second drive still to come</td></tr><tr><td>Compression</td><td>lz4</td><td>Saves space at almost no speed cost</td></tr><tr><td>Sector size (ashift)</td><td>12</td><td>Matches the drive's 4 KB sectors; cannot change later</td></tr><tr><td>Memory cache</td><td>Capped at about 2 GB</td><td>Leaves around 12 GB of the laptop's 16 GB for future virtual machines</td></tr></tbody></table></div>
+<p><strong>Check:</strong> <code>zpool status</code> showed the pool <strong>ONLINE</strong> with zero read, write or data errors.</p>
+<details class="tech"><summary>Technical details</summary><div class="tech-body"><ul><li><strong>Finding the drive:</strong> <code>lsblk -o NAME,SIZE,MODEL,SERIAL,TRAN,FSTYPE,MOUNTPOINT</code>. An "8 TB" drive shows as 7.3T because Linux counts in powers of 1024.</li><li><strong>Two serial numbers:</strong> <code>lsblk</code> reported the USB dock's bridge chip; Proxmox read the drive's own label serial. The label serial is what identifies a failed drive.</li><li><strong>Created in</strong> <strong>pve → Disks → ZFS → Create: ZFS</strong>. The pool references the drive by its permanent <code>/dev/disk/by-id/</code> name, which never changes between reboots the way <code>sdb</code> can.</li><li><strong>Memory cache (ARC):</strong> Proxmox already capped it at 10% of RAM (<code>1648361472</code> bytes). To set 2 GiB:</li></ul><pre><code>echo "options zfs zfs_arc_max=2147483648" &gt; /etc/modprobe.d/zfs.conf
+update-initramfs -u -k all
+echo 2147483648 &gt; /sys/module/zfs/parameters/zfs_arc_max</code></pre><ul><li><strong>Folders (datasets):</strong> <code>zfs create tank/media</code> and <code>tank/files</code>, with <code>zfs set recordsize=1M tank/media</code> for large video files.</li></ul></div></details>
+<h2 id="step-7-create-the-file-sharing-server">Step 7 · Create the file-sharing server</h2>
+<p><strong>Goal:</strong> a small, separate server whose only job is sharing the pool's folders with Windows.</p>
+<p>I used an <strong>LXC container</strong>: a lightweight virtual machine that borrows the host's core instead of running its own, so it starts in seconds and uses about 512 MB of memory. Inside it runs <strong>Samba</strong>, the Linux program that speaks the Windows file-sharing language (SMB).</p>
+<div class="table-wrap"><table><thead><tr><th>Piece</th><th>Setting</th><th>Why</th></tr></thead><tbody><tr><td>Container</td><td><code>nas</code>, ID 100, Debian 13</td><td>Small, standard Linux base</td></tr><tr><td>Security mode</td><td>Unprivileged</td><td>Even its administrator has no power over the host</td></tr><tr><td>Address</td><td><code>192.168.X.11</code></td><td>Fixed, next to the host</td></tr><tr><td>Folders</td><td><code>/tank/media</code> and <code>/tank/files</code> linked in</td><td>The container sees the pool without owning the drive</td></tr><tr><td>Samba user</td><td><code>nasuser</code>, write access to both shares</td><td>One account to sign in from Windows</td></tr></tbody></table></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> a command said the container did not exist.</p><p><strong>Cause:</strong> I had downloaded the container <em>template</em> (the starting image) but not yet created a container from it.</p><p><strong>Fix:</strong> created the container, then re-ran the command.</p></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> the container could not download anything ("temporary failure resolving").</p><p><strong>Cause:</strong> the error pointed at name lookups, but checking from the bottom up showed the container had no address at all. Its network was set to "static" with the boxes left empty.</p><p><strong>Fix:</strong> entered the address and gateway, restarted, and the download worked.</p></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> Samba was installed on the host instead of the container.</p><p><strong>Cause:</strong> the command ran in the wrong terminal. The prompt said <code>root@pve</code>, not <code>root@nas</code>.</p><p><strong>Fix:</strong> removed it from the host, entered the container, and installed it there. A file-sharing service does not belong on the machine that controls everything else.</p></div>
+<details class="tech"><summary>Technical details</summary><div class="tech-body"><p>Attach the folders (on the host). An unprivileged container shifts user IDs up by 100,000, so its first user (ID 1000) is ID 101000 on the host:</p><pre><code>chown -R 101000:101000 /tank/media /tank/files
+pct set 100 -mp0 /tank/media,mp=/mnt/media -mp1 /tank/files,mp=/mnt/files
+pct start 100</code></pre><p>Network checks inside the container, lowest layer first:</p><pre><code>ip -4 addr show eth0
+ip route
+ping -c 3 192.168.X.254
+cat /etc/resolv.conf</code></pre><p>Remove Samba from the host, then enter the container:</p><pre><code>apt purge -y samba samba-ad-dc winbind libnss-winbind libpam-winbind
+apt autoremove -y
+pct enter 100</code></pre><p>Install and configure Samba (inside the container):</p><pre><code>apt update &amp;&amp; apt install -y samba
+adduser nasuser
+smbpasswd -a nasuser
+cat &gt;&gt; /etc/samba/smb.conf &lt;&lt; 'EOF'
+
+[media]
+   path = /mnt/media
+   valid users = nasuser
+   read only = no
+
+[files]
+   path = /mnt/files
+   valid users = nasuser
+   read only = no
+EOF
+systemctl restart smbd</code></pre><ul><li><code>pct</code> is the Proxmox Container Toolkit (<code>list</code>, <code>start</code>, <code>enter</code>, <code>config</code>, <code>set</code>); VMs use <code>qm</code>.</li><li>Samba keeps its own password list, which is why <code>smbpasswd</code> sets a second password.</li><li><code>id nasuser</code> showed <code>uid=1000</code>, and both folders showed <code>drwxr-xr-x nasuser nasuser</code>: the owner can write, everyone else can only read.</li></ul></div></details>
+<h2 id="step-8-connect-from-windows">Step 8 · Connect from Windows</h2>
+<p><strong>Goal:</strong> the shares show up in File Explorer like ordinary drives.</p>
+<ol><li>File Explorer → right-click <strong>This PC</strong> → <strong>Map network drive</strong>.</li><li>Pick <code>M:</code> and enter <code>\\192.168.X.11\media</code>.</li><li>Tick <strong>Reconnect at sign-in</strong> and <strong>Connect using different credentials</strong>.</li><li>Sign in as <code>nasuser</code> and tick <strong>Remember my credentials</strong>.</li><li>Repeat with <code>\\192.168.X.11\files</code> as <code>F:</code>.</li></ol>
+<p><strong>Check:</strong> a test file copied to <code>M:</code> appeared in <code>/tank/media</code> on the server, proving the whole path from PC to drive works.</p>
+<h2 id="step-9-protect-the-data">Step 9 · Protect the data</h2>
+<p><strong>Goal:</strong> make the NAS look after itself: come back on its own, warn me when something is wrong, and let me undo mistakes.</p>
+<div class="table-wrap"><table><thead><tr><th>Protection</th><th>What it does</th><th>Plain-English note</th></tr></thead><tbody><tr><td>Auto-start</td><td>The file server starts by itself whenever the laptop reboots</td><td>No more drives going missing after a power cut</td></tr><tr><td>Email alerts</td><td>Proxmox emails me about failing drives, failed backups and updates</td><td>Sent through a Gmail account with a dedicated app password</td></tr><tr><td>Automatic snapshots</td><td>Frozen copies of each folder, taken on a schedule and cleaned up automatically</td><td>A deleted or overwritten file can be copied back from an earlier snapshot</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Folder</th><th>Snapshots kept</th><th>Why</th></tr></thead><tbody><tr><td><code>files</code></td><td>24 hourly, 30 daily, 6 monthly</td><td>Documents are small and change often</td></tr><tr><td><code>media</code></td><td>7 daily, 3 monthly</td><td>Clips are large; fewer snapshots means deleted clips free their space sooner</td></tr></tbody></table></div>
+<p><strong>Check:</strong> the test email arrived, and <code>zfs list -t snapshot</code> listed the first snapshots, covering 70 GB of clips at no extra space.</p>
+<p>Snapshots and a mirror both live on the same hardware, so irreplaceable files still need a copy somewhere else.</p>
+<details class="tech"><summary>Technical details</summary><div class="tech-body"><ul><li><strong>Auto-start:</strong> <code>pct set 100 -onboot 1</code>; check with <code>pct config 100 | grep onboot</code>.</li><li><strong>Email:</strong> <strong>Datacenter → Notifications → Add → SMTP</strong> with <code>smtp.gmail.com</code>, STARTTLS on port 587, and a Gmail app password (requires 2-Step Verification). Then point the <strong>default-matcher</strong> at the new target and press <strong>Test</strong>.</li><li><strong>Snapshots:</strong> ZFS never overwrites data in place, so a snapshot just keeps the old blocks; it is instant and starts at 0 bytes. Sanoid schedules them:</li></ul><pre><code>apt install -y sanoid
+# write /etc/sanoid/sanoid.conf with the two templates above
+systemctl enable --now sanoid.timer
+zfs list -t snapshot</code></pre><ul><li><strong>Restoring a file:</strong> snapshots appear read-only under <code>/tank/files/.zfs/snapshot/</code>; copy the file back with <code>cp</code>.</li><li><strong>Space:</strong> a deleted file's space returns only when the last snapshot holding it expires. <code>zfs list -o space</code> shows how much snapshots are using.</li></ul></div></details>
+<h2 id="roadblocks-at-a-glance">Roadblocks at a glance</h2>
+<p>Every problem was traced to its cause before it was fixed.</p>
+<div class="table-wrap"><table><thead><tr><th>Step</th><th>Problem</th><th>Fix</th></tr></thead><tbody><tr><td>1</td><td>USB write kept failing</td><td>Rear motherboard port instead of the front panel</td></tr><tr><td>2</td><td>Drive hidden behind Intel's controller</td><td>AHCI/NVMe storage mode</td></tr><tr><td>2</td><td>Battery would not charge</td><td>Genuine Dell charger</td></tr><tr><td>3</td><td>Only Wi-Fi offered</td><td>Restart with the USB adapter plugged in</td></tr><tr><td>3</td><td>PC could not reach the laptop</td><td>Plug into the main router, not the extender</td></tr><tr><td>3</td><td>Suggested address could clash later</td><td>Fixed address outside the router's pool</td></tr><tr><td>3</td><td>Hostname not in the reserved home domain</td><td>Switched to <code>home.arpa</code></td></tr><tr><td>4</td><td><code>command not found</code></td><td>Fixed a typo</td></tr><tr><td>7</td><td>Container "does not exist"</td><td>Create it from the template first</td></tr><tr><td>7</td><td>Container offline</td><td>Filled in its empty address settings</td></tr><tr><td>7</td><td>Samba on the wrong machine</td><td>Removed from host, installed in container</td></tr></tbody></table></div>
+<h2 id="skills-demonstrated">Skills demonstrated</h2>
+<div class="table-wrap"><table><thead><tr><th>Area</th><th>Shown by</th></tr></thead><tbody><tr><td>Virtualisation</td><td>Installing a hypervisor; running services in containers</td></tr><tr><td>Linux administration</td><td>Config files, services, packages, users and permissions</td></tr><tr><td>Storage</td><td>Building a ZFS pool, scheduling snapshots, planning a mirror</td></tr><tr><td>Networking</td><td>Address planning, subnets, routing, bridges</td></tr><tr><td>Troubleshooting</td><td>11 problems solved by finding the cause first</td></tr><tr><td>Security</td><td>Isolated containers, nothing extra on the host, email alerting</td></tr><tr><td>Hardware</td><td>BIOS setup, USB and power diagnosis</td></tr><tr><td>Documentation</td><td>This log: every step reproducible</td></tr></tbody></table></div>
+<h3 id="resume-bullets">Resume bullets</h3>
+<ul><li>Built a headless Proxmox VE home lab on repurposed laptop hardware, serving an 8 TB ZFS-backed SMB file share from an unprivileged LXC container, managed remotely.</li><li>Planned static IP addressing and internal DNS naming for lab hosts, avoiding DHCP conflicts on the home network.</li><li>Diagnosed and resolved 11 deployment issues, including a cross-subnet routing fault, a container with no network found through layer-by-layer testing, and a storage controller hiding NVMe drives from Linux.</li><li>Hardened the hypervisor by moving a file-sharing service off the host and into an isolated container.</li><li>Configured ZFS with compression and a memory cap for a 16 GB host, with a no-downtime path to a mirrored pool.</li></ul>
+<h2 id="next-steps">Next steps</h2>
+<aside class="author-note"><span class="note-label">Author's note</span> Each next project lines up with tools used at work: OPNsense to get comfortable with firewalls like FortiGate, and Wazuh for the kind of security monitoring companies rely on.</aside>
+<ul class="todo"><li>Add the second 8 TB drive to make the pool a mirror</li><li>Swap in the genuine Dell charger</li><li>Keep an off-pool backup of irreplaceable files, since snapshots and the mirror share the same hardware</li><li>Jellyfin container for streaming the media share</li><li>Pi-hole container for network-wide ad blocking and local DNS</li><li>OPNsense firewall, a Wireshark lab and a Wazuh security monitor</li></ul>
+<h2 id="command-reference">Command reference</h2>
+<details class="tech"><summary>All commands used, by where they run</summary><div class="tech-body"><div class="table-wrap"><table><thead><tr><th>Where</th><th>Command</th><th>Purpose</th></tr></thead><tbody><tr><td>Windows</td><td><code>ipconfig</code></td><td>Show IP, subnet mask and gateway</td></tr><tr><td>Windows</td><td><code>ping -t 192.168.X.10</code></td><td>Continuous reachability test</td></tr><tr><td>Windows</td><td><code>arp -a</code></td><td>IP-to-MAC pairs this PC knows</td></tr><tr><td>Windows</td><td><code>ssh root@192.168.X.10</code></td><td>Remote shell on the host</td></tr><tr><td>Host</td><td><code>lsblk -o NAME,SIZE,MODEL,SERIAL,TRAN,FSTYPE,MOUNTPOINT</code></td><td>List disks</td></tr><tr><td>Host</td><td><code>zpool status</code></td><td>Pool health</td></tr><tr><td>Host</td><td><code>zpool attach tank &lt;existing-id&gt; &lt;new-id&gt;</code></td><td>Turn one disk into a mirror</td></tr><tr><td>Host</td><td><code>zfs create tank/media</code> / <code>zfs list</code></td><td>Create and list datasets</td></tr><tr><td>Host</td><td><code>free -h</code></td><td>Memory use</td></tr><tr><td>Host</td><td><code>systemd-analyze cat-config systemd/logind.conf</code></td><td>Show merged lid settings</td></tr><tr><td>Host</td><td><code>pct list</code> / <code>pct start 100</code> / <code>pct enter 100</code></td><td>Manage containers</td></tr><tr><td>Host</td><td><code>pct set 100 -mp0 /tank/media,mp=/mnt/media</code></td><td>Link a host folder into a container</td></tr><tr><td>Container</td><td><code>ip -4 addr show eth0</code> / <code>ip route</code></td><td>Check address and route</td></tr><tr><td>Container</td><td><code>cat /etc/resolv.conf</code></td><td>Check DNS server</td></tr><tr><td>Container</td><td><code>apt update &amp;&amp; apt install -y samba</code></td><td>Install Samba</td></tr><tr><td>Container</td><td><code>adduser nasuser</code> / <code>smbpasswd -a nasuser</code></td><td>Create the share user</td></tr><tr><td>Container</td><td><code>systemctl restart smbd</code></td><td>Reload shares</td></tr><tr><td>Container</td><td><code>testparm -s</code></td><td>Check Samba config</td></tr></tbody></table></div></div></details>
+      </article>
+      <aside class="toc" aria-label="Contents">
+        <h2>Contents</h2>
+        <ol>
+          <li><a href="#overview">Overview</a></li>
+          <li><a href="#the-build-in-9-steps">The build in 9 steps</a></li>
+          <li><a href="#step-1-make-the-installer-usb">1 · Make the installer USB</a></li>
+          <li><a href="#step-2-prepare-the-laptop-s-bios">2 · Prepare the laptop's BIOS</a></li>
+          <li><a href="#step-3-install-proxmox">3 · Install Proxmox</a></li>
+          <li><a href="#step-4-keep-it-running-with-the-lid-closed">4 · Keep it running with the lid closed</a></li>
+          <li><a href="#step-5-first-login-and-updates">5 · First login and updates</a></li>
+          <li><a href="#step-6-build-the-storage-pool">6 · Build the storage pool</a></li>
+          <li><a href="#step-7-create-the-file-sharing-server">7 · Create the file-sharing server</a></li>
+          <li><a href="#step-8-connect-from-windows">8 · Connect from Windows</a></li>
+          <li><a href="#step-9-protect-the-data">9 · Protect the data</a></li>
+          <li><a href="#roadblocks-at-a-glance">Roadblocks at a glance</a></li>
+          <li><a href="#skills-demonstrated">Skills demonstrated</a></li>
+          <li><a href="#next-steps">Next steps</a></li>
+          <li><a href="#command-reference">Command reference</a></li>
+        </ol>
+      </aside>
+    </div>
+
+    <footer>
+      <span>© <span id="year">2026</span> John Cooper II · Harvey, LA</span>
+    </footer>
+  </main>
+
+  <script>
+    // Keep the footer year current.
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Highlight the section being read in the contents list.
+    const links = [...document.querySelectorAll('.toc a')];
+    const sections = links.map((a) => document.getElementById(a.hash.slice(1)));
+    function markCurrent() {
+      const line = window.innerHeight * 0.3;
+      let current = 0;
+      sections.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= line) current = i; });
+      links.forEach((a, i) => a.classList.toggle('is-current', i === current));
+    }
+    window.addEventListener('scroll', markCurrent, { passive: true });
+    markCurrent();
+  </script>
+</body>
+</html>
