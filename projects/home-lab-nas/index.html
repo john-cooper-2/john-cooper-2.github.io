@@ -6,8 +6,17 @@
   <title>Home Lab Build Log · John Cooper II</title>
   <meta name="description" content="How I turned an old laptop into a Proxmox home server with an 8 TB ZFS pool shared to Windows over Samba: 9 steps and the 11 problems solved along the way.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1020'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' font-weight='700' fill='%23f5b544' text-anchor='middle'%3EJC%3C/text%3E%3C/svg%3E">
+  <script>
+    // Use the accent colour the visitor picked on the main page (blue, amber, green or violet).
+    // Same storage key as the theme control in index.html. Blue if nothing was picked or storage is blocked.
+    (function () {
+      var accent = 'blue';
+      try { accent = localStorage.getItem('theme-accent') || 'blue'; } catch (e) { /* storage blocked */ }
+      document.documentElement.dataset.accent = accent;
+    })();
+  </script>
   <style>
-    /* Same "Midnight + amber" theme as index.html and portfolio.html. If you change the colors there, change them here too. */
+    /* Same "Midnight" theme as index.html. If you change the colors there, change them here too. */
     :root {
       --bg: #0b1020;
       --bg-raised: #141b2e;
@@ -15,16 +24,20 @@
       --text: #dbe2f0;
       --heading: #f4f6fb;
       --muted: #8a96b3;
-      --accent: #f5b544;
-      --accent-dim: #8a6a2e;
+      --accent: #60a5fa;
+      --accent-dim: #1e3a5f;
       --bad: #f87171;
       --ok: #4ade80;
-      --glow-1: rgba(245, 181, 68, 0.06);
+      --glow-1: color-mix(in srgb, var(--accent) 6%, transparent);
       --glow-2: rgba(76, 110, 245, 0.08);
       --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Liberation Mono", monospace;
       --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       --max: 960px;
     }
+    /* The accent picked on the main page, same values as index.html. */
+    html[data-accent="amber"]  { --accent: #f5b544; --accent-dim: #8a6a2e; }
+    html[data-accent="green"]  { --accent: #4ade80; --accent-dim: #14532d; }
+    html[data-accent="violet"] { --accent: #a78bfa; --accent-dim: #4c3a7a; }
 
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -119,7 +132,7 @@
     /* Author's notes, roadblocks and technical details */
     .author-note {
       margin: 0 0 18px; padding: 12px 16px;
-      border-left: 3px solid var(--accent); background: rgba(245, 181, 68, 0.06); border-radius: 0 8px 8px 0;
+      border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: 0 8px 8px 0;
       font-style: italic; color: var(--text);
     }
     .note-label {
@@ -156,10 +169,65 @@
     .d-line { font-size: 11.5px; fill: var(--muted); }
     .d-strong { fill: var(--heading); font-weight: 600; }
     .d-box { fill: none; stroke: var(--border); stroke-width: 1.25; }
-    .d-main { fill: rgba(245, 181, 68, 0.12); stroke: var(--accent); stroke-width: 2; }
+    .d-main { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--accent); stroke-width: 2; }
     .d-host { fill: rgba(76, 110, 245, 0.06); stroke: var(--border); stroke-width: 1.25; }
     .d-link { fill: none; stroke: var(--muted); stroke-width: 1.25; }
     .d-arrow { fill: var(--muted); }
+
+    /* Skills unlocked: a quest-complete screen, like the end of a level in a game. */
+    .quest-log { margin: 0 0 18px; }
+    .quest {
+      position: relative; overflow: hidden; padding: 18px 20px 16px;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--bg-raised)), var(--bg-raised) 60%);
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius: 10px;
+    }
+    .quest-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+    .quest-kicker {
+      font-family: var(--mono); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--accent); text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent);
+    }
+    .quest-name { font-family: var(--mono); font-size: 1.05rem; font-weight: 700; color: var(--heading); }
+    .quest-stats { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 10px 0 12px; padding: 0; font-size: 0.88rem; color: var(--muted); }
+    .quest-stats li { margin: 0; }
+    .quest-stats b { font-family: var(--mono); color: var(--heading); margin-right: 4px; }
+    .xp { height: 10px; padding: 2px; background: #070b16; border: 1px solid var(--border); border-radius: 3px; }
+    .xp-fill {
+      display: block; height: 100%; width: 100%; border-radius: 1px;
+      background: repeating-linear-gradient(90deg, var(--accent) 0 10px, color-mix(in srgb, var(--accent) 70%, #fff) 10px 12px);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent);
+    }
+    .achievements { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; }
+    .ach {
+      display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 14px 10px 10px;
+      background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px;
+    }
+    .ach-icon {
+      flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px;
+      background: color-mix(in srgb, var(--accent) 14%, #070b16); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+    }
+    .ach-icon svg { width: 24px; height: 24px; fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .ach-text { display: grid; gap: 1px; min-width: 0; }
+    .ach-kicker { font-family: var(--mono); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+    .ach-text strong { font-size: 0.95rem; line-height: 1.3; }
+    .ach-desc { font-size: 0.82rem; line-height: 1.4; color: var(--muted); }
+    .next-quest { display: inline-block; margin-top: 12px; font-family: var(--mono); font-size: 0.85rem; }
+    /* The animation: armed by the script (so everything shows without it), played on first scroll into view. */
+    .quest-log.is-armed .xp-fill { width: 0; }
+    .quest-log.is-armed .ach { opacity: 0; transform: translateY(8px) scale(0.96); }
+    .quest-log.is-armed .quest-kicker { opacity: 0; }
+    .quest-log.is-in .xp-fill { width: 100%; transition: width 1.1s cubic-bezier(.3, .7, .3, 1); }
+    .quest-log.is-in .quest-kicker { opacity: 1; transition: opacity 0.3s 1.1s; animation: quest-blink 0.45s steps(2) 1.1s 3; }
+    .quest-log.is-in .ach {
+      opacity: 1; transform: none;
+      transition: opacity 0.25s, transform 0.35s cubic-bezier(.3, 1.6, .5, 1);
+      transition-delay: calc(1.2s + var(--i) * 0.18s);
+      animation: ach-glow 0.9s ease-out calc(1.2s + var(--i) * 0.18s) 1;
+    }
+    @keyframes quest-blink { 50% { opacity: 0.2; } }
+    @keyframes ach-glow {
+      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); border-color: var(--accent); }
+      100% { box-shadow: 0 0 0 10px transparent; border-color: var(--border); }
+    }
 
     footer {
       margin-top: 64px; padding: 24px 0 40px; border-top: 1px solid var(--border);
@@ -170,6 +238,9 @@
       .layout { grid-template-columns: minmax(0, 1fr); }
       .toc { display: none; }
     }
+    @media (max-width: 600px) {
+      .achievements { grid-template-columns: minmax(0, 1fr); }
+    }
     @media (max-width: 760px) {
       nav ul { gap: 14px; }
       header { padding-top: 32px; }
@@ -177,6 +248,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       details.tech summary::before { transition: none; }
+      .quest-log.is-in .xp-fill, .quest-log.is-in .ach, .quest-log.is-in .quest-kicker { transition: none; animation: none; }
     }
   </style>
 </head>
@@ -186,7 +258,7 @@
       <a class="brand" href="../../index.html" aria-label="John Cooper II, main page">JohnCooper<span>Ⅱ</span></a>
       <ul>
         <li><a href="../../index.html">Home</a></li>
-        <li><a href="../../portfolio.html" aria-current="page">Portfolio</a></li>
+        <li><a href="../../index.html#portfolio" aria-current="page">Portfolio</a></li>
         <li><a href="../../study.html">Study</a></li>
         <li><a href="../../index.html#contact">Contact</a></li>
       </ul>
@@ -196,7 +268,7 @@
   <main class="wrap">
     <!-- Written from my build log. Addresses and user names are anonymised (192.168.X.x, nasuser). -->
     <header>
-      <a class="back" href="../../portfolio.html#project-home-lab-nas">← Portfolio</a>
+      <a class="back" href="../../index.html#portfolio">← Portfolio</a>
       <h1>Home Lab Build Log: Proxmox NAS on a Repurposed Laptop</h1>
       <p class="meta">Proxmox VE 9 · ZFS · Debian 13 · Samba · Dec 9, 2026</p>
     </header>
@@ -329,10 +401,56 @@ zfs list -t snapshot</code></pre><ul><li><strong>Restoring a file:</strong> snap
 <h2 id="roadblocks-at-a-glance">Roadblocks at a glance</h2>
 <p>Every problem was traced to its cause before it was fixed.</p>
 <div class="table-wrap"><table><thead><tr><th>Step</th><th>Problem</th><th>Fix</th></tr></thead><tbody><tr><td>1</td><td>USB write kept failing</td><td>Rear motherboard port instead of the front panel</td></tr><tr><td>2</td><td>Drive hidden behind Intel's controller</td><td>AHCI/NVMe storage mode</td></tr><tr><td>2</td><td>Battery would not charge</td><td>Genuine Dell charger</td></tr><tr><td>3</td><td>Only Wi-Fi offered</td><td>Restart with the USB adapter plugged in</td></tr><tr><td>3</td><td>PC could not reach the laptop</td><td>Plug into the main router, not the extender</td></tr><tr><td>3</td><td>Suggested address could clash later</td><td>Fixed address outside the router's pool</td></tr><tr><td>3</td><td>Hostname not in the reserved home domain</td><td>Switched to <code>home.arpa</code></td></tr><tr><td>4</td><td><code>command not found</code></td><td>Fixed a typo</td></tr><tr><td>7</td><td>Container "does not exist"</td><td>Create it from the template first</td></tr><tr><td>7</td><td>Container offline</td><td>Filled in its empty address settings</td></tr><tr><td>7</td><td>Samba on the wrong machine</td><td>Removed from host, installed in container</td></tr></tbody></table></div>
-<h2 id="skills-demonstrated">Skills demonstrated</h2>
-<div class="table-wrap"><table><thead><tr><th>Area</th><th>Shown by</th></tr></thead><tbody><tr><td>Virtualisation</td><td>Installing a hypervisor; running services in containers</td></tr><tr><td>Linux administration</td><td>Config files, services, packages, users and permissions</td></tr><tr><td>Storage</td><td>Building a ZFS pool, scheduling snapshots, planning a mirror</td></tr><tr><td>Networking</td><td>Address planning, subnets, routing, bridges</td></tr><tr><td>Troubleshooting</td><td>11 problems solved by finding the cause first</td></tr><tr><td>Security</td><td>Isolated containers, nothing extra on the host, email alerting</td></tr><tr><td>Hardware</td><td>BIOS setup, USB and power diagnosis</td></tr><tr><td>Documentation</td><td>This log: every step reproducible</td></tr></tbody></table></div>
-<h3 id="resume-bullets">Resume bullets</h3>
-<ul><li>Built a headless Proxmox VE home lab on repurposed laptop hardware, serving an 8 TB ZFS-backed SMB file share from an unprivileged LXC container, managed remotely.</li><li>Planned static IP addressing and internal DNS naming for lab hosts, avoiding DHCP conflicts on the home network.</li><li>Diagnosed and resolved 11 deployment issues, including a cross-subnet routing fault, a container with no network found through layer-by-layer testing, and a storage controller hiding NVMe drives from Linux.</li><li>Hardened the hypervisor by moving a file-sharing service off the host and into an isolated container.</li><li>Configured ZFS with compression and a memory cap for a 16 GB host, with a no-downtime path to a mirrored pool.</li></ul>
+<h2 id="skills-unlocked">Skills unlocked</h2>
+<div class="quest-log" id="quest-log">
+  <div class="quest">
+    <div class="quest-head">
+      <span class="quest-kicker">Quest complete</span>
+      <span class="quest-name">Home Lab I · Proxmox NAS</span>
+    </div>
+    <ul class="quest-stats">
+      <li><b>9/9</b> steps cleared</li>
+      <li><b>11</b> roadblocks defeated</li>
+      <li><b>8</b> skills unlocked</li>
+    </ul>
+    <div class="xp" aria-hidden="true"><span class="xp-fill"></span></div>
+  </div>
+  <ul class="achievements">
+    <li class="ach" style="--i:0">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M7.5 7h.01M7.5 17h.01"/></svg></span>
+      <span class="ach-text"><span class="ach-kicker">Skill unlocked</span><strong>Virtualisation</strong><span class="ach-desc">Installed a hypervisor and ran services in containers</span></span>
+    </li>
+    <li class="ach" style="--i:1">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10l3 2-3 2M12 15h5"/></svg></span>
+      <span class="ach-text"><span class="ach-kicker">Skill unlocked</span><strong>Linux administration</strong><span class="ach-desc">Config files, services, packages, users and permissions</span></span>
+    </li>
+    <li class="ach" style="--i:2">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></svg></span>
+      <span class="ach-text"><span class="ach-kicker">Skill unlocked</span><strong>Storage</strong><span class="ach-desc">Built a ZFS pool, scheduled snapshots, planned a mirror</span></span>
+    </li>
+    <li class="ach" style="--i:3">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v5M12 12l-5.5 5.5M12 12l5.5 5.5"/></svg></span>
+      <span class="ach-text"><span class="ach-kicker">Skill unlocked</span><strong>Networking</strong><span class="ach-desc">Address planning, subnets, routing and bridges</span></span>
+    </li>
+    <li class="ach" style="--i:4">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.6-.4-.4-2.6z"/></svg></span>
+      <span class="ach-text"><span class="ach-kicker">Skill unlocked</span><strong>Troubleshooting</strong><span class="ach-desc">11 problems solved by finding the cause first</span></span>
+    </li>
+    <li class="ach" style="--i:5">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+      <span class="ach-text"><span class="ach-kicker">Skill unlocked</span><strong>Security</strong><span class="ach-desc">Isolated containers, nothing extra on the host, email alerts</span></span>
+    </li>
+    <li class="ach" style="--i:6">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg></span>
+      <span class="ach-text"><span class="ach-kicker">Skill unlocked</span><strong>Hardware</strong><span class="ach-desc">BIOS setup, plus USB and power diagnosis</span></span>
+    </li>
+    <li class="ach" style="--i:7">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3M9 11h6M9 15h6"/></svg></span>
+      <span class="ach-text"><span class="ach-kicker">Skill unlocked</span><strong>Documentation</strong><span class="ach-desc">This log: every step reproducible</span></span>
+    </li>
+  </ul>
+  <a class="next-quest" href="#next-steps">Next quest: firewall and security monitoring →</a>
+</div>
 <h2 id="next-steps">Next steps</h2>
 <aside class="author-note"><span class="note-label">Author's note</span> Each next project lines up with tools used at work: OPNsense to get comfortable with firewalls like FortiGate, and Wazuh for the kind of security monitoring companies rely on.</aside>
 <ul class="todo"><li>Add the second 8 TB drive to make the pool a mirror</li><li>Swap in the genuine Dell charger</li><li>Keep an off-pool backup of irreplaceable files, since snapshots and the mirror share the same hardware</li><li>Jellyfin container for streaming the media share</li><li>Pi-hole container for network-wide ad blocking and local DNS</li><li>OPNsense firewall, a Wireshark lab and a Wazuh security monitor</li></ul>
@@ -354,7 +472,7 @@ zfs list -t snapshot</code></pre><ul><li><strong>Restoring a file:</strong> snap
           <li><a href="#step-8-connect-from-windows">8 · Connect from Windows</a></li>
           <li><a href="#step-9-protect-the-data">9 · Protect the data</a></li>
           <li><a href="#roadblocks-at-a-glance">Roadblocks at a glance</a></li>
-          <li><a href="#skills-demonstrated">Skills demonstrated</a></li>
+          <li><a href="#skills-unlocked">Skills unlocked</a></li>
           <li><a href="#next-steps">Next steps</a></li>
           <li><a href="#command-reference">Command reference</a></li>
         </ol>
@@ -381,6 +499,18 @@ zfs list -t snapshot</code></pre><ul><li><strong>Restoring a file:</strong> snap
     }
     window.addEventListener('scroll', markCurrent, { passive: true });
     markCurrent();
+
+    // Skills unlocked: play the quest-complete animation the first time it scrolls into view.
+    const quest = document.getElementById('quest-log');
+    if (quest && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      quest.classList.add('is-armed');
+      const watch = new IntersectionObserver((entries) => {
+        if (!entries[0].isIntersecting) return;
+        requestAnimationFrame(() => quest.classList.add('is-in'));
+        watch.disconnect();
+      }, { threshold: 0.35 });
+      watch.observe(quest);
+    }
   </script>
 </body>
 </html>
