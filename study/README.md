@@ -14,7 +14,7 @@ The Study page (`study.html`) is a reference for CompTIA A+, Network+ and Securi
 | `study/views-routing.js` | Learn views for routing: `output` (annotated command output beside a scene) and `lpm` (longest prefix match in binary). |
 | `study/views-cabling.js` | The `diagram` Learn view for cabling and wireless: fiber, Ethernet name decoder, T568A/B pinout, 802.11 timeline, channel overlap. |
 | `study/views-numbers.js` | More `diagram` drawings for the number topics: `bits`, `units` and `transfer` (bits and bytes, data units, bandwidth and latency). |
-| `study/views-cards.js` | The `cards` Learn view: concept cards in coloured groups, with a detail panel. Used by the Security+ and Linux topics. |
+| `study/views-cards.js` | The `cards` Learn view: concept cards in coloured groups, with a detail panel. Used by the Security+, Linux and Protocols topics. Also the `glossary` view: definitions as plain text under group headings. |
 | `projects/subnet-visualizer/subnet.js` | IP maths shared with the Subnet Visualizer project (address ↔ number, masks, binary). |
 | `study/routing.js` | The routing engine (`StudyRouting`): routing tables, longest prefix match, AD, packet forwarding and pings, real-looking `show ip route` / `route print` / `ip route` output, and command shells for Cisco IOS, Windows and Linux. |
 | `study/blocks.js` | Lesson blocks, bigger pieces inside a lesson note: the to-scale range bar, the sortable table, labelled command `syntax`, `code` output and connector `icons`. |
@@ -23,13 +23,13 @@ The Study page (`study.html`) is a reference for CompTIA A+, Network+ and Securi
 | `study/practice.js` | Practice mode. Most topics use tabs: matching, flashcards, speed sort, quiz, order, firewall rules, terminal challenges, channel planning and generated number drills. |
 | `study/exam.js` | The practice exam (`StudyExam`), at `study.html#exam`. |
 | `study/app.js` | Runs the page: sidebar and filters, Got it ticks, modes, toolbar, zoom and pan, the lock, focus mode, key terms drawer, step controls, device popups and switching to the exam. |
-| `study/data/<id>.js` | One file per topic: all of its text, scene, steps, questions and flashcards. |
+| `study/data/<id>.js` | One file per topic: all of its text, scene, steps, questions and flashcards. A file can hold more than one topic: `protocols.js` registers both Protocols topics, and `protocol-definitions` points at it with `file: 'protocols'` in `topics.js`. |
 
 A topic's data file is only loaded the first time the topic is opened, so `study.html` never needs a new `<script>` tag for a new topic.
 
 ## Sections, exams and filters
 
-Topics are grouped into sections (`STUDY_SECTIONS`): networking first, then Security+, then Linux. Each topic lists the exams it's on, as ids from `STUDY_EXAMS` (`aplus`, `netplus`, `secplus`, `ccna`, `linux`). **A concept is written once**, in one topic, and tagged with every exam it applies to. For example, `firewall` is on A+, Network+, CCNA and Security+. That's how the filters and the exam avoid repeating it.
+Topics are grouped into sections (`STUDY_SECTIONS`): networking first, then Protocols, then Security+, then Linux. The Protocols section has **Protocol Definitions** (every definition as plain text, plus flashcards) and **Common Protocols & Ports** (a card per protocol, with matching, a TCP or UDP? sort, a quiz and flashcards), both built from the one list in `protocols.js`. Each topic lists the exams it's on, as ids from `STUDY_EXAMS` (`aplus`, `netplus`, `secplus`, `ccna`, `linux`). **A concept is written once**, in one topic, and tagged with every exam it applies to. For example, `firewall` is on A+, Network+, CCNA and Security+. That's how the filters and the exam avoid repeating it.
 
 The sidebar filters by search text, exam, section and format (animated walkthrough, interactive drawing, concept cards, has a terminal lab, has number drills). It can also hide topics marked Got it. The window title shows the open topic's exams as chips.
 
@@ -135,13 +135,26 @@ learn: {
 
 Previous/Next and Play walk through the cards in order, and each card's summary becomes the caption.
 
+### Plain-text definitions
+
+The `glossary` view shows a list of definitions as plain text, grouped, with nothing to click. Each group is one step:
+
+```js
+learn: {
+  view: 'glossary',
+  noun: 'protocol',                          // for the caption: "5 protocols"
+  groups: [{ id: 'core', label: 'Core network plumbing' }],
+  entries: [{ id: 'ip', group: 'core', name: 'IP', full: 'Internet Protocol', tag: 'Layer 3', def: 'Addresses every packet...' }],
+},
+```
+
 ### Practice tabs
 
 `practice.tabs` lists the tabs: `{ id, label, type }`, where `type` is `match`, `deck`, `sort`, `quiz`, `order`, `rules`, `terminal` or `channels`.
 
 - **Data.** A tab reads `practice[type]` by default. Give it `source: 'name'` to read another list, so a topic can have two quizzes, sorts or matches. A quiz's source can be a function that returns a fresh question (a drill).
 - **sort.** `practice.sort = { options: [...], items: [{ text, answer, why }], hint }`. Use at most 9 options. The shortcut keys are the options' first letters, or 1–9 if two first letters clash.
-- **deck.** `practice.deck: 'terms'` builds the flashcards from `terms`.
+- **deck.** `practice.deck: 'terms'` builds the flashcards from `terms`. Or give `{ rows, faces: [{ id, label, front(row) }], back(row) }`. The visitor moves with Previous/Next, the arrow keys or a swipe, and flips with a click or Space. **Got it** (G) and **Review again** (R) mark the card and move on; going back shows the mark and lets it be changed. A row of dots shows where they are and how each card is marked. At the end they can go through just the cards marked Review again.
 
 ### The routing topics
 
