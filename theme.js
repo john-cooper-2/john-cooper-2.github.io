@@ -167,4 +167,37 @@
     mode.addEventListener('calloutshow', () => { if (phone.matches && mode.dataset.callout) style.classList.add('peek'); });
     mode.addEventListener('callouthide', () => style.classList.remove('peek'));
   });
+
+  // ---------- Tab icon: the logo's Ⅱ in the theme's colours ----------
+  // Drawn as shapes, not text, so it's crisp at 16px whatever fonts the browser has. Its colours are
+  // read from the page itself: the Ⅱ is the menu-bar logo's Ⅱ colour, and the square behind it is
+  // the menu bar's background. So it follows light/dark, the accent and the light style. Each page's
+  // <link rel="icon"> holds the dark blue version, for the moment before this runs.
+  function drawIcon() {
+    const ii = document.querySelector('nav .brand span');
+    if (!ii) return;
+    let bg = 'transparent';
+    for (let node = ii; node && node.nodeType === 1; node = node.parentElement) {
+      const c = getComputedStyle(node).backgroundColor;
+      if (c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c)) { bg = c; break; }
+    }
+    if (bg === 'transparent') bg = getComputedStyle(document.body).backgroundColor;
+    bg = bg.replace(/^rgba\((\d+),\s*(\d+),\s*(\d+).*$/, 'rgb($1, $2, $3)'); // solid, even if the menu bar is see-through
+    const fg = getComputedStyle(ii).color;
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='${bg}'/>`
+      + `<path fill='${fg}' d='M7 6h18v4H7zM7 22h18v4H7zM10 9h4v14h-4zM18 9h4v14h-4z'/></svg>`;
+    let link = document.querySelector('link[rel~="icon"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+  }
+  // Redraw when the theme changes. Colours may ease into place, so draw again once they've settled.
+  let settle = 0;
+  const redraw = () => { drawIcon(); clearTimeout(settle); settle = setTimeout(drawIcon, 450); };
+  new MutationObserver(redraw).observe(root, { attributes: true, attributeFilter: ['data-mode', 'data-accent', 'data-light-accent'] });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', redraw);
+  else redraw();
 })();
