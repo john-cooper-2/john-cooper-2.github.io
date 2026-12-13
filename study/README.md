@@ -39,6 +39,7 @@ The sidebar filters by search text, exam, section and format (animated walkthrou
 | --- | --- |
 | `study-filters-v1` | The sidebar filters. |
 | `study-known-v1` | Topics the visitor ticked **Got it** (in the sidebar or the window bar). Unticking clears it. |
+| `study-improve-v1` | Topics the visitor flagged **Improve** (window bar), because the material or the way it's shown needs work. They get a ⚑ in the sidebar and can be filtered to on their own. |
 | `study-lock` | `"all"` while the canvas is locked for every topic. |
 | `study-exam-v1` | The exam in progress, which questions have been seen, and the last 10 results. |
 | `study-missed-v1` | Practice items answered wrongly, so they come up more often. |
