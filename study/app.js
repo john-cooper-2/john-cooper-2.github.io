@@ -67,6 +67,7 @@
     lockBadge: $('lock-badge'),
     windowExams: $('window-exams'),
     gotIt: $('got-it'),
+    improve: $('improve'),
     examPanel: $('exam-panel'),
     examEntry: $('exam-entry'),
     examEntryStatus: $('exam-entry-status'),
@@ -76,6 +77,7 @@
     filterSection: $('filter-section'),
     filterFormat: $('filter-format'),
     filterHideKnown: $('filter-hide-known'),
+    filterOnlyImprove: $('filter-only-improve'),
     filterCount: $('filter-count'),
     filterClear: $('filter-clear'),
   };
@@ -147,13 +149,28 @@
   }
   els.gotIt.addEventListener('change', () => { if (current) setKnown(current.id, els.gotIt.checked); });
 
+  // "Improve": topics the visitor has flagged because the material or the way it's shown needs work.
+  const IMPROVE_KEY = 'study-improve-v1';
+  const flagged = new Set(saved.get(IMPROVE_KEY, []));
+  function setFlagged(id, on) {
+    if (on) flagged.add(id); else flagged.delete(id);
+    saved.set(IMPROVE_KEY, [...flagged]);
+    drawSidebar();
+    drawImprove();
+  }
+  function drawImprove() {
+    els.improve.checked = !!current && flagged.has(current.id);
+    els.improve.disabled = !current;
+  }
+  els.improve.addEventListener('change', () => { if (current) setFlagged(current.id, els.improve.checked); });
+
   // Filters: search, exam, section, format, and hiding topics marked "Got it". Saved between visits.
   const FILTER_KEY = 'study-filters-v1';
-  const NO_FILTER = { q: '', exam: '', section: '', format: '', hideKnown: false };
+  const NO_FILTER = { q: '', exam: '', section: '', format: '', hideKnown: false, onlyImprove: false };
   const filters = Object.assign({}, NO_FILTER, saved.get(FILTER_KEY, {}));
   const EXAMS = window.STUDY_EXAMS || [];
   const FORMATS = window.STUDY_FORMATS || [];
-  const filtering = () => !!(filters.q.trim() || filters.exam || filters.section || filters.format || filters.hideKnown);
+  const filtering = () => !!(filters.q.trim() || filters.exam || filters.section || filters.format || filters.hideKnown || filters.onlyImprove);
 
   function matches(topic) {
     if (filters.exam && !(topic.exams || []).includes(filters.exam)) return false;
@@ -161,6 +178,7 @@
     if (filters.format === 'lab' ? !topic.lab : filters.format === 'drill' ? !topic.drill
       : filters.format && topic.format !== filters.format) return false;
     if (filters.hideKnown && known.has(topic.id)) return false;
+    if (filters.onlyImprove && !flagged.has(topic.id)) return false;
     const q = filters.q.trim().toLowerCase();
     if (q) {
       const sec = SECTIONS.find((s) => s.id === topic.section);
@@ -190,6 +208,7 @@
     els.filterSection.value = filters.section;
     els.filterFormat.value = filters.format;
     els.filterHideKnown.checked = filters.hideKnown;
+    els.filterOnlyImprove.checked = filters.onlyImprove;
   }
   function changeFilters() {
     filters.q = els.filterQ.value;
@@ -197,11 +216,12 @@
     filters.section = els.filterSection.value;
     filters.format = els.filterFormat.value;
     filters.hideKnown = els.filterHideKnown.checked;
+    filters.onlyImprove = els.filterOnlyImprove.checked;
     saved.set(FILTER_KEY, filters);
     drawSidebar();
   }
   els.filterQ.addEventListener('input', changeFilters);
-  [els.filterExam, els.filterSection, els.filterFormat, els.filterHideKnown]
+  [els.filterExam, els.filterSection, els.filterFormat, els.filterHideKnown, els.filterOnlyImprove]
     .forEach((c) => c.addEventListener('change', changeFilters));
   els.filterClear.addEventListener('click', () => {
     Object.assign(filters, NO_FILTER);
@@ -259,6 +279,12 @@
           item = el('button', 'topic');
           item.type = 'button';
           item.appendChild(name);
+          if (flagged.has(topic.id)) {
+            const flag = el('span', 'topic-flag', '⚑');
+            flag.title = 'Flagged "Improve"';
+            flag.setAttribute('aria-label', 'flagged to improve');
+            item.appendChild(flag);
+          }
           if (current && current.id === topic.id && !examShowing) item.setAttribute('aria-current', 'true');
           item.addEventListener('click', () => { openTopic(topic.id); closeTopicsMenu(); });
         } else {
@@ -346,6 +372,7 @@
     els.title.textContent = topic.name;
     els.topicsCurrent.textContent = topic.name;
     drawGotIt();
+    drawImprove();
     // The exams the topic is on, as small chips beside the title.
     els.windowExams.replaceChildren(...(topic.exams || []).map((x) => {
       const exam = EXAMS.find((e) => e.id === x);
@@ -963,6 +990,7 @@
   window.addEventListener('hashchange', route);
   setLock(lockMode);
   drawGotIt();
+  drawImprove();
   drawSidebar();
   route();
 })();
