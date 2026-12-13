@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roadmap · John Cooper II</title>
+  <meta name="description" content="Every step John Cooper II has completed in education, work, homelab and projects, and what comes next.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%2318181b'/%3E%3Cpath%20fill='%2360a5fa'%20d='M7%206h18v4H7zM7%2022h18v4H7zM10%209h4v14h-4zM18%209h4v14h-4z'/%3E%3C/svg%3E">
+  <script src="theme.js"></script> <!-- light/dark mode and accent, shared with the main page; before the page draws -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="callout.css">
+  <link rel="stylesheet" href="theme.css">
+  <style>
+    /* The site theme (theme.js and theme.css), the same as the portfolio page: the resume's charcoal
+       greys, with a light mode where the top bar stays charcoal. */
+    :root {
+      --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+      --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --max: 1100px;
+      --accent: #60a5fa; --accent-dim: #1e3a5f; /* if theme.js doesn't run */
+    }
+    html.theme-resume, :root {
+      --bg: #18181b;
+      --bg-raised: #27272a;
+      --border: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #fafafa;
+      --muted: #a1a1aa;
+      --nav-bg: rgba(24, 24, 27, 0.88);
+      --shadow: rgba(0, 0, 0, 0.4);
+      color-scheme: dark;
+    }
+    html.theme-resume[data-mode="light"] {
+      --bg: #ffffff;
+      --bg-raised: #f4f4f5;
+      --border: #d4d4d8;
+      --text: #3f3f46;
+      --heading: #18181b;
+      --muted: #52525b;
+      --nav-bg: #27272a;
+      --shadow: rgba(0, 0, 0, 0.12);
+      color-scheme: light;
+    }
+    html.theme-resume[data-mode="light"] nav {
+      --text: #e4e4e7; --heading: #ffffff; --muted: #a1a1aa; --border: #3f3f46;
+      color: var(--text);
+    }
+    /* On the charcoal bar, the accent uses its bright dark-mode shade (white for Charcoal). */
+    html.theme-resume[data-mode="light"][data-accent="blue"] nav   { --accent: #60a5fa; }
+    html.theme-resume[data-mode="light"][data-accent="amber"] nav  { --accent: #f5b544; }
+    html.theme-resume[data-mode="light"][data-accent="green"] nav  { --accent: #4ade80; }
+    html.theme-resume[data-mode="light"][data-accent="violet"] nav { --accent: #a78bfa; }
+    html.theme-resume[data-mode="light"][data-light-accent="mono"] nav { --accent: #ffffff; }
+
+    /* Track colours: one per track, bright on dark, deeper on white. Independent of the accent,
+       so a track always looks the same. */
+    :root {
+      --t-edu: #60a5fa; --t-work: #f5b544; --t-lab: #4ade80; --t-proj: #c084fc; --t-web: #f472b6;
+    }
+    html.theme-resume[data-mode="light"] {
+      --t-edu: #2563eb; --t-work: #b45309; --t-lab: #15803d; --t-proj: #9333ea; --t-web: #db2777;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 17px; line-height: 1.6; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+
+    /* Nav (same as the other pages) */
+    nav { position: sticky; top: 0; z-index: 10; background: var(--nav-bg); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+    nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+    nav .brand { font-family: var(--mono); color: var(--heading); font-weight: 700; letter-spacing: -0.02em; }
+    nav .brand span { color: var(--accent); }
+    nav ul { list-style: none; display: flex; gap: 22px; margin: 0; padding: 0; }
+    nav ul a { color: var(--muted); font-size: 0.92rem; }
+    nav ul a:hover { color: var(--text); text-decoration: none; }
+    nav ul a[aria-current="page"] { color: var(--accent); }
+
+    /* Heading, like the portfolio's resume-style headings */
+    header { padding: 48px 0 8px; }
+    h1 {
+      display: flex; align-items: center; gap: 10px; margin: 0 0 10px;
+      font-size: 0.95rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--heading);
+    }
+    h1::before { content: ""; width: 9px; height: 9px; background: var(--accent); }
+    .intro { margin: 0; max-width: 62ch; }
+
+    /* ---------- Filter chips ---------- */
+    .filters {
+      display: flex; gap: 8px; margin: 22px 0 8px; padding-bottom: 4px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px;
+      font: inherit; font-size: 0.85rem; color: var(--muted); white-space: nowrap; cursor: pointer;
+      background: transparent; border: 1px solid var(--border); border-radius: 999px;
+    }
+    .chip::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--track); opacity: 0.35; }
+    .chip[aria-pressed="true"] { color: var(--heading); border-color: var(--track); background: color-mix(in srgb, var(--track) 12%, transparent); }
+    .chip[aria-pressed="true"]::before { opacity: 1; }
+    .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .chip .n { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+    .counts { margin: 0 0 18px; font-size: 0.85rem; color: var(--muted); min-height: 1.3em; }
+
+    /* ---------- Layout: the timeline, and the detail panel beside it ---------- */
+    .layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 32px; align-items: start; }
+
+    /* ---------- Timeline ---------- */
+    .timeline { position: relative; margin: 0; padding: 0 0 0 28px; list-style: none; }
+    .timeline::before { content: ""; position: absolute; left: 8px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
+    .group-label {
+      position: relative; margin: 22px 0 8px; font-size: 0.74rem; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+    }
+    .group-label:first-child { margin-top: 0; }
+
+    .item { position: relative; margin: 0 0 6px; }
+    .item[hidden] { display: none; }
+    /* The dot on the line: filled for Completed, a ring with a centre for In progress, hollow for Planned. */
+    .item::before {
+      content: ""; position: absolute; left: -26px; top: 15px; width: 12px; height: 12px; border-radius: 50%;
+      background: var(--track); border: 2px solid var(--track); box-shadow: 0 0 0 3px var(--bg);
+    }
+    .item.is-progress::before { background: var(--bg); box-shadow: 0 0 0 3px var(--bg), inset 0 0 0 2px var(--bg), inset 0 0 0 6px var(--track); }
+    .item.is-planned::before { background: var(--bg); }
+
+    .item-btn {
+      display: grid; grid-template-columns: 7.2em minmax(0, 1fr); gap: 2px 14px; width: 100%; padding: 8px 12px;
+      font: inherit; text-align: left; color: var(--text); cursor: pointer;
+      background: transparent; border: 1px solid transparent; border-radius: 8px;
+    }
+    .item-btn:hover, .item-btn[aria-expanded="true"] { background: var(--bg-raised); border-color: var(--border); }
+    .item-btn[aria-expanded="true"] { border-color: var(--track); }
+    .item-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .item-date { grid-row: span 2; padding-top: 1px; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+    .item-title { font-weight: 600; color: var(--heading); line-height: 1.35; }
+    .item-sub { font-size: 0.88rem; line-height: 1.45; color: var(--muted); }
+    .item-tags { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; font-size: 0.75rem; }
+    .tag-track { color: var(--track); font-weight: 600; }
+    .tag-waits { color: var(--muted); }
+    .tag-more { color: var(--accent); }
+
+    /* "You are here": between the completed items and what's next */
+    .here { position: relative; margin: 18px 0 18px -28px; padding-left: 28px; }
+    .here::before {
+      content: ""; position: absolute; left: 1px; top: 50%; width: 16px; height: 16px; margin-top: -8px;
+      background: var(--accent); border-radius: 50%; box-shadow: 0 0 0 4px var(--bg), 0 0 0 7px color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+    .here span {
+      display: inline-block; padding: 3px 12px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--bg); background: var(--accent); border-radius: 999px;
+    }
+
+    /* ---------- Detail panel ---------- */
+    .detail {
+      position: sticky; top: 76px; padding: 18px 20px; max-height: calc(100vh - 96px); overflow: auto;
+      background: var(--bg-raised); border: 1px solid var(--border); border-top: 3px solid var(--track, var(--border)); border-radius: 10px;
+    }
+    .detail h2 { margin: 4px 0 6px; font-size: 1.1rem; line-height: 1.35; color: var(--heading); }
+    .detail .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.8rem; color: var(--muted); }
+    .detail .meta .tag-track { color: var(--track); }
+    .detail .lead { margin: 10px 0 0; color: var(--heading); font-size: 0.95rem; }
+    .detail p { margin: 10px 0 0; font-size: 0.93rem; }
+    .detail h3 { margin: 16px 0 6px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .detail ul { margin: 0; padding-left: 18px; font-size: 0.9rem; }
+    .detail li { margin-bottom: 6px; }
+    .detail .writeup { display: inline-block; margin-top: 14px; font-weight: 600; font-size: 0.92rem; }
+    .detail .empty { margin: 0; color: var(--muted); font-size: 0.93rem; }
+    /* Inside the timeline on narrow screens, under the item that opened it */
+    .item > .detail { position: static; max-height: none; margin: 6px 0 10px; }
+
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; }
+    .status-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--track); }
+    .status-pill.is-completed::before { background: var(--track); }
+    .status-pill.is-progress::before { background: linear-gradient(90deg, var(--track) 50%, transparent 50%); }
+
+    .load-error { padding: 16px; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); }
+
+    footer { margin-top: 64px; padding: 24px 0 40px; border-top: 1px solid var(--border); font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+
+    /* ---------- Narrow screens: one column, chips scroll sideways, details open in place ---------- */
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .layout > .detail { display: none; }
+    }
+    @media (max-width: 760px) {
+      nav ul { gap: 14px; }
+      header { padding-top: 36px; }
+      .filters { flex-wrap: nowrap; overflow-x: auto; margin-right: -24px; padding-right: 24px; scrollbar-width: none; }
+      .filters::-webkit-scrollbar { display: none; }
+      .item-btn { grid-template-columns: minmax(0, 1fr); }
+      .item-date { grid-row: auto; }
+    }
+    @media (max-width: 420px) {
+      nav ul { gap: 11px; }
+      nav ul a { font-size: 0.85rem; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a class="brand" href="index.html" aria-label="John Cooper II, main page">JohnCooper<span>Ⅱ</span></a>
+      <ul>
+        <li><a href="portfolio.html">Portfolio</a></li>
+        <li><a href="study.html">Study</a></li>
+        <li><a href="roadmap.html" aria-current="page">Roadmap</a></li>
+        <li><a href="index.html#contact">Contact</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- The roadmap is built from data/roadmap.json. To update it, edit that file only:
+         { "date", "track", "status", "title", "summary", "detail", "roadblocks": [...], "writeup", "waitsOn" }
+         track    Education & certs, Work, Homelab, Projects or Website
+         status   Completed, In progress or Planned
+         date     shown as written ("Dec 2026", "2017 – 2020"); optional for In progress and Planned
+         detail, roadblocks, writeup (a link to the write-up) and waitsOn are optional.
+       Completed items show in file order above "You are here", oldest first; then In progress, then Planned. -->
+  <main class="wrap">
+    <header>
+      <h1>Roadmap</h1>
+      <p class="intro">Every step I've completed so far, from teaching at Operation Spark to my homelab, and what comes next. Pick an item to see how it was done and what went wrong along the way.</p>
+    </header>
+
+    <div class="filters" id="filters" role="group" aria-label="Show tracks"></div>
+    <p class="counts" id="counts" aria-live="polite"></p>
+
+    <div class="layout">
+      <ol class="timeline" id="timeline" aria-label="Roadmap timeline"></ol>
+      <aside class="detail" id="detail" aria-live="polite"></aside>
+    </div>
+
+    <footer>
+      <span>© <span id="year">2026</span> John Cooper II · New Orleans, LA area</span>
+    </footer>
+  </main>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // ---------- The roadmap ----------
+    // Reads data/roadmap.json and draws the timeline. Hovering an item (or focusing it) previews it in
+    // the panel beside the timeline; clicking pins it there. On narrow screens there is no panel:
+    // clicking opens the details under the item instead.
+    (function roadmap() {
+      const TRACKS = [
+        { name: 'Education & certs', color: 'var(--t-edu)' },
+        { name: 'Work', color: 'var(--t-work)' },
+        { name: 'Homelab', color: 'var(--t-lab)' },
+        { name: 'Projects', color: 'var(--t-proj)' },
+        { name: 'Website', color: 'var(--t-web)' },
+      ];
+      const STATUSES = ['Completed', 'In progress', 'Planned'];
+      const STATUS_CLASS = { Completed: 'is-completed', 'In progress': 'is-progress', Planned: 'is-planned' };
+      const colorOf = (track) => (TRACKS.find((t) => t.name === track) || { color: 'var(--muted)' }).color;
+
+      const timeline = document.getElementById('timeline');
+      const panel = document.getElementById('detail');
+      const filtersBox = document.getElementById('filters');
+      const counts = document.getElementById('counts');
+      const narrow = window.matchMedia('(max-width: 900px)');
+      const canHover = window.matchMedia('(hover: hover)');
+
+      // Text is always set with textContent, so nothing in the JSON is ever run as HTML.
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text != null) node.textContent = text;
+        return node;
+      }
+
+      let items = [];
+      const shown = new Set(TRACKS.map((t) => t.name)); // tracks switched on
+      let pinned = null;  // the item clicked, shown in the panel
+      let rows = [];      // { item, li, btn }
+
+      // ---------- Detail content ----------
+      function detailContent(item) {
+        const frag = document.createDocumentFragment();
+        const meta = el('div', 'meta');
+        meta.append(el('span', 'tag-track', item.track), el('span', `status-pill ${STATUS_CLASS[item.status]}`, item.status));
+        if (item.date) meta.appendChild(el('span', null, item.date));
+        frag.append(meta, el('h2', null, item.title), el('p', 'lead', item.summary));
+        if (item.detail) frag.appendChild(el('p', null, item.detail));
+        if (item.waitsOn) frag.appendChild(el('p', null, `Waits on: ${item.waitsOn}.`));
+        if (item.roadblocks && item.roadblocks.length) {
+          frag.appendChild(el('h3', null, 'Roadblocks'));
+          const ul = el('ul');
+          for (const r of item.roadblocks) ul.appendChild(el('li', null, r));
+          frag.appendChild(ul);
+        }
+        if (item.writeup) {
+          const a = el('a', 'writeup', 'Read the full write-up →');
+          a.href = item.writeup;
+          frag.appendChild(a);
+        }
+        return frag;
+      }
+
+      function showInPanel(item) {
+        panel.replaceChildren();
+        if (!item) {
+          panel.style.removeProperty('--track');
+          panel.appendChild(el('p', 'empty', 'Hover over or select an item to see the details here.'));
+          return;
+        }
+        panel.style.setProperty('--track', colorOf(item.track));
+        panel.appendChild(detailContent(item));
+      }
+
+      // ---------- Timeline ----------
+      function draw() {
+        timeline.replaceChildren();
+        rows = [];
+        let lastStatus = null;
+        for (const status of STATUSES) {
+          const group = items.filter((i) => i.status === status);
+          if (!group.length) continue;
+          if (status !== 'Completed') {
+            if (lastStatus === 'Completed') {
+              const here = el('li', 'here');
+              here.appendChild(el('span', null, 'You are here'));
+              timeline.appendChild(here);
+            }
+            timeline.appendChild(el('li', 'group-label', status));
+          } else {
+            timeline.appendChild(el('li', 'group-label', 'Completed'));
+          }
+          lastStatus = status;
+          for (const item of group) {
+            const li = el('li', `item ${STATUS_CLASS[item.status]}`);
+            li.style.setProperty('--track', colorOf(item.track));
+            const btn = el('button', 'item-btn');
+            btn.type = 'button';
+            btn.setAttribute('aria-expanded', 'false');
+            const date = el('span', 'item-date', item.date || (status === 'In progress' ? 'Now' : 'Next'));
+            const body = el('span');
+            const tags = el('span', 'item-tags');
+            tags.appendChild(el('span', 'tag-track', item.track));
+            if (item.waitsOn) tags.appendChild(el('span', 'tag-waits', `Waits on: ${item.waitsOn}`));
+            if (item.detail || item.roadblocks || item.writeup) tags.appendChild(el('span', 'tag-more', item.writeup ? 'Write-up' : 'Details'));
+            body.append(el('span', 'item-title', item.title), el('span', 'item-sub', item.summary), tags);
+            body.style.display = 'grid';
+            btn.append(date, body);
+            btn.addEventListener('click', () => select(item));
+            btn.addEventListener('mouseenter', () => { if (canHover.matches && !narrow.matches) showInPanel(item); });
+            btn.addEventListener('focus', () => { if (!narrow.matches) showInPanel(item); });
+            li.appendChild(btn);
+            timeline.appendChild(li);
+            rows.push({ item, li, btn });
+          }
+        }
+        // Leaving the timeline puts the pinned item back in the panel.
+        timeline.onmouseleave = () => { if (!narrow.matches) showInPanel(pinned); };
+        applyFilters();
+        markPinned();
+      }
+
+      function select(item) {
+        pinned = pinned === item && narrow.matches ? null : item;
+        markPinned();
+        if (!narrow.matches) showInPanel(item);
+      }
+
+      // The pinned item's button is marked open; on narrow screens its details open under it.
+      function markPinned() {
+        for (const { item, li, btn } of rows) {
+          const open = item === pinned;
+          btn.setAttribute('aria-expanded', String(open));
+          const inline = li.querySelector('.detail');
+          if (inline) inline.remove();
+          if (open && narrow.matches) {
+            const box = el('div', 'detail');
+            box.style.setProperty('--track', colorOf(item.track));
+            box.appendChild(detailContent(item));
+            li.appendChild(box);
+          }
+        }
+      }
+
+      // ---------- Filters ----------
+      function drawFilters() {
+        filtersBox.replaceChildren();
+        for (const t of TRACKS) {
+          const n = items.filter((i) => i.track === t.name).length;
+          const chip = el('button', 'chip');
+          chip.type = 'button';
+          chip.style.setProperty('--track', t.color);
+          chip.setAttribute('aria-pressed', String(shown.has(t.name)));
+          chip.append(t.name + ' ', el('span', 'n', String(n)));
+          chip.addEventListener('click', () => {
+            if (shown.has(t.name)) shown.delete(t.name); else shown.add(t.name);
+            chip.setAttribute('aria-pressed', String(shown.has(t.name)));
+            applyFilters();
+          });
+          filtersBox.appendChild(chip);
+        }
+      }
+
+      function applyFilters() {
+        for (const { item, li } of rows) li.hidden = !shown.has(item.track);
+        // Hide a status heading when none of its items are showing.
+        for (const label of timeline.querySelectorAll('.group-label')) {
+          let next = label.nextElementSibling;
+          let any = false;
+          while (next && next.classList.contains('item')) { if (!next.hidden) any = true; next = next.nextElementSibling; }
+          label.hidden = !any;
+        }
+        const visible = rows.filter((r) => !r.li.hidden).map((r) => r.item);
+        const by = (s) => visible.filter((i) => i.status === s).length;
+        counts.textContent = visible.length
+          ? `${by('Completed')} completed · ${by('In progress')} in progress · ${by('Planned')} planned`
+          : 'No tracks selected. Pick one above to see its items.';
+        if (pinned && !shown.has(pinned.track)) { pinned = null; markPinned(); showInPanel(null); }
+      }
+
+      // Moving between wide and narrow: put the details where they belong.
+      narrow.addEventListener('change', () => { markPinned(); showInPanel(pinned); });
+
+      fetch('data/roadmap.json')
+        .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then((data) => {
+          items = (data.items || []).filter((i) => STATUSES.includes(i.status));
+          drawFilters();
+          draw();
+          showInPanel(null);
+        })
+        .catch(() => {
+          timeline.replaceChildren(el('li', 'load-error', 'The roadmap couldn\'t be loaded. Try refreshing the page.'));
+          panel.hidden = true;
+        });
+    })();
+  </script>
+  <script src="callout.js"></script>
+</body>
+</html>
