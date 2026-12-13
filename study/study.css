@@ -1049,6 +1049,7 @@ body.focus-open { overflow: hidden; }
 .filters select { padding: 5px 4px; font-size: 0.78rem; }
 .filter-check { display: flex; align-items: center; gap: 7px; font-size: 0.8rem; color: var(--muted); cursor: pointer; }
 .filter-check input, .topic-known, .got-it input { accent-color: var(--accent); }
+#filter-only-improve, .improve input { accent-color: var(--amber); }
 .filter-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; min-height: 1.2em; font-size: 0.76rem; color: var(--muted); }
 .filter-status:has(#filter-count:empty):has(.filter-clear[hidden]) { display: none; }
 .filter-clear { padding: 0; font: inherit; color: var(--accent); background: none; border: 0; cursor: pointer; }
@@ -1061,6 +1062,7 @@ body.focus-open { overflow: hidden; }
 .topic-row:hover .topic-known, .topic-known:checked, .topic-known:focus-visible { opacity: 1; }
 .topic-row.is-known .topic-name { color: var(--muted); }
 .topic-row.is-known .topic[aria-current="true"] .topic-name { color: var(--heading); }
+.topic-flag { flex: none; margin-left: 6px; font-size: 0.8rem; color: var(--amber); }
 
 /* ---------- Window bar extras: exam chips, back to exam, Got it ---------- */
 .window-bar { flex-wrap: wrap; }
@@ -1077,6 +1079,12 @@ body.focus-open { overflow: hidden; }
 .exam-return:not([hidden]) + .got-it { margin-left: 0; }
 .got-it:has(input:checked) { color: var(--heading); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .got-it:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.improve {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+  font-size: 0.82rem; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; cursor: pointer;
+}
+.improve:has(input:checked) { color: var(--heading); border-color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, transparent); }
+.improve:has(input:focus-visible) { outline: 2px solid var(--amber); outline-offset: 2px; }
 
 /* ---------- Lock (toolbar) ---------- */
 .lock-wrap { position: relative; }
