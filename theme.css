@@ -111,3 +111,12 @@ html.theme-resume[data-mode="light"] .light-style { display: flex; }  /* only ma
 }
 @media (prefers-reduced-motion: reduce) { .theme-control .swatches button { transition: none; } }
 
+
+/* Small phones (up to 400px): the top bar has four links (Portfolio, Study, Roadmap, Contact)
+   next to the logo, so tighten their spacing and size to keep them on one line. The section
+   wheel on the main page is also a <nav>, so it's left out. */
+@media (max-width: 400px) {
+  html.theme-resume nav:not(.section-wheel) .wrap { padding-left: 14px; padding-right: 14px; }
+  html.theme-resume nav:not(.section-wheel) ul { gap: 8px; }
+  html.theme-resume nav:not(.section-wheel) ul a { font-size: 0.82rem; }
+}
