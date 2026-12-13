@@ -337,12 +337,13 @@
   });
 
   // ---------- 2. Loading and opening topics ----------
-  // A topic's data file is loaded the first time it's opened, by adding a <script> tag.
+  // A topic's data file is loaded the first time it's opened, by adding a <script> tag. A topic with
+  // a file shares another topic's data file, which registers both.
   function loadTopic(topic) {
     if (window.STUDY_DATA[topic.id]) return Promise.resolve(window.STUDY_DATA[topic.id]);
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = `study/data/${topic.id}.js`;
+      script.src = `study/data/${topic.file || topic.id}.js`;
       script.onload = () => (window.STUDY_DATA[topic.id]
         ? resolve(window.STUDY_DATA[topic.id])
         : reject(new Error(`${script.src} loaded but didn't call StudyData.add with id "${topic.id}"`)));
