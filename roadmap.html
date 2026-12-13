@@ -57,10 +57,10 @@
     /* Track colours: one per track, bright on dark, deeper on white. Independent of the accent,
        so a track always looks the same. */
     :root {
-      --t-edu: #60a5fa; --t-work: #f5b544; --t-lab: #4ade80; --t-proj: #c084fc; --t-web: #f472b6;
+      --t-edu: #60a5fa; --t-amber: #f5b544; --t-lab: #4ade80; --t-proj: #c084fc; --t-web: #f472b6;
     }
     html.theme-resume[data-mode="light"] {
-      --t-edu: #2563eb; --t-work: #b45309; --t-lab: #15803d; --t-proj: #9333ea; --t-web: #db2777;
+      --t-edu: #2563eb; --t-amber: #b45309; --t-lab: #15803d; --t-proj: #9333ea; --t-web: #db2777;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -105,94 +105,149 @@
     .chip .n { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
     .counts { margin: 0 0 18px; font-size: 0.85rem; color: var(--muted); min-height: 1.3em; }
 
-    /* ---------- Layout: the timeline, and the detail panel beside it ---------- */
-    .layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 32px; align-items: start; }
-
-    /* ---------- Timeline ---------- */
-    .timeline { position: relative; margin: 0; padding: 0 0 0 28px; list-style: none; }
-    .timeline::before { content: ""; position: absolute; left: 8px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
-    .group-label {
-      position: relative; margin: 22px 0 8px; font-size: 0.74rem; font-weight: 700;
-      letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+    /* ---------- The diagram: track names on the left, the drawing scrolling sideways beside them ---------- */
+    .diagram {
+      position: relative; display: grid; grid-template-columns: 118px minmax(0, 1fr);
+      margin: 0 calc(50% - min(50vw, 720px) + 24px); /* a little wider than the text, up to 1440px */
+      background: var(--bg-raised); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
     }
-    .group-label:first-child { margin-top: 0; }
-
-    .item { position: relative; margin: 0 0 6px; }
-    .item[hidden] { display: none; }
-    /* The dot on the line: filled for Completed, a ring with a centre for In progress, hollow for Planned. */
-    .item::before {
-      content: ""; position: absolute; left: -26px; top: 15px; width: 12px; height: 12px; border-radius: 50%;
-      background: var(--track); border: 2px solid var(--track); box-shadow: 0 0 0 3px var(--bg);
+    .lanes { position: relative; border-right: 1px solid var(--border); background: var(--bg-raised); z-index: 2; }
+    .lane-name {
+      position: absolute; left: 12px; right: 8px; transform: translateY(-50%);
+      font-size: 0.78rem; font-weight: 700; line-height: 1.25; color: var(--track);
     }
-    .item.is-progress::before { background: var(--bg); box-shadow: 0 0 0 3px var(--bg), inset 0 0 0 2px var(--bg), inset 0 0 0 6px var(--track); }
-    .item.is-planned::before { background: var(--bg); }
+    .scroller { position: relative; overflow-x: auto; overflow-y: hidden; cursor: grab; scrollbar-width: thin; }
+    .scroller.is-dragging { cursor: grabbing; user-select: none; }
+    .scroller svg { display: block; }
 
-    .item-btn {
-      display: grid; grid-template-columns: 7.2em minmax(0, 1fr); gap: 2px 14px; width: 100%; padding: 8px 12px;
-      font: inherit; text-align: left; color: var(--text); cursor: pointer;
-      background: transparent; border: 1px solid transparent; border-radius: 8px;
-    }
-    .item-btn:hover, .item-btn[aria-expanded="true"] { background: var(--bg-raised); border-color: var(--border); }
-    .item-btn[aria-expanded="true"] { border-color: var(--track); }
-    .item-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .item-date { grid-row: span 2; padding-top: 1px; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
-    .item-title { font-weight: 600; color: var(--heading); line-height: 1.35; }
-    .item-sub { font-size: 0.88rem; line-height: 1.45; color: var(--muted); }
-    .item-tags { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; font-size: 0.75rem; }
-    .tag-track { color: var(--track); font-weight: 600; }
-    .tag-waits { color: var(--muted); }
-    .tag-more { color: var(--accent); }
+    /* SVG pieces shared by both diagrams */
+    .rm text { font-family: var(--sans); fill: var(--text); }
+    .rm .axis-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; fill: var(--muted); }
+    .rm .axis-rule { stroke: var(--border); stroke-dasharray: 2 5; }
+    .rm .stop { cursor: pointer; outline: none; }
+    .rm .stop-label { font-size: 11.5px; fill: var(--text); }
+    .rm .stop:hover .stop-label, .rm .stop:focus-visible .stop-label, .rm .stop.is-pinned .stop-label { fill: var(--heading); font-weight: 600; }
+    .rm .focus-ring { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0; }
+    .rm .stop:focus-visible .focus-ring, .rm .stop.is-pinned .focus-ring { opacity: 1; }
+    .rm .here-line { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 5; }
+    .rm .here-pill { fill: var(--accent); }
+    .rm .here-text { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; fill: var(--bg); }
 
-    /* "You are here": between the completed items and what's next */
-    .here { position: relative; margin: 18px 0 18px -28px; padding-left: 28px; }
-    .here::before {
-      content: ""; position: absolute; left: 1px; top: 50%; width: 16px; height: 16px; margin-top: -8px;
-      background: var(--accent); border-radius: 50%; box-shadow: 0 0 0 4px var(--bg), 0 0 0 7px color-mix(in srgb, var(--accent) 35%, transparent);
-    }
-    .here span {
-      display: inline-block; padding: 3px 12px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
-      color: var(--bg); background: var(--accent); border-radius: 999px;
-    }
+    /* Branch map */
+    .rm .line { fill: none; stroke-width: 6; stroke-linecap: round; }
+    .rm .line.is-future { stroke-dasharray: 2 9; stroke-width: 5; }
+    .rm .station { stroke-width: 3; }
+    .rm .station.is-completed { fill: var(--track); stroke: var(--bg-raised); }
+    .rm .station.is-progress { fill: var(--bg-raised); stroke: var(--track); }
+    .rm .station-half { fill: var(--track); }
+    .rm .station.is-planned { fill: var(--bg-raised); stroke: var(--track); }
 
-    /* ---------- Detail panel ---------- */
-    .detail {
-      position: sticky; top: 76px; padding: 18px 20px; max-height: calc(100vh - 96px); overflow: auto;
-      background: var(--bg-raised); border: 1px solid var(--border); border-top: 3px solid var(--track, var(--border)); border-radius: 10px;
-    }
-    .detail h2 { margin: 4px 0 6px; font-size: 1.1rem; line-height: 1.35; color: var(--heading); }
-    .detail .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.8rem; color: var(--muted); }
-    .detail .meta .tag-track { color: var(--track); }
-    .detail .lead { margin: 10px 0 0; color: var(--heading); font-size: 0.95rem; }
-    .detail p { margin: 10px 0 0; font-size: 0.93rem; }
-    .detail h3 { margin: 16px 0 6px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-    .detail ul { margin: 0; padding-left: 18px; font-size: 0.9rem; }
-    .detail li { margin-bottom: 6px; }
-    .detail .writeup { display: inline-block; margin-top: 14px; font-weight: 600; font-size: 0.92rem; }
-    .detail .empty { margin: 0; color: var(--muted); font-size: 0.93rem; }
-    /* Inside the timeline on narrow screens, under the item that opened it */
-    .item > .detail { position: static; max-height: none; margin: 6px 0 10px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; font-size: 0.8rem; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend svg { width: 16px; height: 16px; }
 
+    /* Hover card: a quick look at the item under the pointer */
+    .hover-card {
+      position: absolute; z-index: 5; width: 270px; padding: 10px 12px; pointer-events: none;
+      background: var(--bg); border: 1px solid var(--border); border-top: 3px solid var(--track); border-radius: 8px;
+      box-shadow: 0 8px 28px var(--shadow); font-size: 0.85rem; line-height: 1.45;
+    }
+    .hover-card strong { display: block; color: var(--heading); }
+    .hover-card .meta { margin: 2px 0 4px; font-size: 0.75rem; color: var(--muted); }
+    .hover-card .meta b { color: var(--track); font-weight: 600; }
+    .hover-card .hint { margin-top: 4px; font-size: 0.75rem; color: var(--accent); }
+
+    /* ---------- Details card: opens next to the item that was clicked (a sheet on phones) ---------- */
+    .pin-card {
+      position: absolute; z-index: 6; width: 400px; max-height: 440px; overflow: auto; padding: 16px 18px 18px;
+      background: var(--bg); border: 1px solid var(--border); border-top: 3px solid var(--track); border-radius: 10px;
+      box-shadow: 0 14px 40px var(--shadow);
+    }
+    .pin-card.is-sheet {
+      position: fixed; left: 0; right: 0; bottom: 0; top: auto !important; width: auto; max-height: 62vh;
+      border-radius: 14px 14px 0 0; border-bottom: 0; z-index: 40;
+    }
+    .pin-close {
+      position: sticky; top: 0; float: right; margin: -6px -8px 0 8px; width: 30px; height: 30px; padding: 0;
+      font-size: 1.2rem; line-height: 1; color: var(--muted); background: var(--bg-raised); border: 1px solid var(--border); border-radius: 50%; cursor: pointer;
+    }
+    .pin-close:hover { color: var(--heading); }
+    .pin-card h2 { margin: 4px 0 6px; font-size: 1.05rem; line-height: 1.35; color: var(--heading); }
+    .pin-card .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.78rem; color: var(--muted); }
+    .pin-card .meta .tag-track { color: var(--track); font-weight: 600; }
+    .pin-card .lead { margin: 8px 0 0; color: var(--heading); font-size: 0.92rem; }
+    .pin-card p { margin: 8px 0 0; font-size: 0.9rem; }
+    .pin-card h3 { margin: 14px 0 6px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .pin-card ul { margin: 0; padding-left: 18px; font-size: 0.87rem; }
+    .pin-card li { margin-bottom: 6px; }
+    /* Class lists on Delgado semesters */
+    ul.classes { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; font-size: 0.8rem; }
+    ul.classes li { display: contents; }
+    ul.classes .code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.74rem; color: var(--track); white-space: nowrap; padding-top: 1px; }
+    ul.classes .name { color: var(--heading); }
+    .pin-card ul.classes { font-size: 0.87rem; }
+    .pin-card ul.classes li { margin: 0; }
+    .pin-card .writeup { display: inline-block; margin-top: 12px; font-weight: 600; font-size: 0.9rem; }
     .status-pill { display: inline-flex; align-items: center; gap: 6px; }
     .status-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--track); }
     .status-pill.is-completed::before { background: var(--track); }
     .status-pill.is-progress::before { background: linear-gradient(90deg, var(--track) 50%, transparent 50%); }
+    .hint-line { margin: 10px 0 0; font-size: 0.82rem; color: var(--muted); }
 
-    .load-error { padding: 16px; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); }
+    /* ---------- Line board ---------- */
+    .board { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 1.6fr); padding: 0 0 8px; }
+    .board-head { padding: 14px 14px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); position: relative; }
+    .board-head.is-now { border-left: 2px dashed var(--accent); }
+    .board-here {
+      position: absolute; left: -2px; top: 10px; transform: translateX(-50%); padding: 2px 10px; white-space: nowrap;
+      font-size: 10.5px; letter-spacing: 0.08em; color: var(--bg); background: var(--accent); border-radius: 999px;
+    }
+    .board-head.is-now { padding-left: 64px; }
+    .board-cell { position: relative; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px 6px; padding: 10px 12px 14px; border-top: 1px solid var(--border); }
+    .board-cell.is-now { border-left: 2px dashed var(--accent); }
+    /* The track's line, running behind the first row of stops: solid for done, dotted ahead. */
+    .board-cell::before { content: ""; position: absolute; left: 0; right: 0; top: 24px; height: 4px; background: var(--track); border-radius: 2px; }
+    .board-cell:not(.is-done)::before { background: repeating-linear-gradient(90deg, var(--track) 0 3px, transparent 3px 10px); }
+    .board-cell.is-empty::before { opacity: 0.35; }
+    .board-cell .cell-label { display: none; }
+    .bstop {
+      position: relative; display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 6px;
+      font: inherit; font-size: 0.8rem; color: var(--heading); white-space: nowrap; cursor: pointer;
+      background: var(--bg-raised); border: 1.5px solid var(--track); border-radius: 999px;
+    }
+    .bstop::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--track); background: var(--bg-raised); flex: none; }
+    .bstop.is-completed::before { background: var(--track); }
+    .bstop.is-progress::before { background: linear-gradient(90deg, var(--track) 50%, var(--bg-raised) 50%); }
+    .bstop.is-planned { border-style: dashed; color: var(--text); }
+    .bstop small { font-size: 0.7rem; color: var(--muted); }
+    .bstop:hover, .bstop.is-pinned { background: color-mix(in srgb, var(--track) 18%, var(--bg-raised)); }
+    .bstop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+    .rm .branch { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 8; }
+    .rm .stop-date { font-size: 10px; fill: var(--muted); }
+
+    .load-error { padding: 16px; color: var(--muted); }
     footer { margin-top: 64px; padding: 24px 0 40px; border-top: 1px solid var(--border); font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
 
-    /* ---------- Narrow screens: one column, chips scroll sideways, details open in place ---------- */
-    @media (max-width: 900px) {
-      .layout { grid-template-columns: minmax(0, 1fr); }
-      .layout > .detail { display: none; }
+    @media (max-width: 1000px) {
+      .diagram { margin: 0; }
     }
     @media (max-width: 760px) {
       nav ul { gap: 14px; }
       header { padding-top: 36px; }
       .filters { flex-wrap: nowrap; overflow-x: auto; margin-right: -24px; padding-right: 24px; scrollbar-width: none; }
       .filters::-webkit-scrollbar { display: none; }
-      .item-btn { grid-template-columns: minmax(0, 1fr); }
-      .item-date { grid-row: auto; }
+      .diagram { grid-template-columns: 82px minmax(0, 1fr); margin: 0 -24px; border-radius: 0; border-left: 0; border-right: 0; }
+      .lane-name { left: 8px; font-size: 0.7rem; }
+      .board { display: block; }
+      .diagram[data-layout="board"] { grid-template-columns: minmax(0, 1fr); }
+      .diagram[data-layout="board"] .lanes { display: none; }
+      .board-head { display: none; }
+      .board-cell { border-left: 0 !important; padding: 26px 12px 12px; }
+      .board-cell .cell-label { display: block; position: absolute; left: 12px; top: 6px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); }
+      .board-cell::before { top: 40px; }
+      .board-cell.is-empty { display: none; }
+      .hover-card { display: none; }
     }
     @media (max-width: 420px) {
       nav ul { gap: 11px; }
@@ -213,26 +268,31 @@
     </div>
   </nav>
 
-  <!-- The roadmap is built from data/roadmap.json. To update it, edit that file only:
-         { "date", "track", "status", "title", "summary", "detail", "roadblocks": [...], "writeup", "waitsOn" }
-         track    Education & certs, Work, Homelab, Projects or Website
+  <!-- The roadmap is built from data/roadmap.json. To update it, edit that file only. Each item:
+         id       a short unique name, used by "needs"
+         date     shown as written ("Dec 2026", "2017 – 2020"); Completed items need one
+         track    Schooling, Homelab, Website or Personal Projects
          status   Completed, In progress or Planned
-         date     shown as written ("Dec 2026", "2017 – 2020"); optional for In progress and Planned
-         detail, roadblocks, writeup (a link to the write-up) and waitsOn are optional.
-       Completed items show in file order above "You are here", oldest first; then In progress, then Planned. -->
+         title    the full name;  short: the label on the diagram (keep it under about 24 characters)
+         summary  one line
+         needs    optional: ids of the items that lead to this one (drawn as the map's branches)
+         classes  optional, for semesters: [{ "code": "CNCY 121", "name": "Networking I" }]; code may be ""
+         detail, roadblocks: [...], writeup (a link) and waitsOn are optional.
+       Completed items are placed in file order, so keep them oldest first. -->
   <main class="wrap">
     <header>
       <h1>Roadmap</h1>
-      <p class="intro">Every step I've completed so far, from teaching at Operation Spark to my homelab, and what comes next. Pick an item to see how it was done and what went wrong along the way.</p>
+      <p class="intro">Every step I've completed so far, from Operation Spark to my homelab, and what comes next. Pick an item to see how it was done and what went wrong along the way.</p>
     </header>
 
     <div class="filters" id="filters" role="group" aria-label="Show tracks"></div>
     <p class="counts" id="counts" aria-live="polite"></p>
 
-    <div class="layout">
-      <ol class="timeline" id="timeline" aria-label="Roadmap timeline"></ol>
-      <aside class="detail" id="detail" aria-live="polite"></aside>
+    <div class="diagram" id="diagram">
+      <div class="lanes" id="lanes" aria-hidden="true"></div>
+      <div class="scroller" id="scroller" tabindex="-1"></div>
     </div>
+    <div class="legend" id="legend" aria-hidden="true"></div>
 
     <footer>
       <span>© <span id="year">2026</span> John Cooper II · New Orleans, LA area</span>
@@ -243,27 +303,28 @@
     document.getElementById('year').textContent = new Date().getFullYear();
 
     // ---------- The roadmap ----------
-    // Reads data/roadmap.json and draws the timeline. Hovering an item (or focusing it) previews it in
-    // the panel beside the timeline; clicking pins it there. On narrow screens there is no panel:
-    // clicking opens the details under the item instead.
+    // Reads data/roadmap.json and draws it as a branch map: each track is a line running from what's
+    // done, through "You are here", into what's next, and a plan that builds on another plan branches
+    // off below it. Phones are too narrow for the map, so they get the line board instead: a section
+    // per track and status, with the track's line running behind its stops.
+    // Hovering an item shows a quick card; clicking it opens its full details beside it (a sheet at
+    // the bottom on phones).
     (function roadmap() {
       const TRACKS = [
-        { name: 'Education & certs', color: 'var(--t-edu)' },
-        { name: 'Work', color: 'var(--t-work)' },
+        { name: 'Schooling', color: 'var(--t-edu)' },
         { name: 'Homelab', color: 'var(--t-lab)' },
-        { name: 'Projects', color: 'var(--t-proj)' },
         { name: 'Website', color: 'var(--t-web)' },
+        { name: 'Personal Projects', color: 'var(--t-proj)' },
       ];
       const STATUSES = ['Completed', 'In progress', 'Planned'];
       const STATUS_CLASS = { Completed: 'is-completed', 'In progress': 'is-progress', Planned: 'is-planned' };
       const colorOf = (track) => (TRACKS.find((t) => t.name === track) || { color: 'var(--muted)' }).color;
+      const SVG = 'http://www.w3.org/2000/svg';
 
-      const timeline = document.getElementById('timeline');
-      const panel = document.getElementById('detail');
-      const filtersBox = document.getElementById('filters');
-      const counts = document.getElementById('counts');
-      const narrow = window.matchMedia('(max-width: 900px)');
-      const canHover = window.matchMedia('(hover: hover)');
+      const $ = (id) => document.getElementById(id);
+      const diagram = $('diagram'), lanesBox = $('lanes'), scroller = $('scroller');
+      const filtersBox = $('filters'), counts = $('counts'), legend = $('legend');
+      const phone = window.matchMedia('(max-width: 760px)');
 
       // Text is always set with textContent, so nothing in the JSON is ever run as HTML.
       function el(tag, className, text) {
@@ -272,117 +333,357 @@
         if (text != null) node.textContent = text;
         return node;
       }
+      function svg(tag, attrs, parent) {
+        const node = document.createElementNS(SVG, tag);
+        for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
+        if (parent) parent.appendChild(node);
+        return node;
+      }
+      function text(parent, x, y, str, cls, anchor) {
+        const t = svg('text', { x, y, class: cls || '', 'text-anchor': anchor || 'middle' }, parent);
+        t.textContent = str;
+        return t;
+      }
+      // Splits a label into at most two lines of about `max` characters.
+      function wrap(str, max) {
+        if (str.length <= max) return [str];
+        const words = str.split(' ');
+        let first = '';
+        while (words.length && (first + ' ' + words[0]).trim().length <= max) first = (first + ' ' + words.shift()).trim();
+        if (!first) first = words.shift();
+        return [first, words.join(' ')].filter(Boolean);
+      }
 
       let items = [];
+      const byId = new Map();
       const shown = new Set(TRACKS.map((t) => t.name)); // tracks switched on
-      let pinned = null;  // the item clicked, shown in the panel
-      let rows = [];      // { item, li, btn }
+      let pinned = null;   // the item whose details card is open
+      let stops = [];      // { item, node } for every drawn item
 
-      // ---------- Detail content ----------
-      function detailContent(item) {
-        const frag = document.createDocumentFragment();
+      const isDone = (id) => byId.get(id) && byId.get(id).status === 'Completed';
+      const short = (item) => item.short || item.title;
+      const layoutNow = () => (phone.matches ? 'board' : 'branch');
+      // How many planned items stand before this one, so planned items follow the ones they need.
+      function plannedDepth(item, seen = new Set()) {
+        if (seen.has(item.id)) return 0;
+        seen.add(item.id);
+        let d = 0;
+        for (const id of item.needs || []) {
+          const n = byId.get(id);
+          if (n && n.status === 'Planned') d = Math.max(d, 1 + plannedDepth(n, seen));
+        }
+        return d;
+      }
+
+      // ---------- Details card ----------
+      let pin = null;
+      // A semester's classes: course code on the left, class name on the right.
+      function classList(item) {
+        const ul = el('ul', 'classes');
+        for (const c of item.classes) {
+          const li = el('li');
+          li.append(el('span', 'code', c.code || ''), el('span', 'name', c.name));
+          ul.appendChild(li);
+        }
+        return ul;
+      }
+
+      function closePin() {
+        if (pin) { pin.remove(); pin = null; }
+        pinned = null;
+        for (const s of stops) s.node.classList.remove('is-pinned');
+      }
+      function openPin(item, anchor) {
+        hideCard();
+        if (pin) pin.remove();
+        pinned = item;
+        for (const s of stops) s.node.classList.toggle('is-pinned', s.item === item);
+        pin = el('div', 'pin-card');
+        pin.setAttribute('role', 'dialog');
+        pin.setAttribute('aria-label', item.title);
+        pin.style.setProperty('--track', colorOf(item.track));
+        const close = el('button', 'pin-close', '×');
+        close.type = 'button';
+        close.setAttribute('aria-label', 'Close details');
+        close.addEventListener('click', () => { closePin(); if (anchor && anchor.focus) anchor.focus({ preventScroll: true }); });
         const meta = el('div', 'meta');
         meta.append(el('span', 'tag-track', item.track), el('span', `status-pill ${STATUS_CLASS[item.status]}`, item.status));
         if (item.date) meta.appendChild(el('span', null, item.date));
-        frag.append(meta, el('h2', null, item.title), el('p', 'lead', item.summary));
-        if (item.detail) frag.appendChild(el('p', null, item.detail));
-        if (item.waitsOn) frag.appendChild(el('p', null, `Waits on: ${item.waitsOn}.`));
+        pin.append(close, meta, el('h2', null, item.title), el('p', 'lead', item.summary));
+        if (item.classes) pin.append(el('h3', null, 'Classes'), classList(item));
+        if (item.detail) pin.appendChild(el('p', null, item.detail));
+        const needs = (item.needs || []).map((id) => byId.get(id)).filter(Boolean);
+        if (item.waitsOn) pin.appendChild(el('p', null, `Waits on: ${item.waitsOn}.`));
+        else if (item.status !== 'Completed' && needs.length) pin.appendChild(el('p', null, `Builds on: ${needs.map(short).join(', ')}.`));
         if (item.roadblocks && item.roadblocks.length) {
-          frag.appendChild(el('h3', null, 'Roadblocks'));
+          pin.appendChild(el('h3', null, 'Roadblocks'));
           const ul = el('ul');
           for (const r of item.roadblocks) ul.appendChild(el('li', null, r));
-          frag.appendChild(ul);
+          pin.appendChild(ul);
         }
         if (item.writeup) {
           const a = el('a', 'writeup', 'Read the full write-up →');
           a.href = item.writeup;
-          frag.appendChild(a);
+          pin.appendChild(a);
         }
-        return frag;
-      }
 
-      function showInPanel(item) {
-        panel.replaceChildren();
-        if (!item) {
-          panel.style.removeProperty('--track');
-          panel.appendChild(el('p', 'empty', 'Hover over or select an item to see the details here.'));
-          return;
+        if (phone.matches) {
+          pin.classList.add('is-sheet');
+          document.body.appendChild(pin);
+        } else {
+          diagram.appendChild(pin);
+          const box = anchor.getBoundingClientRect();
+          const host = diagram.getBoundingClientRect();
+          const w = pin.offsetWidth;
+          // Beside the item: to its right if there's room, otherwise to its left.
+          let left = box.right - host.left + 12;
+          if (left + w > host.width - 8) left = box.left - host.left - w - 12;
+          left = Math.max(8, Math.min(left, host.width - w - 8));
+          pin.style.maxHeight = `${Math.min(440, Math.max(220, host.height - 16))}px`;
+          let top = box.top - host.top - 20;
+          top = Math.max(8, Math.min(top, host.height - pin.offsetHeight - 8));
+          pin.style.left = `${left}px`;
+          pin.style.top = `${top}px`;
         }
-        panel.style.setProperty('--track', colorOf(item.track));
-        panel.appendChild(detailContent(item));
+        close.focus({ preventScroll: true });
       }
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pin) closePin(); });
+      document.addEventListener('click', (e) => {
+        if (pin && !pin.contains(e.target) && !e.target.closest('.stop')) closePin();
+      });
 
-      // ---------- Timeline ----------
-      function draw() {
-        timeline.replaceChildren();
-        rows = [];
-        let lastStatus = null;
-        for (const status of STATUSES) {
-          const group = items.filter((i) => i.status === status);
-          if (!group.length) continue;
-          if (status !== 'Completed') {
-            if (lastStatus === 'Completed') {
-              const here = el('li', 'here');
-              here.appendChild(el('span', null, 'You are here'));
-              timeline.appendChild(here);
+      // ---------- Hover card ----------
+      let card = null;
+      function showCard(item, node) {
+        hideCard();
+        if (phone.matches || pinned === item) return;
+        card = el('div', 'hover-card');
+        card.style.setProperty('--track', colorOf(item.track));
+        const meta = el('div', 'meta');
+        meta.append(el('b', null, item.track), ` · ${item.status}${item.date ? ` · ${item.date}` : ''}`);
+        card.append(el('strong', null, item.title), meta, document.createTextNode(item.summary));
+        if (item.classes) card.appendChild(classList(item));
+        card.appendChild(el('div', 'hint', 'Click for the details'));
+        diagram.appendChild(card);
+        const box = node.getBoundingClientRect();
+        const host = diagram.getBoundingClientRect();
+        let left = box.left - host.left + box.width / 2 - 135;
+        left = Math.max(8, Math.min(left, host.width - 278));
+        let top = box.bottom - host.top + 8;
+        if (top + card.offsetHeight > host.height - 4) top = box.top - host.top - card.offsetHeight - 8;
+        card.style.left = `${left}px`;
+        card.style.top = `${Math.max(4, top)}px`;
+      }
+      function hideCard() { if (card) { card.remove(); card = null; } }
+
+      // ---------- Shared: making an item clickable, and lighting up what it's connected to ----------
+      function makeStop(node, item) {
+        node.classList.add('stop');
+        if (node.namespaceURI === SVG) {
+          node.setAttribute('tabindex', '0');
+          node.setAttribute('role', 'button');
+        }
+        node.setAttribute('aria-label', `${item.title}. ${item.track}, ${item.status}${item.date ? `, ${item.date}` : ''}. Show details.`);
+        node.style.setProperty('--track', colorOf(item.track));
+        const enter = () => showCard(item, node);
+        const leave = hideCard;
+        node.addEventListener('mouseenter', enter);
+        node.addEventListener('mouseleave', leave);
+        node.addEventListener('focus', enter);
+        node.addEventListener('blur', leave);
+        const toggle = () => { if (pinned === item) closePin(); else openPin(item, node); };
+        node.addEventListener('click', (e) => { if (dragMoved) return; e.stopPropagation(); toggle(); });
+        node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+        stops.push({ item, node });
+      }
+      function laneLabels(lanes) {
+        lanesBox.replaceChildren();
+        for (const l of lanes) {
+          const n = el('div', 'lane-name', l.track);
+          n.style.setProperty('--track', colorOf(l.track));
+          n.style.top = `${l.y}px`;
+          lanesBox.appendChild(n);
+        }
+      }
+      function stationLegend() {
+        legend.replaceChildren(...[
+          ['Completed', '<circle cx="8" cy="8" r="6" fill="var(--muted)"/>'],
+          ['In progress', '<circle cx="8" cy="8" r="5.5" fill="none" stroke="var(--muted)" stroke-width="2.5"/><path d="M8 4.5a3.5 3.5 0 0 0 0 7z" fill="var(--muted)"/>'],
+          ['Planned', '<circle cx="8" cy="8" r="5.5" fill="none" stroke="var(--muted)" stroke-width="2.5"/>'],
+        ].map(([label, icon]) => { const s = el('span'); s.innerHTML = `<svg viewBox="0 0 16 16">${icon}</svg>`; s.append(label); return s; }));
+      }
+      // A station: a dot in the style of its status, with a bigger invisible target for the pointer.
+      function station(parent, item, x, y, hit) {
+        const g = svg('g', {}, parent);
+        svg('circle', { cx: x, cy: y, r: 15, class: 'focus-ring' }, g);
+        svg('circle', { cx: x, cy: y, r: item.status === 'Completed' ? 9 : 8, class: `station ${STATUS_CLASS[item.status]}` }, g);
+        if (item.status === 'In progress') svg('path', { d: `M${x} ${y - 5}a5 5 0 0 0 0 10z`, class: 'station-half' }, g);
+        if (hit) svg('rect', Object.assign({ fill: 'transparent' }, hit), g);
+        return g;
+      }
+      function hereMarker(root, x, y1, y2) {
+        svg('line', { x1: x, x2: x, y1, y2, class: 'here-line' }, root);
+        svg('rect', { x: x - 50, y: y1, width: 100, height: 20, rx: 10, class: 'here-pill' }, root);
+        text(root, x, y1 + 14, 'YOU ARE HERE', 'here-text');
+      }
+      // ---------- Branch map ----------
+      // Each track's line runs from its first completed item, through "You are here", into its current
+      // and next items. A plan that builds on another plan leaves the line as a branch below it.
+      // Past items sit just before "You are here", with their dates under their names, so the whole
+      // map fits the page's width.
+      function branch(list) {
+        const PAD = 30, TOP = 66, ROW = 60, HERE_GAP = 48;
+        const tracks = TRACKS.map((t) => t.name).filter((t) => list.some((i) => i.track === t));
+        const plans = tracks.map((t) => {
+          const mine = list.filter((i) => i.track === t);
+          const past = mine.filter((i) => i.status === 'Completed');
+          const future = mine.filter((i) => i.status !== 'Completed')
+            .sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status));
+          const ahead = new Set(future.map((i) => i.id));
+          const parentOf = (i) => (i.needs || []).find((id) => ahead.has(id));
+          const roots = future.filter((i) => !parentOf(i));
+          const kids = (id) => future.filter((i) => parentOf(i) === id);
+          const at = new Map(); // id → { col, row }
+          roots.forEach((r, k) => at.set(r.id, { col: k, row: 0 }));
+          // Each root's descendants form one branch. Branches get rows from the rightmost root first,
+          // each on the highest row where it neither overlaps nor has to cross another branch.
+          const branches = roots.map((r) => {
+            const members = [];
+            const walk = (id) => { for (const k of kids(id)) { members.push(k); walk(k.id); } };
+            walk(r.id);
+            return { root: r, items: members };
+          }).filter((b) => b.items.length).sort((a, b) => at.get(b.root.id).col - at.get(a.root.id).col);
+          const rowSpans = [];
+          for (const b of branches) {
+            const c = at.get(b.root.id).col, end = c + b.items.length;
+            let row = 1;
+            for (;; row++) {
+              const clash = (rowSpans[row] || []).some(([f, t2]) => !(end < f || c > t2));
+              const crosses = rowSpans.slice(1, row).some((s) => (s || []).some(([f, t2]) => c >= f && c <= t2));
+              if (!clash && !crosses) break;
             }
-            timeline.appendChild(el('li', 'group-label', status));
-          } else {
-            timeline.appendChild(el('li', 'group-label', 'Completed'));
+            (rowSpans[row] = rowSpans[row] || []).push([c, end]);
+            b.row = row;
+            b.items.forEach((it, k) => at.set(it.id, { col: c + 1 + k, row }));
           }
-          lastStatus = status;
-          for (const item of group) {
-            const li = el('li', `item ${STATUS_CLASS[item.status]}`);
-            li.style.setProperty('--track', colorOf(item.track));
-            const btn = el('button', 'item-btn');
-            btn.type = 'button';
-            btn.setAttribute('aria-expanded', 'false');
-            const date = el('span', 'item-date', item.date || (status === 'In progress' ? 'Now' : 'Next'));
-            const body = el('span');
-            const tags = el('span', 'item-tags');
-            tags.appendChild(el('span', 'tag-track', item.track));
-            if (item.waitsOn) tags.appendChild(el('span', 'tag-waits', `Waits on: ${item.waitsOn}`));
-            if (item.detail || item.roadblocks || item.writeup) tags.appendChild(el('span', 'tag-more', item.writeup ? 'Write-up' : 'Details'));
-            body.append(el('span', 'item-title', item.title), el('span', 'item-sub', item.summary), tags);
-            body.style.display = 'grid';
-            btn.append(date, body);
-            btn.addEventListener('click', () => select(item));
-            btn.addEventListener('mouseenter', () => { if (canHover.matches && !narrow.matches) showInPanel(item); });
-            btn.addEventListener('focus', () => { if (!narrow.matches) showInPanel(item); });
-            li.appendChild(btn);
-            timeline.appendChild(li);
-            rows.push({ item, li, btn });
+          const rows = Math.max(0, ...branches.map((b) => b.row));
+          const cols = Math.max(0, ...[...at.values()].map((v) => v.col + 1));
+          return { track: t, past, future, roots, branches, at, rows, cols };
+        });
+        const pastCols = Math.max(1, ...plans.map((p) => p.past.length));
+        const futureCols = Math.max(1, ...plans.map((p) => p.cols));
+        const SW = Math.max(70, Math.min(120, (scroller.clientWidth - PAD * 2 - HERE_GAP) / (pastCols + futureCols)));
+        const hereX = PAD + pastCols * SW + HERE_GAP / 2;
+        const futureX = (col) => PAD + pastCols * SW + HERE_GAP + col * SW + SW / 2;
+
+        let y = TOP + 22;
+        const W = PAD * 2 + HERE_GAP + (pastCols + futureCols) * SW;
+        const layout = plans.map((p) => {
+          const top = y;
+          y += 62 + p.rows * ROW + (p.rows ? 44 : 14);
+          return { p, y: top };
+        });
+        const H = y - 6;
+        const root = svg('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: 'rm transit branchmap', role: 'group', 'aria-label': 'Roadmap as a branching map' });
+        text(root, PAD + (pastCols * SW) / 2, 24, 'DONE', 'axis-label');
+        text(root, PAD + pastCols * SW + HERE_GAP + (futureCols * SW) / 2, 24, 'NOW AND NEXT', 'axis-label');
+
+        const drawn = [];
+        for (const { p, y: ly } of layout) {
+          const color = colorOf(p.track);
+          const pastX = (k) => PAD + (pastCols - p.past.length + k) * SW + SW / 2;
+          const rootXs = p.roots.map((r) => futureX(p.at.get(r.id).col));
+          const startX = p.past.length ? pastX(0) : hereX;
+          const endX = rootXs.length ? Math.max(...rootXs) : hereX;
+          if (hereX > startX) svg('line', { x1: startX, x2: hereX, y1: ly, y2: ly, class: 'line', stroke: color }, root);
+          if (endX > hereX) svg('line', { x1: hereX, x2: endX, y1: ly, y2: ly, class: 'line is-future', stroke: color }, root);
+          // Branches: down from their root, round a corner, then along their row.
+          for (const b of p.branches) {
+            const bx = futureX(p.at.get(b.root.id).col), by = ly + b.row * ROW;
+            const lastX = futureX(p.at.get(b.items[b.items.length - 1].id).col);
+            const r = 14;
+            svg('path', { d: `M${bx} ${ly}V${by - r}Q${bx} ${by} ${bx + r} ${by}H${lastX}`, class: 'branch', stroke: color }, root);
           }
+          p.past.forEach((i, k) => drawn.push({ i, x: pastX(k), y: ly, date: i.date }));
+          // A station a branch leaves from has its name above it, so the branch doesn't run through it.
+          const forks = new Set(p.branches.map((b) => b.root.id));
+          p.future.forEach((i) => { const at = p.at.get(i.id); drawn.push({ i, x: futureX(at.col), y: ly + at.row * ROW, above: forks.has(i.id), date: i.date }); });
         }
-        // Leaving the timeline puts the pinned item back in the panel.
-        timeline.onmouseleave = () => { if (!narrow.matches) showInPanel(pinned); };
-        applyFilters();
-        markPinned();
-      }
-
-      function select(item) {
-        pinned = pinned === item && narrow.matches ? null : item;
-        markPinned();
-        if (!narrow.matches) showInPanel(item);
-      }
-
-      // The pinned item's button is marked open; on narrow screens its details open under it.
-      function markPinned() {
-        for (const { item, li, btn } of rows) {
-          const open = item === pinned;
-          btn.setAttribute('aria-expanded', String(open));
-          const inline = li.querySelector('.detail');
-          if (inline) inline.remove();
-          if (open && narrow.matches) {
-            const box = el('div', 'detail');
-            box.style.setProperty('--track', colorOf(item.track));
-            box.appendChild(detailContent(item));
-            li.appendChild(box);
-          }
+        hereMarker(root, hereX, 34, H - 4);
+        for (const d of drawn) {
+          const g = station(root, d.i, d.x, d.y, { x: d.x - SW / 2 + 2, y: d.y - 16, width: SW - 4, height: 50 });
+          const lines = wrap(short(d.i), Math.max(10, Math.floor(SW / 6.6)));
+          const firstY = d.above ? d.y - 18 - (lines.length - 1) * 13 : d.y + 28;
+          lines.forEach((line, k) => text(g, d.x, firstY + k * 13, line, 'stop-label'));
+          if (d.date && d.date !== short(d.i)) text(g, d.x, d.above ? d.y + 28 : d.y + 28 + lines.length * 13, d.date, 'stop-date');
+          makeStop(g, d.i);
         }
+        scroller.replaceChildren(root);
+        laneLabels(layout.map(({ p, y: ly }) => ({ track: p.track, y: ly })));
+        scroller.scrollLeft = 0;
+        stationLegend();
       }
 
-      // ---------- Filters ----------
+      // ---------- Line board ----------
+      // A row per track, and a column each for Done, Now and Next. The track's line runs behind its stops.
+      function board(list) {
+        const tracks = TRACKS.map((t) => t.name).filter((t) => list.some((i) => i.track === t));
+        const COLS = [['Completed', 'DONE', 'is-done'], ['In progress', 'NOW', 'is-now'], ['Planned', 'NEXT', 'is-next']];
+        const grid = el('div', 'board');
+        for (const [, label, cls] of COLS) {
+          const h = el('div', `board-head ${cls}`, label);
+          if (cls === 'is-now') h.prepend(el('span', 'board-here', 'YOU ARE HERE'));
+          grid.appendChild(h);
+        }
+        const firstCells = [];
+        for (const t of tracks) {
+          COLS.forEach(([status, label, cls], c) => {
+            const mine = list.filter((i) => i.track === t && i.status === status);
+            if (status === 'Planned') mine.sort((a, b) => plannedDepth(a) - plannedDepth(b));
+            const cell = el('div', `board-cell ${cls}${mine.length ? '' : ' is-empty'}`);
+            cell.style.setProperty('--track', colorOf(t));
+            cell.appendChild(el('span', 'cell-label', phone.matches ? `${t.toUpperCase()} · ${label}` : label));
+            if (c === 0) firstCells.push({ track: t, cell });
+            for (const i of mine) {
+              const b = el('button', `bstop ${STATUS_CLASS[i.status]}`);
+              b.type = 'button';
+              b.append(short(i));
+              if (i.date && i.date !== short(i)) b.append(' ', el('small', null, i.date));
+              cell.appendChild(b);
+              makeStop(b, i);
+            }
+            grid.appendChild(cell);
+          });
+        }
+        scroller.replaceChildren(grid);
+        // Track names beside their rows (on phones each cell names its track instead).
+        const host = scroller.getBoundingClientRect();
+        laneLabels(phone.matches ? [] : firstCells.map(({ track, cell }) => ({ track, y: cell.getBoundingClientRect().top - host.top + 26 })));
+        legend.replaceChildren();
+      }
+
+      // ---------- Drawing, filters and the layout switch ----------
+      function draw() {
+        hideCard();
+        if (pin) { pin.remove(); pin = null; }
+        const keep = pinned;
+        pinned = null;
+        stops = [];
+        const list = items.filter((i) => shown.has(i.track));
+        const by = (s) => list.filter((i) => i.status === s).length;
+        counts.textContent = list.length
+          ? `${by('Completed')} completed · ${by('In progress')} in progress · ${by('Planned')} planned`
+          : 'No tracks selected. Pick one above to see its items.';
+        diagram.hidden = legend.hidden = !list.length;
+        const layout = layoutNow();
+        diagram.dataset.layout = layout;
+        if (!list.length) return;
+        (layout === 'board' ? board : branch)(list);
+        // Reopen the details card if its item is still on the map.
+        const again = keep && stops.find((s) => s.item === keep);
+        if (again && !phone.matches) openPin(keep, again.node);
+      }
+
       function drawFilters() {
         filtersBox.replaceChildren();
         for (const t of TRACKS) {
@@ -395,43 +696,50 @@
           chip.addEventListener('click', () => {
             if (shown.has(t.name)) shown.delete(t.name); else shown.add(t.name);
             chip.setAttribute('aria-pressed', String(shown.has(t.name)));
-            applyFilters();
+            draw();
           });
           filtersBox.appendChild(chip);
         }
       }
 
-      function applyFilters() {
-        for (const { item, li } of rows) li.hidden = !shown.has(item.track);
-        // Hide a status heading when none of its items are showing.
-        for (const label of timeline.querySelectorAll('.group-label')) {
-          let next = label.nextElementSibling;
-          let any = false;
-          while (next && next.classList.contains('item')) { if (!next.hidden) any = true; next = next.nextElementSibling; }
-          label.hidden = !any;
-        }
-        const visible = rows.filter((r) => !r.li.hidden).map((r) => r.item);
-        const by = (s) => visible.filter((i) => i.status === s).length;
-        counts.textContent = visible.length
-          ? `${by('Completed')} completed · ${by('In progress')} in progress · ${by('Planned')} planned`
-          : 'No tracks selected. Pick one above to see its items.';
-        if (pinned && !shown.has(pinned.track)) { pinned = null; markPinned(); showInPanel(null); }
-      }
-
-      // Moving between wide and narrow: put the details where they belong.
-      narrow.addEventListener('change', () => { markPinned(); showInPanel(pinned); });
+      // On mid-sized screens the map can be wider than the page: drag it sideways with the mouse (touch screens scroll them natively).
+      let dragStart = null, dragMoved = false;
+      scroller.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'mouse' || e.button !== 0 || scroller.scrollWidth <= scroller.clientWidth) return;
+        dragStart = { x: e.clientX, left: scroller.scrollLeft };
+        dragMoved = false;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragStart) return;
+        const dx = e.clientX - dragStart.x;
+        if (Math.abs(dx) > 5) { dragMoved = true; scroller.classList.add('is-dragging'); hideCard(); }
+        if (dragMoved) scroller.scrollLeft = dragStart.left - dx;
+      });
+      window.addEventListener('pointerup', () => {
+        dragStart = null;
+        scroller.classList.remove('is-dragging');
+        setTimeout(() => { dragMoved = false; }, 0); // let the click after a drag see it, then reset
+      });
+      scroller.addEventListener('scroll', hideCard);
+      // The map is sized to the page, so redraw it when the window's width changes.
+      let resizeTimer = 0, lastWidth = window.innerWidth;
+      window.addEventListener('resize', () => {
+        if (window.innerWidth === lastWidth) return; // phones fire resize when the address bar hides
+        lastWidth = window.innerWidth;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(draw, 150);
+      });
 
       fetch('data/roadmap.json')
         .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then((data) => {
           items = (data.items || []).filter((i) => STATUSES.includes(i.status));
+          items.forEach((i, n) => { if (!i.id) i.id = `item-${n}`; byId.set(i.id, i); });
           drawFilters();
           draw();
-          showInPanel(null);
         })
         .catch(() => {
-          timeline.replaceChildren(el('li', 'load-error', 'The roadmap couldn\'t be loaded. Try refreshing the page.'));
-          panel.hidden = true;
+          scroller.replaceChildren(el('p', 'load-error', 'The roadmap couldn\'t be loaded. Try refreshing the page.'));
         });
     })();
   </script>
