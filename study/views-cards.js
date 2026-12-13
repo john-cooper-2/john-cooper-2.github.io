@@ -12,6 +12,15 @@
 //   code     a command and its output, shown terminal-style
 //   warn     a pitfall, shown in a red box like the OSI view's "What breaks here"
 // Each card is one step, in the order listed.
+//
+// The 'glossary' view is the same idea as plain reading: every definition as text, under its group's
+// heading, with nothing to click. Each group is one step; stepping highlights it.
+// learn.groups:  [{ id, label }]
+// learn.entries: [{ id, group, name, full, tag, def }]
+//   full  what the name stands for (left out when it's the same as the name)
+//   tag   a short note beside the name, such as its port
+//   def   the definition, with the same `code`, **bold** and [links](#topic) as captions
+// learn.noun: what an entry is, for the step caption ("5 protocols"); default 'term'.
 (function () {
   'use strict';
 
@@ -112,5 +121,47 @@
     };
   }
 
+  function glossary(stage, learn, ctx) {
+    const rich = ctx.rich || ((t) => document.createTextNode(t));
+    const wrap = el('div', 'glossary');
+    const sections = [];
+    (learn.groups || []).forEach((group, gi) => {
+      const members = learn.entries.filter((e) => e.group === group.id);
+      if (!members.length) return;
+      const section = el('section', 'glossary-group');
+      // The same colour each group has in the cards view (which counts an unnamed group first).
+      section.style.setProperty('--hue', String(((gi + 1) * 47 + 190) % 360));
+      section.appendChild(el('h3', 'glossary-name', group.label));
+      const dl = el('dl', 'glossary-list');
+      for (const e of members) {
+        const dt = el('dt');
+        dt.appendChild(el('strong', null, e.name));
+        if (e.full && e.full !== e.name) dt.append(' ', el('span', 'glossary-full', e.full));
+        if (e.tag) dt.append(' ', el('span', 'glossary-tag', e.tag));
+        const dd = el('dd');
+        dd.appendChild(rich(e.def));
+        dl.append(dt, dd);
+      }
+      section.appendChild(dl);
+      wrap.appendChild(section);
+      sections.push({ section, label: group.label, size: members.length });
+    });
+    stage.appendChild(wrap);
+
+    return {
+      count: sections.length,
+      go(i) {
+        sections.forEach((s, j) => {
+          s.section.classList.toggle('is-on', i === j);
+          s.section.classList.toggle('is-dim', i >= 0 && i !== j);
+        });
+        const s = sections[i];
+        return { caption: i < 0 ? learn.intro : `**${s.label}**: ${s.size} ${learn.noun || 'term'}${s.size === 1 ? '' : 's'}.`, done: Promise.resolve() };
+      },
+      destroy() { wrap.remove(); },
+    };
+  }
+
   window.StudyViews.cards = cards;
+  window.StudyViews.glossary = glossary;
 })();
