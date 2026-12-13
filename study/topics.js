@@ -12,6 +12,7 @@ window.STUDY_SECTIONS = [
   { id: 'apps', name: 'The Apps You Use' },
   { id: 'security', name: 'Keeping Traffic Safe' },
   { id: 'troubleshooting', name: 'Fixing What Breaks' },
+  { id: 'protocols', name: 'Protocols' },
   { id: 'sec-foundations', name: 'Security Foundations' },
   { id: 'sec-threats', name: 'Threats & Attacks' },
   { id: 'sec-architecture', name: 'Security Architecture' },
@@ -48,6 +49,7 @@ window.STUDY_FORMATS = [
 //   exams    the exams it's on (ids from STUDY_EXAMS). The practice exam draws its questions from these.
 //   format   'walk' (an animated scene), 'tool' (an interactive drawing) or 'cards' (concept cards).
 //   lab      true if Practice has terminal challenges.  drill: true if it has generated number drills.
+//   file     optional: load study/data/<file>.js instead, when one file holds several topics.
 //   soon     true while study/data/<id>.js doesn't exist yet: the topic shows as "Coming soon".
 window.STUDY_TOPICS = (() => {
   const A = 'aplus', N = 'netplus', S = 'secplus', C = 'ccna', L = 'linux'; // short names for the exam ids
@@ -109,6 +111,10 @@ window.STUDY_TOPICS = (() => {
     // Fixing What Breaks
     { id: 'ping', name: 'Ping', section: 'troubleshooting', exams: [A, N, C], format: 'walk' },
     { id: 'icmp', name: 'ICMP', section: 'troubleshooting', exams: [N, C, S], format: 'walk' },
+
+    // Protocols (both topics are in study/data/protocols.js)
+    { id: 'protocol-definitions', name: 'Protocol Definitions', section: 'protocols', exams: [A, N, C, S], format: 'cards', file: 'protocols' },
+    { id: 'protocols', name: 'Common Protocols & Ports', section: 'protocols', exams: [A, N, C, S], format: 'cards' },
 
     // Security Foundations
     { id: 'security-concepts', name: 'CIA, AAA & Zero Trust', section: 'sec-foundations', exams: [A, S], format: 'cards' },
