@@ -1,84 +1,98 @@
 {
   "items": [
     {
-      "date": "2017 – 2020",
-      "track": "Work",
-      "status": "Completed",
-      "title": "Assistant Teacher, Operation Spark",
-      "summary": "Taught HTML, CSS and JavaScript; stepped in as primary instructor when needed."
-    },
-    {
+      "id": "opspark-course",
       "date": "2018 – 2020",
-      "track": "Education & certs",
+      "track": "Schooling",
       "status": "Completed",
       "title": "Operation Spark Fundamentals, Advanced & Immersion",
+      "short": "OpSpark Immersion",
       "summary": "Full-stack JavaScript (Node, React, Angular, SQL); one of a few Advanced students picked for Immersion.",
       "writeup": "portfolio.html"
     },
     {
+      "id": "opspark-cert",
       "date": "2020",
-      "track": "Education & certs",
+      "track": "Schooling",
       "status": "Completed",
       "title": "Software & Web Development, Levels 1–3",
-      "summary": "Operation Spark certification."
+      "short": "Web Dev Levels 1–3",
+      "summary": "Operation Spark certification.",
+      "needs": [
+        "opspark-course"
+      ]
     },
     {
-      "date": "2020 – 2022",
-      "track": "Work",
-      "status": "Completed",
-      "title": "Insurance Adjuster, Allstate",
-      "summary": "Disaster-damage inspections and estimates; settlements with $100K authority on claims up to $2.5M."
-    },
-    {
-      "date": "2022 – 2025",
-      "track": "Work",
-      "status": "Completed",
-      "title": "Administrative Manager, insurance relief with Allstate",
-      "summary": "Led a rotating, fully remote team of 12 across time zones; the go-to for escalations."
-    },
-    {
+      "id": "lsu-bootcamp",
       "date": "2024",
-      "track": "Education & certs",
+      "track": "Schooling",
       "status": "Completed",
       "title": "LSU Cybersecurity Bootcamp",
+      "short": "LSU Cyber Bootcamp",
       "summary": "Linux, security fundamentals and a first look at the field."
     },
     {
-      "date": "2025",
-      "track": "Work",
-      "status": "Completed",
-      "title": "Left Allstate to return to tech",
-      "summary": "Departed on good terms, with mutual understanding, to build a career in IT and security."
-    },
-    {
+      "id": "delgado-1",
       "date": "Fall 2026",
-      "track": "Education & certs",
+      "track": "Schooling",
       "status": "Completed",
-      "title": "First semester at Delgado Community College",
-      "summary": "Networking I, IT & Systems, Computer & Internet Literacy."
+      "title": "Fall 2026 at Delgado Community College",
+      "short": "Fall 2026",
+      "summary": "Five classes, all complete.",
+      "classes": [
+        {
+          "code": "CNCY 121",
+          "name": "Networking I"
+        },
+        {
+          "code": "CITS 111",
+          "name": "Information Technology and Systems"
+        },
+        {
+          "code": "CITS 101",
+          "name": "Computer and Internet Literacy"
+        },
+        {
+          "code": "MATH 130",
+          "name": "Pre-Calculus"
+        },
+        {
+          "code": "ENGL 110",
+          "name": "English"
+        }
+      ]
     },
     {
+      "id": "certs-2026",
       "date": "Dec 2026",
-      "track": "Education & certs",
+      "track": "Schooling",
       "status": "Completed",
       "title": "Cisco CCST Networking, CompTIA Tech+, IC3 Levels 1–3 & Master",
+      "short": "CCST, Tech+ & IC3",
       "summary": "Three certifications in one month, the finals of my first semester.",
-      "writeup": "index.html#certifications"
+      "writeup": "index.html#certifications",
+      "needs": [
+        "delgado-1"
+      ]
     },
     {
+      "id": "subnet-visualizer",
       "date": "Dec 2026",
-      "track": "Projects",
+      "track": "Personal Projects",
       "status": "Completed",
       "title": "Subnet Visualizer",
+      "short": "Subnet Visualizer",
       "summary": "Breaks an IPv4 address into network, broadcast, host range and wildcard, with a binary view and practice mode.",
       "detail": "Type an address and a prefix, and it works out the network address, broadcast address, usable host range and wildcard mask. A binary view lines up the address and the mask bit by bit, so you can see where the network part ends. Practice mode generates a random address and hides the answers until you've worked them out. The maths is checked by 115 unit tests.",
       "writeup": "projects/subnet-visualizer/"
     },
     {
+      "id": "proxmox-nas",
       "date": "Dec 2026",
       "track": "Homelab",
       "status": "Completed",
       "title": "Proxmox host and NAS",
+      "short": "Proxmox + NAS",
       "summary": "Proxmox on a Dell laptop, 8 TB ZFS pool, Samba file share, snapshots and email alerts.",
       "detail": "An old Dell 2-in-1 laptop now runs Proxmox VE with the lid closed, managed from my desk through its web page and SSH. An 8 TB WD Red Plus drive in a USB dock holds a ZFS pool, shared to my Windows PC as two network drives by a small Debian container running Samba. Automatic snapshots and email alerts protect the data. It took nine steps and 11 roadblocks.",
       "roadblocks": [
@@ -89,10 +103,12 @@
       "writeup": "projects/home-lab-nas/"
     },
     {
+      "id": "nanoleaf",
       "date": "Dec 2026",
       "track": "Homelab",
       "status": "Completed",
       "title": "Nanoleaf Light Panels troubleshooting",
+      "short": "Nanoleaf fix",
       "summary": "Revived a 2017 panel set: reset, Wi-Fi band checks, then paired through Apple Home after the vendor app failed.",
       "detail": "I reassembled a set of light panels I bought around 2017. They lit up and my devices could see them, but they wouldn't respond, and I didn't remember the original setup. I found the two-button reset in Nanoleaf's install guides, but the Nanoleaf apps still couldn't find the panels. Checking 2.4 GHz against 5 GHz Wi-Fi didn't help either. The Apple Home logo on the controller led me to pair them through Apple Home instead, which took 3–4 tries with a new error each time.",
       "roadblocks": [
@@ -102,10 +118,12 @@
       ]
     },
     {
+      "id": "pihole",
       "date": "Dec 2026",
       "track": "Homelab",
       "status": "Completed",
       "title": "Pi-hole + Unbound on a Raspberry Pi 5",
+      "short": "Pi-hole + Unbound",
       "summary": "House-wide DNS ad blocking, my own recursive resolver with DNSSEC, and Pi-hole running DHCP for the house.",
       "detail": "A Raspberry Pi 5 running Raspberry Pi OS Lite blocks ads for every device in the house. It's kept separate from Proxmox so a lab experiment never takes down the household's internet. Pi-hole filters each DNS lookup, then passes allowed ones to Unbound, which looks them up from the root servers itself and checks DNSSEC signatures. The ISP gateway can't hand out a custom DNS server, so I turned its DHCP off and Pi-hole now gives every device its address, gateway and DNS server.",
       "roadblocks": [
@@ -116,185 +134,392 @@
       ]
     },
     {
+      "id": "tailscale",
       "date": "Dec 2026",
       "track": "Homelab",
       "status": "Completed",
       "title": "Tailscale remote access",
+      "short": "Tailscale",
       "summary": "Encrypted access to the whole lab from anywhere with no open ports, plus ad blocking on my phone away from home.",
       "detail": "Tailscale puts my devices on a private encrypted network built on WireGuard, with no ports opened on the gateway. The Pi acts as a subnet router, so from my phone on cellular I can reach the Proxmox web page and anything else on the home network. My phone also uses Pi-hole as its DNS server through Tailscale, so ads stay blocked away from home.",
       "roadblocks": [
         "At first I could reach only the Pi. Only devices running Tailscale join the network, which led me to set the Pi up as a subnet router for the rest of the house.",
         "Pi-hole ignored lookups from the phone, because local-only mode drops queries that arrive over Tailscale. Allowing all origins is safe here because the gateway doesn't forward port 53.",
         "The phone kept using its old DNS until I reconnected Tailscale."
+      ],
+      "needs": [
+        "pihole"
       ]
     },
     {
-      "track": "Education & certs",
+      "id": "aas",
+      "track": "Schooling",
       "status": "In progress",
       "title": "Computer Networking & Cybersecurity, A.A.S., Delgado",
-      "summary": "Expected completion January 2028."
+      "short": "A.A.S. degree",
+      "summary": "Four semesters of about four classes each. Expected graduation: December 2027.",
+      "needs": [
+        "delgado-1"
+      ]
     },
     {
-      "track": "Education & certs",
+      "id": "delgado-2",
+      "date": "Spring 2027",
+      "track": "Schooling",
+      "status": "Planned",
+      "title": "Spring 2027 at Delgado Community College",
+      "short": "Spring 2027",
+      "summary": "Four classes.",
+      "classes": [
+        {
+          "code": "CNCY 111",
+          "name": "Survey of Operating Systems"
+        },
+        {
+          "code": "CITS 131",
+          "name": "Python Programming Logic"
+        },
+        {
+          "code": "CNCY 131",
+          "name": "I.T. Hardware Support"
+        },
+        {
+          "code": "CNCY 141",
+          "name": "Windows Server"
+        }
+      ],
+      "needs": [
+        "aas"
+      ]
+    },
+    {
+      "id": "delgado-3",
+      "date": "Summer 2027",
+      "track": "Schooling",
+      "status": "Planned",
+      "title": "Summer 2027 at Delgado Community College",
+      "short": "Summer 2027",
+      "summary": "Four classes. Cloud Computing moved here from fall to even out the load.",
+      "classes": [
+        {
+          "code": "CNCY 132",
+          "name": "I.T. Software Support"
+        },
+        {
+          "code": "CNCY 221",
+          "name": "Linux System Administration"
+        },
+        {
+          "code": "CNCY 151",
+          "name": "Cyber Security I"
+        },
+        {
+          "code": "CITS 116",
+          "name": "Cloud Computing Foundations"
+        }
+      ],
+      "needs": [
+        "delgado-2"
+      ]
+    },
+    {
+      "id": "delgado-4",
+      "date": "Fall 2027",
+      "track": "Schooling",
+      "status": "Planned",
+      "title": "Fall 2027 at Delgado Community College",
+      "short": "Fall 2027",
+      "summary": "Four classes, then the A.A.S. in December 2027.",
+      "classes": [
+        {
+          "code": "CNCY 153",
+          "name": "Cyber Security II"
+        },
+        {
+          "code": "CNCY 211",
+          "name": "Virtual Computer Systems"
+        },
+        {
+          "code": "CNCY 241",
+          "name": "Networking II"
+        },
+        {
+          "code": "CNCY 251",
+          "name": "Ethical Hacking and Network Defense"
+        }
+      ],
+      "needs": [
+        "delgado-3"
+      ]
+    },
+    {
+      "id": "thm-paths",
+      "track": "Schooling",
       "status": "In progress",
       "title": "TryHackMe: Cyber Security 101, then SOC Level 1",
-      "summary": "Working through the paths, with progress linked from this site."
+      "short": "TryHackMe paths",
+      "summary": "Working through the paths, with progress linked from this site.",
+      "needs": [
+        "lsu-bootcamp"
+      ]
     },
     {
+      "id": "wireguard",
       "track": "Homelab",
       "status": "In progress",
       "title": "WireGuard VPN on the Pi",
-      "summary": "Self-hosted VPN with my own keys, port forward and NAT, turned on only when I'm practicing."
+      "short": "WireGuard VPN",
+      "summary": "Self-hosted VPN with my own keys, port forward and NAT, turned on only when I'm practicing.",
+      "needs": [
+        "tailscale"
+      ]
     },
     {
+      "id": "nas-mirror",
       "track": "Homelab",
       "status": "In progress",
       "title": "NAS mirror",
-      "summary": "A second 8 TB drive to be added as a mirror."
+      "short": "NAS mirror",
+      "summary": "A second 8 TB drive to be added as a mirror.",
+      "needs": [
+        "proxmox-nas"
+      ]
     },
     {
-      "track": "Projects",
+      "id": "lol-stats",
+      "track": "Personal Projects",
       "status": "In progress",
       "title": "League of Legends stats page",
+      "short": "LoL stats page",
       "summary": "Riot API data fetched by a scheduled GitHub Action, so the API key never reaches the browser.",
       "writeup": "projects/league-sandbox/"
     },
     {
-      "track": "Projects",
+      "id": "powershell",
+      "track": "Personal Projects",
       "status": "In progress",
       "title": "PowerShell user-account automation",
+      "short": "PowerShell accounts",
       "summary": "Scripts that create and manage Windows user accounts the way a help desk would."
     },
     {
+      "id": "redesign",
       "track": "Website",
       "status": "In progress",
       "title": "Site redesign",
+      "short": "Site redesign",
       "summary": "Professional rebuild of this site: Study page, Roadmap page, and project write-ups."
     },
     {
+      "id": "uptime-kuma",
       "track": "Homelab",
       "status": "Planned",
       "title": "Uptime Kuma",
-      "summary": "Monitoring dashboard on the Pi that alerts me when Proxmox, the NAS, Pi-hole or this site goes down."
+      "short": "Uptime Kuma",
+      "summary": "Monitoring dashboard on the Pi that alerts me when Proxmox, the NAS, Pi-hole or this site goes down.",
+      "needs": [
+        "pihole"
+      ]
     },
     {
+      "id": "switch",
       "track": "Homelab",
       "status": "Planned",
       "title": "Cisco Catalyst 2960-X switch",
+      "short": "2960-X switch",
       "summary": "Managed switch for VLANs and port mirroring, configured through the IOS command line.",
       "waitsOn": "Purchase"
     },
     {
+      "id": "ups",
       "track": "Homelab",
       "status": "Planned",
       "title": "UPS with automatic shutdown",
+      "short": "UPS + auto shutdown",
       "summary": "Battery backup that tells Proxmox to shut down cleanly in an outage (NUT over USB).",
-      "waitsOn": "Purchase"
+      "waitsOn": "Purchase",
+      "needs": [
+        "proxmox-nas"
+      ]
     },
     {
+      "id": "jellyfin",
       "track": "Homelab",
       "status": "Planned",
       "title": "Jellyfin and personal cloud",
-      "summary": "Media and file server on Proxmox, with Tailscale on Jellyfin so family can reach only that."
+      "short": "Jellyfin + cloud",
+      "summary": "Media and file server on Proxmox, with Tailscale on Jellyfin so family can reach only that.",
+      "needs": [
+        "proxmox-nas",
+        "tailscale"
+      ]
     },
     {
+      "id": "opnsense",
       "track": "Homelab",
       "status": "Planned",
       "title": "OPNsense firewall",
+      "short": "OPNsense firewall",
       "summary": "Firewall VM routing separate VLANs over one Ethernet port (router-on-a-stick).",
-      "waitsOn": "Switch"
+      "waitsOn": "Switch",
+      "needs": [
+        "switch",
+        "proxmox-nas"
+      ]
     },
     {
+      "id": "wazuh",
       "track": "Homelab",
       "status": "Planned",
       "title": "Wazuh SIEM",
-      "summary": "Central log collection and alerting for the whole lab."
+      "short": "Wazuh SIEM",
+      "summary": "Central log collection and alerting for the whole lab.",
+      "needs": [
+        "proxmox-nas"
+      ]
     },
     {
+      "id": "opencanary",
       "track": "Homelab",
       "status": "Planned",
       "title": "OpenCanary honeypot",
+      "short": "OpenCanary",
       "summary": "Fake SSH, SMB and web services on the Pi that alert on any touch, feeding Wazuh.",
-      "waitsOn": "Wazuh"
+      "waitsOn": "Wazuh",
+      "needs": [
+        "wazuh",
+        "pihole"
+      ]
     },
     {
+      "id": "ids-sensor",
       "track": "Homelab",
       "status": "Planned",
       "title": "Suricata/Zeek network sensor",
+      "short": "Suricata / Zeek",
       "summary": "Watches a mirrored copy of network traffic and sends alerts to the SIEM.",
-      "waitsOn": "Switch, Wazuh"
+      "waitsOn": "Switch, Wazuh",
+      "needs": [
+        "switch",
+        "wazuh"
+      ]
     },
     {
+      "id": "wireshark",
       "track": "Homelab",
       "status": "Planned",
       "title": "Wireshark packet-capture lab",
+      "short": "Wireshark lab",
       "summary": "Capturing and reading real traffic from the lab.",
-      "waitsOn": "Switch"
+      "waitsOn": "Switch",
+      "needs": [
+        "switch"
+      ]
     },
     {
+      "id": "red-blue",
       "track": "Homelab",
       "status": "Planned",
       "title": "Red team / blue team VM",
+      "short": "Red / blue team VM",
       "summary": "A friend attacks a lab VM while I defend it, then I document what happened.",
-      "waitsOn": "Wazuh"
+      "waitsOn": "Wazuh",
+      "needs": [
+        "wazuh"
+      ]
     },
     {
+      "id": "iot",
       "track": "Homelab",
       "status": "Planned",
       "title": "IoT devices in the lab",
-      "summary": "Bringing devices like the Nanoleaf panels under homelab management."
+      "short": "IoT in the lab",
+      "summary": "Bringing devices like the Nanoleaf panels under homelab management.",
+      "needs": [
+        "nanoleaf"
+      ]
     },
     {
-      "track": "Education & certs",
+      "id": "secplus",
+      "track": "Schooling",
       "status": "Planned",
       "title": "CompTIA Security+",
-      "summary": "Next certification after TryHackMe's SOC path."
+      "short": "Security+",
+      "summary": "Next certification after TryHackMe's SOC path.",
+      "needs": [
+        "thm-paths"
+      ]
     },
     {
-      "track": "Education & certs",
+      "id": "sal1",
+      "track": "Schooling",
       "status": "Planned",
       "title": "TryHackMe SAL1",
+      "short": "TryHackMe SAL1",
       "summary": "Hands-on security analyst certification.",
-      "waitsOn": "SOC Level 1"
+      "waitsOn": "SOC Level 1",
+      "needs": [
+        "thm-paths"
+      ]
     },
     {
-      "track": "Education & certs",
+      "id": "lsu-transfer",
+      "track": "Schooling",
       "status": "Planned",
       "title": "Transfer to LSU",
+      "short": "Transfer to LSU",
       "summary": "Double major: Computer Science (Cybersecurity concentration) and Business Administration.",
-      "waitsOn": "A.A.S."
+      "waitsOn": "A.A.S.",
+      "needs": [
+        "delgado-4"
+      ],
+      "date": "Spring 2028"
     },
     {
-      "track": "Work",
-      "status": "Planned",
-      "title": "First IT role",
-      "summary": "Entry-level IT or help desk, growing toward system, network or IT administration."
-    },
-    {
+      "id": "study-additions",
       "track": "Website",
       "status": "Planned",
       "title": "Study page additions",
-      "summary": "Ports matching game, and routing and cabling deep dives."
+      "short": "Study additions",
+      "summary": "Ports matching game, and routing and cabling deep dives.",
+      "needs": [
+        "redesign"
+      ]
     },
     {
+      "id": "scenarios",
       "track": "Website",
       "status": "Planned",
       "title": "Interactive hacking scenarios",
+      "short": "Hacking scenarios",
       "summary": "Choose-your-path challenges from beginner to advanced, with a study mode.",
-      "waitsOn": "Study page"
+      "waitsOn": "Study page",
+      "needs": [
+        "study-additions"
+      ]
     },
     {
+      "id": "thm-progress",
       "track": "Website",
       "status": "Planned",
       "title": "TryHackMe progress",
-      "summary": "Live link to my TryHackMe profile and progress."
+      "short": "TryHackMe progress",
+      "summary": "Live link to my TryHackMe profile and progress.",
+      "needs": [
+        "thm-paths"
+      ]
     },
     {
+      "id": "lock-in",
       "track": "Website",
       "status": "Planned",
       "title": "\"Lock in!\" button",
+      "short": "\"Lock in!\" button",
       "summary": "A button visitors press that sends me a message automatically.",
-      "waitsOn": "A backend"
+      "waitsOn": "A backend",
+      "needs": [
+        "redesign"
+      ]
     }
   ]
 }
