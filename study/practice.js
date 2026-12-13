@@ -54,6 +54,67 @@
     return box;
   }
 
+  // ---------- A flashcard that turns over ----------
+  // Both faces are built up front and stacked in one grid cell, so the card is as tall as its taller
+  // face and the text never changes mid-turn. turn(true) shows the back with a 3D flip. show(fill, dir)
+  // moves to another card: it snaps back to the front without animating (so the next card's answer
+  // never shows during a flip), fills both faces, and slides the card in from dir ('next' or 'prev').
+  // A horizontal swipe calls onSwipe('next' | 'prev') instead of flipping.
+  function flipCard(className, onSwipe) {
+    const card = el('button', 'flashcard' + (className ? ` ${className}` : ''));
+    card.type = 'button';
+    const inner = el('span', 'flip-inner');
+    const face = (which) => {
+      const f = el('span', `flip-face flip-${which}`);
+      f.append(el('span', 'flashcard-side'), el('span', 'flashcard-text'));
+      return f;
+    };
+    const front = face('front');
+    const back = face('back');
+    inner.append(front, back);
+    card.appendChild(inner);
+    let flipped = false;
+    let label = () => '';
+
+    function turn(on) {
+      flipped = on;
+      card.classList.toggle('is-flipped', on);
+      front.setAttribute('aria-hidden', String(on));
+      back.setAttribute('aria-hidden', String(!on));
+      const f = on ? back : front;
+      card.setAttribute('aria-label', `${f.firstChild.textContent}: ${f.lastChild.textContent}. ${on ? 'Press to see the front.' : 'Press to flip.'}`);
+    }
+    function show(fill, dir) {
+      card.classList.add('no-turn');
+      turn(false);
+      fill(front.firstChild, front.lastChild, back.firstChild, back.lastChild);
+      turn(false); // again, now the faces have their text, for the label
+      void card.offsetWidth; // apply the unflipped state before turning transitions back on
+      card.classList.remove('no-turn', 'slide-next', 'slide-prev');
+      if (dir) {
+        void card.offsetWidth; // restart the slide if it's already running
+        card.classList.add(`slide-${dir}`);
+      }
+    }
+    card.addEventListener('animationend', () => card.classList.remove('slide-next', 'slide-prev'));
+
+    // Swipe left for the next card, right for the previous one. A swipe doesn't also flip.
+    let startX = null;
+    let swiped = false;
+    card.addEventListener('pointerdown', (e) => { startX = e.clientX; swiped = false; });
+    card.addEventListener('pointerup', (e) => {
+      if (startX == null || !onSwipe) return;
+      const dx = e.clientX - startX;
+      startX = null;
+      if (Math.abs(dx) > 50) { swiped = true; onSwipe(dx < 0 ? 'next' : 'prev'); }
+    });
+    card.addEventListener('click', (e) => {
+      if (swiped) { swiped = false; e.preventDefault(); return; }
+      turn(!flipped);
+    });
+    return { card, turn, show, isFlipped: () => flipped };
+  }
+
   function start(root, data, opts) {
     const p = data.practice || {};
     const learnScene = data.learn && data.learn.scene;
@@ -308,36 +369,42 @@
     // ---------- Flashcards: term on the front, definition on the back ----------
     function flash(panel, card, answered) {
       panel.appendChild(el('h3', null, 'Flashcards'));
-      panel.appendChild(el('p', 'muted', 'Press the card to flip it. These aren\'t scored.'));
+      panel.appendChild(el('p', 'muted', 'Press the card (or Space) to flip it. ← → move between cards. These aren\'t scored.'));
       let at = 0;
-      let flipped = false;
-      const front = el('button', 'flashcard');
-      front.type = 'button';
-      const side = el('span', 'flashcard-side');
-      const text = el('span', 'flashcard-text');
-      front.append(side, text);
+      const fc = flipCard(null, (dir) => move(dir === 'next' ? 1 : -1));
       const nav = el('div', 'flash-nav');
       const prev = button('← Previous', 'btn');
       const count = el('span', 'muted');
       const nextCard = button('Next card →', 'btn');
       nav.append(prev, count, nextCard);
 
-      function draw() {
-        const fc = card.deck[at];
-        side.textContent = flipped ? 'Definition' : 'Term';
-        text.textContent = flipped ? fc.back : fc.front;
-        front.setAttribute('aria-label', `${flipped ? 'Definition' : 'Term'}: ${text.textContent}. Press to flip.`);
-        front.classList.toggle('is-flipped', flipped);
+      function draw(dir) {
+        const c = card.deck[at];
+        fc.show((frontSide, frontText, backSide, backText) => {
+          frontSide.textContent = 'Term';
+          frontText.textContent = c.front;
+          backSide.textContent = 'Definition';
+          backText.textContent = c.back;
+        }, dir);
         count.textContent = `${at + 1} of ${card.deck.length}`;
         prev.disabled = at === 0;
         nextCard.disabled = at === card.deck.length - 1;
         if (at === card.deck.length - 1) answered(0); // seen them all: unlock the results button
       }
-      front.addEventListener('click', () => { flipped = !flipped; draw(); });
-      prev.addEventListener('click', () => { at--; flipped = false; draw(); });
-      nextCard.addEventListener('click', () => { at++; flipped = false; draw(); });
+      function move(by) {
+        const to = at + by;
+        if (to < 0 || to >= card.deck.length) return;
+        at = to;
+        draw(by > 0 ? 'next' : 'prev');
+      }
+      prev.addEventListener('click', () => move(-1));
+      nextCard.addEventListener('click', () => move(1));
+      panel.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); move(e.key === 'ArrowRight' ? 1 : -1); }
+      });
       draw();
-      panel.append(front, nav);
+      panel.append(fc.card, nav);
     }
 
     // ---------- Results ----------
@@ -483,103 +550,170 @@
     }
 
     // ---------- Flashcards with "Got it" and "Review again" ----------
-    // practice.deck: { faces: [{ id, label, front(row) }], back(row) => [{ label, text }] }
-    // The visitor picks which face is on the front. "Review again" puts the card back a few cards
-    // later and marks it missed (shared with the matching game); "Got it" takes it out of the deck.
+    // practice.deck: { faces: [{ id, label, front(row) }], back(row) => [{ label, text, face }], rows }
+    // The visitor picks which face is on the front, and moves through the deck with Previous and
+    // Next (or the arrow keys, or a swipe). "Got it" and "Review again" mark the card and move on;
+    // a mark can be changed by going back. "Review again" also marks the card missed (shared with
+    // the matching game), so it comes up first next time. At the end, the cards marked "Review again"
+    // can be gone through on their own.
     // practice.deck: 'terms' builds the deck from the topic's key terms (term on one side,
     // definition on the other), so every term gets a flashcard without writing them twice.
+    // Keys: ← → move, Space or Enter flips (on the card), G got it, R review again.
     function deckTab(holder) {
       const d = p.deck === 'terms' ? termsDeck() : p.deck;
       const rowsFor = () => (d.rows ? d.rows : items());
       const memory = StudyMemory.forTopic(data.id);
       let face = d.faces[0];
-      let queue = [];
-      let flipped = false;
-      let got = 0;
-      let again = 0;
+      let order = [];               // the cards in this run, in order
+      let at = 0;                   // the card showing; order.length means the end summary
+      const marks = new Map();      // card id -> 'got' | 'again'
 
       const top = el('div', 'deck-top');
       const faceLabel = el('label', 'deck-face');
       faceLabel.appendChild(el('span', null, 'Front of card'));
       const faceSelect = el('select');
       d.faces.forEach((f, i) => { faceSelect.appendChild(el('option', null, f.label)).value = String(i); });
-      faceSelect.addEventListener('change', () => { face = d.faces[Number(faceSelect.value)]; restart(); });
+      faceSelect.addEventListener('change', () => { face = d.faces[Number(faceSelect.value)]; draw(); });
       faceLabel.appendChild(faceSelect);
       const count = el('p', 'deck-count');
       count.setAttribute('aria-live', 'polite');
       top.append(faceLabel, count);
 
-      const card = el('button', 'flashcard deck-card');
-      card.type = 'button';
-      const side = el('span', 'flashcard-side');
-      const text = el('span', 'flashcard-text');
-      card.append(side, text);
-      card.addEventListener('click', () => { flipped = !flipped; draw(); });
+      // One dot per card: where you are, and how each card is marked. Clicking a dot jumps to it.
+      const dots = el('div', 'deck-dots');
+      dots.setAttribute('aria-hidden', 'true');
+
+      const fc = flipCard('deck-card', (dir) => move(dir === 'next' ? 1 : -1));
+      const mark = el('span', 'deck-mark');
 
       const actions = el('div', 'deck-actions');
+      const prevBtn = button('← Previous', 'btn');
       const reviewBtn = button('Review again', 'btn');
       const gotBtn = button('Got it', 'btn btn-primary');
-      actions.append(reviewBtn, gotBtn);
+      const nextBtn = button('Next →', 'btn');
+      reviewBtn.setAttribute('aria-keyshortcuts', 'R');
+      gotBtn.setAttribute('aria-keyshortcuts', 'G');
+      const markBtns = el('div', 'deck-marks');
+      markBtns.append(reviewBtn, gotBtn);
+      actions.append(prevBtn, markBtns, nextBtn);
+      const keysHint = el('p', 'muted deck-keys', 'Keys: ← → move · Space flips · G got it · R review again. On a phone, swipe the card.');
       const done = el('div', 'deck-done');
-      holder.append(top, card, actions, done);
+      const cardWrap = el('div', 'deck-stage');
+      cardWrap.append(fc.card, mark);
+      holder.append(top, dots, cardWrap, actions, keysHint, done);
 
       // Cards being relearned come first, then the rest, each group shuffled.
-      function restart() {
-        const rows = rowsFor();
-        queue = shuffle(rows.filter((r) => memory.isMissed(r.id))).concat(shuffle(rows.filter((r) => !memory.isMissed(r.id))));
-        got = 0;
-        again = 0;
-        flipped = false;
-        draw();
+      function restart(rows) {
+        const all = rows || rowsFor();
+        order = shuffle(all.filter((r) => memory.isMissed(r.id))).concat(shuffle(all.filter((r) => !memory.isMissed(r.id))));
+        marks.clear();
+        at = 0;
+        draw('next');
       }
 
-      function draw() {
-        const row = queue[0];
-        card.hidden = actions.hidden = !row;
-        done.hidden = Boolean(row);
-        count.textContent = `${queue.length} card${queue.length === 1 ? '' : 's'} left · ${got} got · ${again} to review again`;
-        if (!row) {
-          done.replaceChildren(el('h3', null, 'Deck finished'), el('p', null, `You went through all ${got} cards.${again ? ` ${again} needed another look; they'll come up first next time and more often in the matching game until you get them 3 times in a row.` : ''}`));
-          const restartBtn = button('Start over', 'btn btn-primary');
-          restartBtn.addEventListener('click', () => { restart(); card.focus(); });
-          done.appendChild(restartBtn);
-          return;
-        }
-        card.classList.toggle('is-flipped', flipped);
-        side.textContent = flipped ? 'Answer' : face.label;
-        text.replaceChildren();
-        if (!flipped) {
-          text.textContent = face.front(row);
-        } else {
+      function tally() {
+        let got = 0;
+        let again = 0;
+        for (const m of marks.values()) { if (m === 'got') got++; else again++; }
+        return { got, again };
+      }
+
+      function drawDots() {
+        dots.replaceChildren(...order.map((row, i) => {
+          const dot = el('span', 'deck-dot' + (marks.has(row.id) ? ` is-${marks.get(row.id)}` : '') + (i === at ? ' is-here' : ''));
+          dot.addEventListener('click', () => { if (i !== at) { const dir = i > at ? 'next' : 'prev'; at = i; draw(dir); } });
+          return dot;
+        }));
+      }
+
+      function draw(dir) {
+        const row = order[at];
+        const { got, again } = tally();
+        const ended = !row;
+        cardWrap.hidden = actions.hidden = keysHint.hidden = ended;
+        done.hidden = !ended;
+        drawDots();
+        count.textContent = ended ? `${order.length} cards · ${got} got · ${again} to review`
+          : `Card ${at + 1} of ${order.length} · ${got} got · ${again} to review`;
+        if (ended) return drawDone(got, again);
+
+        fc.show((frontSide, frontText, backSide, backText) => {
+          frontSide.textContent = face.label;
+          frontText.textContent = face.front(row);
+          backSide.textContent = 'Answer';
+          backText.replaceChildren();
           for (const line of d.back(row).filter((l) => l.face !== face.id)) {
             const span = el('span', 'flash-line');
             span.append(el('span', 'flash-label', line.label + ': '), document.createTextNode(line.text));
-            text.appendChild(span);
+            backText.appendChild(span);
           }
-        }
-        card.setAttribute('aria-label', `${side.textContent}: ${text.textContent}. ${flipped ? 'Press to see the front.' : 'Press to flip.'}`);
-        if (memory.isMissed(row.id)) count.textContent += ' · this one was missed before';
+        }, dir);
+        const m = marks.get(row.id);
+        mark.className = 'deck-mark' + (m ? ` is-${m}` : '');
+        mark.textContent = m === 'got' ? '✓ Got it' : m === 'again' ? '↻ Review again' : memory.isMissed(row.id) ? 'Missed before' : '';
+        gotBtn.setAttribute('aria-pressed', String(m === 'got'));
+        reviewBtn.setAttribute('aria-pressed', String(m === 'again'));
+        prevBtn.disabled = at === 0;
+        nextBtn.textContent = at === order.length - 1 ? 'Finish →' : 'Next →';
       }
 
-      gotBtn.addEventListener('click', () => {
-        const row = queue.shift();
-        memory.hit(row.id);
-        got++;
-        flipped = false;
-        draw();
-        (queue.length ? card : done.querySelector('button')).focus();
-      });
-      reviewBtn.addEventListener('click', () => {
-        const row = queue.shift();
-        memory.miss(row.id);
-        again++;
-        queue.splice(Math.min(3, queue.length), 0, row); // back in, three cards later
-        flipped = false;
-        draw();
-        card.focus();
-      });
+      function drawDone(got, again) {
+        const missed = order.filter((r) => marks.get(r.id) === 'again');
+        const unmarked = order.length - got - again;
+        done.replaceChildren(
+          el('h3', null, 'Deck finished'),
+          el('p', null, `${got} of ${order.length} marked Got it.`
+            + (again ? ` ${again} to review again: they'll come up first next time, and more often in the matching game until you get them 3 times in a row.` : '')
+            + (unmarked ? ` ${unmarked} left unmarked.` : '')),
+        );
+        const row = el('div', 'practice-actions');
+        if (missed.length) {
+          const reviewMissed = button(`Review the ${missed.length} again`, 'btn btn-primary');
+          reviewMissed.addEventListener('click', () => { restart(missed); fc.card.focus(); });
+          row.appendChild(reviewMissed);
+        }
+        const restartBtn = button('Start over', missed.length ? 'btn' : 'btn btn-primary');
+        restartBtn.addEventListener('click', () => { restart(); fc.card.focus(); });
+        const backBtn = button('← Back to the last card', 'btn');
+        backBtn.addEventListener('click', () => { move(-1); fc.card.focus(); });
+        row.append(restartBtn, backBtn);
+        done.appendChild(row);
+      }
 
+      function move(by) {
+        const to = at + by;
+        if (to < 0 || to > order.length) return;
+        at = to;
+        draw(by > 0 ? 'next' : 'prev');
+        if (at === order.length) done.querySelector('button').focus();
+      }
+
+      function setMark(kind) {
+        const row = order[at];
+        if (!row) return;
+        marks.set(row.id, kind);
+        if (kind === 'got') memory.hit(row.id); else memory.miss(row.id);
+        move(1);
+        if (at < order.length) fc.card.focus();
+      }
+
+      prevBtn.addEventListener('click', () => move(-1));
+      nextBtn.addEventListener('click', () => move(1));
+      gotBtn.addEventListener('click', () => setMark('got'));
+      reviewBtn.addEventListener('click', () => setMark('again'));
+
+      const onKey = (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, select, textarea') || !order[at] && e.key !== 'ArrowLeft') return;
+        const k = e.key.toLowerCase();
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') move(e.key === 'ArrowRight' ? 1 : -1);
+        else if (k === 'g') setMark('got');
+        else if (k === 'r') setMark('again');
+        else return;
+        e.preventDefault();
+      };
+      holder.addEventListener('keydown', onKey);
       restart();
+      return () => holder.removeEventListener('keydown', onKey);
     }
 
     // The key terms as a deck. Ids start with "term:" so they never clash with item ids.
