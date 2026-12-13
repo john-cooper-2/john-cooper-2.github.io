@@ -65,6 +65,7 @@
                 <label><span>Format</span><select id="filter-format"></select></label>
               </div>
               <label class="filter-check"><input type="checkbox" id="filter-hide-known"> Hide topics I've marked "Got it"</label>
+              <label class="filter-check"><input type="checkbox" id="filter-only-improve"> Only topics flagged "Improve"</label>
               <p class="filter-status" aria-live="polite"><span id="filter-count"></span> <button type="button" class="filter-clear" id="filter-clear" hidden>Clear filters</button></p>
             </div>
           </div>
@@ -81,6 +82,10 @@
           <!-- The visitor's own mark that they understand this topic. Saved in this browser. -->
           <label class="got-it" title="Mark this topic as understood. Only you see it, in this browser.">
             <input type="checkbox" id="got-it"> <span>Got it</span>
+          </label>
+          <!-- The visitor's own flag that this topic's material or layout needs improving. Saved in this browser. -->
+          <label class="improve" title="Flag this topic: the material or the way it's shown needs improving. Only you see it, in this browser.">
+            <input type="checkbox" id="improve"> <span>Improve</span>
           </label>
           <!-- Focus mode: the window fills the screen, so the diagram is bigger and the caption stays in view. -->
           <button type="button" class="focus-btn" id="focus-toggle" aria-pressed="false" aria-keyshortcuts="F" title="Focus mode (F)">
