@@ -3,7 +3,7 @@
     {
       "id": "opspark-course",
       "date": "2018 – 2020",
-      "track": "Schooling",
+      "track": "Education",
       "status": "Completed",
       "title": "Operation Spark Fundamentals, Advanced & Immersion",
       "short": "OpSpark Immersion",
@@ -13,7 +13,7 @@
     {
       "id": "opspark-cert",
       "date": "2020",
-      "track": "Schooling",
+      "track": "Education",
       "status": "Completed",
       "title": "Software & Web Development, Levels 1–3",
       "short": "Web Dev Levels 1–3",
@@ -25,7 +25,7 @@
     {
       "id": "lsu-bootcamp",
       "date": "2024",
-      "track": "Schooling",
+      "track": "Education",
       "status": "Completed",
       "title": "LSU Cybersecurity Bootcamp",
       "short": "LSU Cyber Bootcamp",
@@ -34,7 +34,7 @@
     {
       "id": "delgado-1",
       "date": "Fall 2026",
-      "track": "Schooling",
+      "track": "Education",
       "status": "Completed",
       "title": "Fall 2026 at Delgado Community College",
       "short": "Fall 2026",
@@ -153,7 +153,7 @@
     },
     {
       "id": "aas",
-      "track": "Schooling",
+      "track": "Education",
       "status": "In progress",
       "title": "Computer Networking & Cybersecurity, A.A.S., Delgado",
       "short": "A.A.S. degree",
@@ -165,7 +165,7 @@
     {
       "id": "delgado-2",
       "date": "Spring 2027",
-      "track": "Schooling",
+      "track": "Education",
       "status": "Planned",
       "title": "Spring 2027 at Delgado Community College",
       "short": "Spring 2027",
@@ -195,7 +195,7 @@
     {
       "id": "delgado-3",
       "date": "Summer 2027",
-      "track": "Schooling",
+      "track": "Education",
       "status": "Planned",
       "title": "Summer 2027 at Delgado Community College",
       "short": "Summer 2027",
@@ -225,11 +225,11 @@
     {
       "id": "delgado-4",
       "date": "Fall 2027",
-      "track": "Schooling",
+      "track": "Education",
       "status": "Planned",
       "title": "Fall 2027 at Delgado Community College",
       "short": "Fall 2027",
-      "summary": "Four classes, then the A.A.S. in December 2027.",
+      "summary": "Four classes, the last before graduation.",
       "classes": [
         {
           "code": "CNCY 153",
@@ -253,14 +253,265 @@
       ]
     },
     {
-      "id": "thm-paths",
-      "track": "Schooling",
+      "id": "graduation",
+      "date": "Dec 2027",
+      "track": "Education",
+      "status": "Planned",
+      "title": "Graduate from Delgado with the A.A.S.",
+      "short": "Graduation",
+      "summary": "Associate of Applied Science in Computer Networking & Cybersecurity.",
+      "needs": [
+        "delgado-4"
+      ]
+    },
+    {
+      "id": "thm-cs101",
+      "track": "Education",
       "status": "In progress",
-      "title": "TryHackMe: Cyber Security 101, then SOC Level 1",
-      "short": "TryHackMe paths",
-      "summary": "Working through the paths, with progress linked from this site.",
+      "title": "TryHackMe: Cyber Security 101",
+      "short": "TryHackMe Cyber Security 101",
+      "summary": "Beginner path: Linux, Windows, networking, cryptography, then offensive and defensive tools.",
+      "modules": [
+        {
+          "name": "Start Your Cyber Security Journey",
+          "rooms": [
+            {
+              "name": "Offensive Security Intro",
+              "progress": 100
+            },
+            {
+              "name": "Defensive Security Intro",
+              "progress": 100
+            },
+            {
+              "name": "Search Skills",
+              "progress": 100
+            }
+          ]
+        },
+        {
+          "name": "Linux Fundamentals",
+          "rooms": [
+            {
+              "name": "Linux Fundamentals Part 1",
+              "progress": 100
+            },
+            {
+              "name": "Linux Fundamentals Part 2",
+              "progress": 36
+            },
+            {
+              "name": "Linux Fundamentals Part 3"
+            }
+          ]
+        },
+        {
+          "name": "Windows and AD Fundamentals",
+          "rooms": [
+            {
+              "name": "Windows Fundamentals 1"
+            },
+            {
+              "name": "Windows Fundamentals 2"
+            },
+            {
+              "name": "Windows Fundamentals 3"
+            },
+            {
+              "name": "Active Directory Basics"
+            }
+          ]
+        },
+        {
+          "name": "Command Line",
+          "rooms": [
+            {
+              "name": "Windows Command Line"
+            },
+            {
+              "name": "Windows PowerShell"
+            },
+            {
+              "name": "Linux Shells"
+            }
+          ]
+        },
+        {
+          "name": "Networking",
+          "rooms": [
+            {
+              "name": "Networking Concepts"
+            },
+            {
+              "name": "Networking Essentials"
+            },
+            {
+              "name": "Networking Core Protocols"
+            },
+            {
+              "name": "Networking Secure Protocols"
+            },
+            {
+              "name": "Wireshark: The Basics"
+            },
+            {
+              "name": "Tcpdump: The Basics"
+            },
+            {
+              "name": "Nmap: The Basics"
+            }
+          ]
+        },
+        {
+          "name": "Cryptography",
+          "rooms": [
+            {
+              "name": "Cryptography Basics"
+            },
+            {
+              "name": "Public Key Cryptography Basics"
+            },
+            {
+              "name": "Hashing Basics"
+            },
+            {
+              "name": "John the Ripper: The Basics"
+            }
+          ]
+        },
+        {
+          "name": "Exploitation Basics",
+          "rooms": [
+            {
+              "name": "Moniker Link (CVE-2024-21413)"
+            },
+            {
+              "name": "Metasploit: Introduction"
+            },
+            {
+              "name": "Metasploit: Exploitation"
+            },
+            {
+              "name": "Metasploit: Meterpreter"
+            },
+            {
+              "name": "Blue"
+            }
+          ]
+        },
+        {
+          "name": "Web Hacking",
+          "rooms": [
+            {
+              "name": "Web Application Basics"
+            },
+            {
+              "name": "JavaScript Essentials"
+            },
+            {
+              "name": "SQL Fundamentals"
+            },
+            {
+              "name": "Burp Suite: The Basics"
+            }
+          ]
+        },
+        {
+          "name": "Offensive Security Tooling",
+          "rooms": [
+            {
+              "name": "Hydra"
+            },
+            {
+              "name": "Gobuster: The Basics"
+            },
+            {
+              "name": "Shells Overview"
+            },
+            {
+              "name": "SQLMap: The Basics"
+            }
+          ]
+        },
+        {
+          "name": "Defensive Security",
+          "rooms": [
+            {
+              "name": "SOC Fundamentals"
+            },
+            {
+              "name": "Digital Forensics Fundamentals"
+            },
+            {
+              "name": "Incident Response Fundamentals"
+            },
+            {
+              "name": "Logs Fundamentals"
+            }
+          ]
+        },
+        {
+          "name": "Security Solutions",
+          "rooms": [
+            {
+              "name": "Introduction to SIEM"
+            },
+            {
+              "name": "Firewall Fundamentals"
+            },
+            {
+              "name": "IDS Fundamentals"
+            },
+            {
+              "name": "Vulnerability Scanner Overview"
+            }
+          ]
+        },
+        {
+          "name": "Defensive Security Tooling",
+          "rooms": [
+            {
+              "name": "CyberChef: The Basics"
+            },
+            {
+              "name": "CAPA: The Basics"
+            },
+            {
+              "name": "REMnux: Getting Started"
+            },
+            {
+              "name": "FlareVM: Arsenal of Tools"
+            }
+          ]
+        },
+        {
+          "name": "Build Your Cyber Security Career",
+          "rooms": [
+            {
+              "name": "Security Principles"
+            },
+            {
+              "name": "Careers in Cyber"
+            },
+            {
+              "name": "Training Impact on Teams"
+            }
+          ]
+        }
+      ],
       "needs": [
         "lsu-bootcamp"
+      ]
+    },
+    {
+      "id": "thm-soc1",
+      "track": "Education",
+      "status": "Planned",
+      "title": "TryHackMe: SOC Level 1",
+      "short": "TryHackMe SOC Level 1",
+      "summary": "The analyst path that follows Cyber Security 101.",
+      "needs": [
+        "thm-cs101"
       ]
     },
     {
@@ -447,7 +698,7 @@
       "short": "Security+",
       "summary": "Next certification after TryHackMe's SOC path.",
       "needs": [
-        "thm-paths"
+        "thm-soc1"
       ]
     },
     {
@@ -459,19 +710,18 @@
       "summary": "Hands-on security analyst certification.",
       "waitsOn": "SOC Level 1",
       "needs": [
-        "thm-paths"
+        "thm-soc1"
       ]
     },
     {
       "id": "lsu-transfer",
-      "track": "Schooling",
+      "track": "Education",
       "status": "Planned",
       "title": "Transfer to LSU",
       "short": "Transfer to LSU",
       "summary": "Double major: Computer Science (Cybersecurity concentration) and Business Administration.",
-      "waitsOn": "A.A.S.",
       "needs": [
-        "delgado-4"
+        "graduation"
       ],
       "date": "Spring 2028"
     },
@@ -506,7 +756,7 @@
       "short": "TryHackMe progress",
       "summary": "Live link to my TryHackMe profile and progress.",
       "needs": [
-        "thm-paths"
+        "thm-cs101"
       ]
     },
     {
