@@ -339,7 +339,7 @@
 
     // ---------- The roadmap ----------
     // Reads data/roadmap.json and draws it as a branch map: each track is a line running from what's
-    // done, through "You are here", into what's next, and a plan that builds on another plan branches
+    // done, through "I am here", into what's next, and a plan that builds on another plan branches
     // off below it. Phones are too narrow for the map, so they get the line board instead: a section
     // per track and status, with the track's line running behind its stops.
     // Hovering an item shows a quick card; clicking it opens its full details beside it (a sheet at
@@ -643,12 +643,12 @@
       function hereMarker(root, x, y1, y2) {
         svg('line', { x1: x, x2: x, y1, y2, class: 'here-line' }, root);
         svg('rect', { x: x - 50, y: y1, width: 100, height: 20, rx: 10, class: 'here-pill' }, root);
-        text(root, x, y1 + 14, 'YOU ARE HERE', 'here-text');
+        text(root, x, y1 + 14, 'I AM HERE', 'here-text');
       }
       // ---------- Branch map ----------
-      // Each track's line runs from its first completed item, through "You are here", into its current
+      // Each track's line runs from its first completed item, through "I am here", into its current
       // and next items. A plan that builds on another plan leaves the line as a branch below it.
-      // Past items sit just before "You are here", with their dates under their names, so the whole
+      // Past items sit just before "I am here", with their dates under their names, so the whole
       // map fits the page's width.
       function branch(list) {
         const PAD = 30, TOP = 66, ROW = 60, HERE_GAP = 48;
@@ -756,7 +756,7 @@
         const grid = el('div', 'board');
         for (const [, label, cls] of COLS) {
           const h = el('div', `board-head ${cls}`, label);
-          if (cls === 'is-now') h.prepend(el('span', 'board-here', 'YOU ARE HERE'));
+          if (cls === 'is-now') h.prepend(el('span', 'board-here', 'I AM HERE'));
           grid.appendChild(h);
         }
         const firstCells = [];
