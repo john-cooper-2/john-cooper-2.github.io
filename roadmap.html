@@ -302,6 +302,7 @@
          title    the full name;  short: the label on the diagram (keep it under about 24 characters)
          summary  one line
          needs    optional: ids of the items that lead to this one (drawn as the map's branches)
+         mainline optional: true keeps a planned item on its track's main line instead of branching off what it needs
          classes  optional, for semesters: [{ "code": "CNCY 121", "name": "Networking I" }]; code may be ""
          modules  optional, for learning paths: [{ "name": "Linux Fundamentals", "rooms": [{ "name": "...", "progress": 36 }] }]
                   progress is a percent; 100 is done, and leaving it out means not started
@@ -658,7 +659,8 @@
           const future = mine.filter((i) => i.status !== 'Completed')
             .sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status));
           const ahead = new Set(future.map((i) => i.id));
-          const parentOf = (i) => (i.needs || []).find((id) => ahead.has(id));
+          // A mainline item stays on the track's own line even when it needs another plan.
+          const parentOf = (i) => (i.mainline ? undefined : (i.needs || []).find((id) => ahead.has(id)));
           const roots = future.filter((i) => !parentOf(i));
           const kids = (id) => future.filter((i) => parentOf(i) === id);
           const at = new Map(); // id → { col, row }
