@@ -17,18 +17,6 @@ I'm studying computer networking and cybersecurity at Delgado Community College.
 - Hosted on GitHub Pages
 - Custom domain registered through Cloudflare, with DNSSEC, CAA and email-authentication (SPF, DMARC) records
 
-## Running it locally
-
-Clone the repo and open `index.html` in a browser, or serve the folder so relative paths and data files load the same way they do live:
-
-```
-git clone https://github.com/john-cooper-2/john-cooper-2.github.io.git
-cd john-cooper-2.github.io
-python -m http.server 8000
-```
-
-Then visit `http://localhost:8000`.
-
 ## Contact
 
 The best way to reach me is through [LinkedIn](https://www.linkedin.com/in/john-cooper-ii/).
