@@ -868,58 +868,70 @@
       "title": "LSU New Orleans: B.S. in Computer Science (Cybersecurity) and B.S. in Business Administration",
       "short": "Transfer to LSU",
       "summary": "After Delgado, transfer to LSU New Orleans for a double major: Computer Science with the Cybersecurity concentration, and Business Administration.",
-      "areasTitle": "Degree breakdown",
-      "areas": [
+      "mainline": true,
+      "needs": [
+        "graduation"
+      ]
+    },
+    {
+      "id": "lsu-cs",
+      "track": "Education",
+      "status": "Planned",
+      "title": "B.S. in Computer Science, LSU New Orleans",
+      "short": "B.S. CompSci",
+      "summary": "The computer science half of the double major.",
+      "pointsTitle": "What it covers",
+      "points": [
+        "Foundations: software design and development, data structures, assembly language, technical writing, calculus, statistics and discrete structures",
+        "Computer science core: systems programming, theory of computation, algorithms, databases, computer networks, operating systems, computer architecture and computing ethics"
+      ],
+      "needs": [
+        "lsu-transfer"
+      ]
+    },
+    {
+      "id": "lsu-cyber",
+      "track": "Education",
+      "status": "Planned",
+      "title": "Cyber Security concentration",
+      "short": "CyberSec Concentration",
+      "summary": "The concentration I'll take within the computer science degree.",
+      "classes": [
         {
-          "name": "B.S. in Computer Science",
-          "classes": [
-            {
-              "code": "",
-              "name": "Foundations: software design and development, data structures, assembly language, technical writing, calculus, statistics and discrete structures"
-            },
-            {
-              "code": "",
-              "name": "Computer science core: systems programming, theory of computation, algorithms, databases, computer networks, operating systems, computer architecture and computing ethics"
-            }
-          ]
+          "code": "CSCI 4621",
+          "name": "Intro to Cyber Security"
         },
         {
-          "name": "Cyber Security concentration",
-          "classes": [
-            {
-              "code": "CSCI 4621",
-              "name": "Intro to Cyber Security"
-            },
-            {
-              "code": "CSCI 4501",
-              "name": "Programming Language Structure"
-            },
-            {
-              "code": "3000+",
-              "name": "One computer science elective"
-            },
-            {
-              "code": "Pick 3",
-              "name": "Intro to Cryptography, Network Operations & Defense, Reverse Engineering or Digital Forensics"
-            }
-          ]
+          "code": "CSCI 4501",
+          "name": "Programming Language Structure"
         },
         {
-          "name": "B.S. in Business Administration",
-          "classes": [
-            {
-              "code": "",
-              "name": "Business core: accounting, economics, finance, management, marketing and quantitative methods"
-            },
-            {
-              "code": "",
-              "name": "Major courses: advanced finance, management and marketing"
-            }
-          ]
+          "code": "3000+",
+          "name": "One computer science elective"
+        },
+        {
+          "code": "Pick 3",
+          "name": "Intro to Cryptography, Network Operations & Defense, Reverse Engineering or Digital Forensics"
         }
       ],
       "needs": [
-        "graduation"
+        "lsu-cs"
+      ]
+    },
+    {
+      "id": "lsu-business",
+      "track": "Education",
+      "status": "Planned",
+      "title": "B.S. in Business Administration, LSU New Orleans",
+      "short": "B.S. Business",
+      "summary": "The business half of the double major.",
+      "pointsTitle": "What it covers",
+      "points": [
+        "Business core: accounting, economics, finance, management, marketing and quantitative methods",
+        "Major courses: advanced finance, management and marketing"
+      ],
+      "needs": [
+        "lsu-transfer"
       ]
     },
     {
