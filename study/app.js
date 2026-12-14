@@ -101,14 +101,20 @@
 
   // Turns `code`, **bold** and [links](#topic-id) in lesson text into elements, without using innerHTML.
   // A link to a topic that isn't ready yet shows as plain text marked "(coming soon)".
+  // [label](projects/page/) links to one of the site's own project pages, opened in the same tab.
   // A literal asterisk is written \* (in a JS string, '\\*'), so bold can contain one: **S\***.
   const unescape = (s) => s.replace(/\\\*/g, '*');
   function rich(text) {
     const frag = document.createDocumentFragment();
-    text.split(/(`[^`]+`|\*\*(?:\\\*|[^*])+?\*\*|\[[^\]]+\]\(#[\w-]+\))/).forEach((part) => {
+    text.split(/(`[^`]+`|\*\*(?:\\\*|[^*])+?\*\*|\[[^\]]+\]\((?:#[\w-]+|projects\/[\w-]+\/)\))/).forEach((part) => {
       if (part.startsWith('`')) frag.appendChild(el('code', null, part.slice(1, -1)));
       else if (part.startsWith('**')) frag.appendChild(el('strong', null, unescape(part.slice(2, -2))));
-      else if (part.startsWith('[')) {
+      else if (part.startsWith('[') && part.includes('](projects/')) {
+        const [, label, href] = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+        const a = el('a', null, label);
+        a.href = href;
+        frag.appendChild(a);
+      } else if (part.startsWith('[')) {
         const [, label, id] = part.match(/^\[([^\]]+)\]\(#([\w-]+)\)$/);
         const target = TOPICS.find((t) => t.id === id);
         if (target && isReady(target)) {
