@@ -126,7 +126,7 @@
     {
       "id": "subnet-visualizer",
       "date": "Dec 2026",
-      "track": "Personal Projects",
+      "track": "Personal Progression",
       "status": "Completed",
       "title": "Subnet Visualizer",
       "short": "Subnet Visualizer",
@@ -314,7 +314,7 @@
     },
     {
       "id": "thm-cs101",
-      "track": "Education",
+      "track": "Personal Progression",
       "status": "In progress",
       "title": "TryHackMe: Cyber Security 101",
       "short": "TryHackMe CS101",
@@ -553,7 +553,7 @@
     },
     {
       "id": "thm-soc1",
-      "track": "Education",
+      "track": "Personal Progression",
       "status": "Planned",
       "title": "TryHackMe: SOC Level 1",
       "short": "TryHackMe SOC Level 1",
@@ -586,7 +586,7 @@
     },
     {
       "id": "lol-stats",
-      "track": "Personal Projects",
+      "track": "Personal Progression",
       "status": "In progress",
       "title": "League of Legends stats page",
       "short": "LoL stats page",
@@ -595,19 +595,11 @@
     },
     {
       "id": "powershell",
-      "track": "Personal Projects",
+      "track": "Personal Progression",
       "status": "In progress",
       "title": "PowerShell user-account automation",
       "short": "PowerShell accounts",
       "summary": "Scripts that create and manage Windows user accounts the way a help desk would."
-    },
-    {
-      "id": "redesign",
-      "track": "Website",
-      "status": "In progress",
-      "title": "Site redesign",
-      "short": "Site redesign",
-      "summary": "Professional rebuild of this site: Study page, Roadmap page, and project write-ups."
     },
     {
       "id": "uptime-kuma",
@@ -799,50 +791,70 @@
       "date": "Spring 2028"
     },
     {
-      "id": "study-additions",
-      "track": "Website",
+      "id": "writeups",
+      "track": "Personal Progression",
       "status": "Planned",
-      "title": "Study page additions",
-      "short": "Study additions",
-      "summary": "Ports matching game, and routing and cabling deep dives.",
-      "needs": [
-        "redesign"
+      "title": "Homelab write-ups",
+      "short": "Homelab write-ups",
+      "summary": "A page for each finished homelab project, with every command explained and the roadblocks I hit.",
+      "points": [
+        "Pi-hole + Unbound",
+        "Tailscale",
+        "DNS tools: nslookup, dig and Pi-hole's query log",
+        "Nanoleaf Light Panels troubleshooting"
+      ]
+    },
+    {
+      "id": "study-additions",
+      "track": "Personal Progression",
+      "status": "Planned",
+      "title": "Study page improvements",
+      "short": "Study page upgrades",
+      "summary": "Keep improving the Study page as I use it for my own classes and exams.",
+      "points": [
+        "Rework the topics I've flagged ⚑ Improve, where the material or the way it's shown needs work.",
+        "Add notes and practice for each Delgado class as I take it.",
+        "Build out A+ practice before the Core 1 and Core 2 exams, then Linux+, Network+ and Security+ in the order I take them."
       ]
     },
     {
       "id": "scenarios",
-      "track": "Website",
+      "track": "Personal Progression",
       "status": "Planned",
       "title": "Interactive hacking scenarios",
       "short": "Hacking scenarios",
       "summary": "Choose-your-path challenges from beginner to advanced, with a study mode.",
-      "waitsOn": "Study page",
       "needs": [
         "study-additions"
       ]
     },
     {
       "id": "thm-progress",
-      "track": "Website",
+      "track": "Personal Progression",
       "status": "Planned",
-      "title": "TryHackMe progress",
-      "short": "TryHackMe progress",
-      "summary": "Live link to my TryHackMe profile and progress.",
+      "title": "TryHackMe progress badge",
+      "short": "TryHackMe badge",
+      "summary": "A live badge linking to my TryHackMe profile, so visitors can see my progress.",
       "needs": [
         "thm-cs101"
       ]
     },
     {
       "id": "lock-in",
-      "track": "Website",
+      "track": "Personal Progression",
       "status": "Planned",
       "title": "\"Lock in!\" button",
       "short": "\"Lock in!\" button",
       "summary": "A button visitors press that sends me a message automatically.",
-      "waitsOn": "A backend",
-      "needs": [
-        "redesign"
-      ]
+      "waitsOn": "A backend"
+    },
+    {
+      "id": "about-me",
+      "track": "Personal Progression",
+      "status": "Planned",
+      "title": "About Me, in my own words",
+      "short": "About Me rewrite",
+      "summary": "Rewrite the About section around how I came to IT and security."
     }
   ]
 }
