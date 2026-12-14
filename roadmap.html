@@ -212,6 +212,7 @@
     ul.rooms li.is-done, ul.rooms li.is-now { color: var(--heading); }
     ul.rooms .mark { flex: 0 0 34px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.74rem; color: var(--muted); padding-top: 1px; }
     ul.rooms li.is-done .mark, ul.rooms li.is-now .mark { color: var(--track); font-weight: 700; }
+    ul.rooms .code { flex: 0 0 64px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.74rem; color: var(--track); padding-top: 1px; white-space: nowrap; }
     .pin-card .writeup { display: inline-block; margin-top: 12px; font-weight: 600; font-size: 0.9rem; }
     .status-pill { display: inline-flex; align-items: center; gap: 6px; }
     .status-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--track); }
@@ -304,6 +305,9 @@
          classes  optional, for semesters: [{ "code": "CNCY 121", "name": "Networking I" }]; code may be ""
          modules  optional, for learning paths: [{ "name": "Linux Fundamentals", "rooms": [{ "name": "...", "progress": 36 }] }]
                   progress is a percent; 100 is done, and leaving it out means not started
+         areas    optional, for degrees: [{ "name": "Networking", "classes": [{ "code": "CNCY 121", "name": "Networking I" }] }]
+                  a class is ticked once a Completed semester lists its code; code may be "" or a note such as "39 cr"
+                  areasTitle sets the heading
          points   optional: the planned pieces of an item, shown as a list in its details card
          pointsTitle  optional: the heading over points (default: Included when Completed, else Planned)
          detail, roadblocks: [...], writeup (a link) and waitsOn are optional.
@@ -454,6 +458,40 @@
         return wrapEl;
       }
 
+      // A degree's classes grouped by subject area. A class counts as done once a Completed semester
+      // lists its code, so ticking off a semester on the roadmap ticks its classes here too.
+      function classDone(code) {
+        return !!code && items.some((i) => i.status === 'Completed' && (i.classes || []).some((c) => c.code === code));
+      }
+      // Nothing to report until at least one class is done.
+      function areaProgress(item) {
+        const all = item.areas.flatMap((a) => a.classes);
+        if (!all.some((c) => classDone(c.code))) return '';
+        return `${all.filter((c) => classDone(c.code)).length} of ${all.length} classes done`;
+      }
+      function areaList(item) {
+        const wrapEl = el('div', 'modules');
+        for (const a of item.areas) {
+          const done = a.classes.filter((c) => classDone(c.code)).length;
+          const box = el('details', `module${done === a.classes.length ? ' is-done' : ''}`);
+          const head = el('summary');
+          head.append(el('span', 'mod-name', a.name), el('span', 'mod-count', `${done}/${a.classes.length}`));
+          box.appendChild(head);
+          const ul = el('ul', 'rooms');
+          for (const c of a.classes) {
+            const ok = classDone(c.code);
+            const li = el('li', ok ? 'is-done' : '');
+            li.append(el('span', 'mark', ok ? '✓' : '○'));
+            if (c.code) li.appendChild(el('span', 'code', c.code));
+            li.appendChild(el('span', null, c.name));
+            ul.appendChild(li);
+          }
+          box.appendChild(ul);
+          wrapEl.appendChild(box);
+        }
+        return wrapEl;
+      }
+
       function closePin() {
         if (pin) { pin.remove(); pin = null; }
         pinned = null;
@@ -478,6 +516,11 @@
         pin.append(close, meta, el('h2', null, item.title), el('p', 'lead', item.summary));
         if (item.classes) pin.append(el('h3', null, 'Classes'), classList(item));
         if (item.modules) pin.append(el('h3', null, 'Modules'), el('p', 'path-progress', pathProgress(item)), moduleList(item));
+        if (item.areas) {
+          pin.appendChild(el('h3', null, item.areasTitle || 'Classes by area'));
+          if (areaProgress(item)) pin.appendChild(el('p', 'path-progress', areaProgress(item)));
+          pin.appendChild(areaList(item));
+        }
         if (item.points) {
           pin.appendChild(el('h3', null, item.pointsTitle || (item.status === 'Completed' ? 'Included' : 'Planned')));
           const ul = el('ul');
