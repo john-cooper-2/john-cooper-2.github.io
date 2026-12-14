@@ -102,13 +102,20 @@
       ]
     },
     {
-      "id": "ccst",
+      "id": "ic3",
       "date": "Dec 2026",
       "track": "Certifications",
       "status": "Completed",
-      "title": "Cisco Certified Support Technician (CCST) Networking",
-      "short": "CCST Networking",
-      "summary": "Networking basics: addressing, devices, cabling and troubleshooting. Valid through Dec 2031.",
+      "title": "IC3 Digital Literacy Certification (GS6)",
+      "short": "IC3 Levels 1–3 + Master",
+      "summary": "Four Certiport certifications in computing, key applications and online skills.",
+      "pointsTitle": "Certifications",
+      "points": [
+        "IC3 GS6 Level 1",
+        "IC3 GS6 Level 2",
+        "IC3 GS6 Level 3",
+        "IC3 Digital Literacy Master Certification"
+      ],
       "writeup": "index.html#certifications",
       "needs": [
         "delgado-1"
@@ -128,20 +135,13 @@
       ]
     },
     {
-      "id": "ic3",
+      "id": "ccst",
       "date": "Dec 2026",
       "track": "Certifications",
       "status": "Completed",
-      "title": "IC3 Digital Literacy Certification (GS6)",
-      "short": "IC3 Levels 1–3 + Master",
-      "summary": "Four Certiport certifications in computing, key applications and online skills.",
-      "pointsTitle": "Certifications",
-      "points": [
-        "IC3 GS6 Level 1",
-        "IC3 GS6 Level 2",
-        "IC3 GS6 Level 3",
-        "IC3 Digital Literacy Master Certification"
-      ],
+      "title": "Cisco Certified Support Technician (CCST) Networking",
+      "short": "CCST Networking",
+      "summary": "Networking basics: addressing, devices, cabling and troubleshooting. Valid through Dec 2031.",
       "writeup": "index.html#certifications",
       "needs": [
         "delgado-1"
