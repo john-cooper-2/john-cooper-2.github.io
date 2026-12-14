@@ -862,15 +862,48 @@
     },
     {
       "id": "lsu-transfer",
+      "date": "Spring 2028",
       "track": "Education",
       "status": "Planned",
-      "title": "Transfer to LSU",
+      "title": "LSU New Orleans: B.S. in Computer Science (Cybersecurity) and B.S. in Business Administration",
       "short": "Transfer to LSU",
-      "summary": "Double major: Computer Science (Cybersecurity concentration) and Business Administration.",
+      "summary": "After Delgado, transfer to LSU New Orleans for a double major: Computer Science with the Cybersecurity concentration, and Business Administration.",
+      "areasTitle": "Degree breakdown",
+      "areas": [
+        {
+          "name": "B.S. in Computer Science, Cybersecurity concentration",
+          "classes": [
+            {
+              "code": "",
+              "name": "Computer science core, following ABET accreditation guidelines"
+            },
+            {
+              "code": "",
+              "name": "Cybersecurity concentration, one of three alongside Artificial Intelligence and Game Development"
+            }
+          ]
+        },
+        {
+          "name": "B.S. in Business Administration · 120 credit hours",
+          "classes": [
+            {
+              "code": "39 cr",
+              "name": "General education: English, math, sciences, humanities, social science and arts"
+            },
+            {
+              "code": "51 cr",
+              "name": "Business core: accounting, economics, finance, management, marketing and quantitative methods"
+            },
+            {
+              "code": "30 cr",
+              "name": "Major courses: advanced finance, management and marketing"
+            }
+          ]
+        }
+      ],
       "needs": [
         "graduation"
-      ],
-      "date": "Spring 2028"
+      ]
     },
     {
       "id": "writeups",
