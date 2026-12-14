@@ -76,6 +76,54 @@
       ]
     },
     {
+      "id": "aplus-1",
+      "date": "Spring 2027",
+      "track": "Certifications",
+      "status": "Planned",
+      "title": "CompTIA A+ Core 1",
+      "short": "A+ Core 1",
+      "summary": "Hardware, mobile devices, basic networking and troubleshooting. Lines up with CNCY 131 I.T. Hardware Support.",
+      "needs": [
+        "certs-2026"
+      ]
+    },
+    {
+      "id": "aplus-2",
+      "date": "Summer 2027",
+      "track": "Certifications",
+      "status": "Planned",
+      "title": "CompTIA A+ Core 2",
+      "short": "A+ Core 2",
+      "summary": "Operating systems, security basics and support procedures. Passing both cores earns A+. Lines up with CNCY 132 I.T. Software Support.",
+      "needs": [
+        "aplus-1"
+      ]
+    },
+    {
+      "id": "linuxplus",
+      "date": "Summer 2027",
+      "track": "Certifications",
+      "status": "Planned",
+      "title": "CompTIA Linux+",
+      "short": "Linux+",
+      "summary": "Linux administration, the same system my Pi and Proxmox run. Lines up with CNCY 221 Linux System Administration.",
+      "needs": [
+        "aplus-2"
+      ]
+    },
+    {
+      "id": "netplus",
+      "date": "Fall 2027",
+      "track": "Certifications",
+      "status": "Planned",
+      "title": "CompTIA Network+",
+      "short": "Network+",
+      "summary": "Subnetting, routing, switching, wireless and troubleshooting. Lines up with CNCY 241 Networking II.",
+      "needs": [
+        "aplus-2"
+      ]
+    },
+    {
       "id": "subnet-visualizer",
       "date": "Dec 2026",
       "track": "Personal Projects",
@@ -692,13 +740,38 @@
     },
     {
       "id": "secplus",
+      "date": "Fall 2027",
       "track": "Certifications",
       "status": "Planned",
       "title": "CompTIA Security+",
       "short": "Security+",
-      "summary": "Next certification after TryHackMe's SOC path.",
+      "summary": "The baseline security certification, built on Network+. Lines up with CNCY 151 and 153, Cyber Security I and II.",
       "needs": [
-        "thm-soc1"
+        "netplus"
+      ]
+    },
+    {
+      "id": "cysaplus",
+      "date": "2028",
+      "track": "Certifications",
+      "status": "Planned",
+      "title": "CompTIA CySA+",
+      "short": "CySA+",
+      "summary": "Defense: reading logs and investigating alerts, the work of a SOC analyst. Goes with my Wazuh SIEM plans.",
+      "needs": [
+        "secplus"
+      ]
+    },
+    {
+      "id": "pentestplus",
+      "date": "2028",
+      "track": "Certifications",
+      "status": "Planned",
+      "title": "CompTIA PenTest+",
+      "short": "PenTest+",
+      "summary": "Offense: finding and exploiting weaknesses. Builds on CNCY 251 Ethical Hacking and Network Defense.",
+      "needs": [
+        "cysaplus"
       ]
     },
     {
