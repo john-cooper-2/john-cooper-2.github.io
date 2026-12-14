@@ -72,6 +72,26 @@
       ]
     },
     {
+      "id": "site-rebuild",
+      "date": "Nov 2026",
+      "track": "Personal Progression",
+      "status": "Completed",
+      "title": "Portfolio website rebuild",
+      "short": "Portfolio rebuild",
+      "summary": "Complete revamp of my first website into the professional portfolio you see now.",
+      "pointsTitle": "Milestones",
+      "points": [
+        "Dec 3: replaced the old site with a one-page portfolio of my experience, certifications and skills",
+        "Dec 4–5: a New-entry badge, PDF previews of each certificate, the Portfolio page and a traceroute of my Delgado classes",
+        "Dec 6: a theme that matches my resume, with light and dark modes, accent colours and a section wheel",
+        "Dec 9–13: build-log pages for my homelab projects, with skills that level up from one log to the next",
+        "Dec 13: a privacy pass (contact through LinkedIn, a public resume without my phone or address) and this Roadmap"
+      ],
+      "needs": [
+        "first-site"
+      ]
+    },
+    {
       "id": "certs-2026",
       "date": "Dec 2026",
       "track": "Certifications",
@@ -130,26 +150,6 @@
       "summary": "Subnetting, routing, switching, wireless and troubleshooting. Lines up with CNCY 241 Networking II.",
       "needs": [
         "aplus-2"
-      ]
-    },
-    {
-      "id": "site-rebuild",
-      "date": "Dec 2026",
-      "track": "Personal Progression",
-      "status": "Completed",
-      "title": "Portfolio website rebuild",
-      "short": "Portfolio rebuild",
-      "summary": "Turned the old site into the professional portfolio you're on now.",
-      "pointsTitle": "Milestones",
-      "points": [
-        "Dec 3: replaced the old site with a one-page portfolio of my experience, certifications and skills",
-        "Dec 4–5: a New-entry badge, PDF previews of each certificate, the Portfolio page and a traceroute of my Delgado classes",
-        "Dec 6: a theme that matches my resume, with light and dark modes, accent colours and a section wheel",
-        "Dec 9–13: build-log pages for my homelab projects, with skills that level up from one log to the next",
-        "Dec 13: a privacy pass (contact through LinkedIn, a public resume without my phone or address) and this Roadmap"
-      ],
-      "needs": [
-        "first-site"
       ]
     },
     {
