@@ -20,6 +20,15 @@
       "writeup": "portfolio.html"
     },
     {
+      "id": "high-school",
+      "date": "2019",
+      "track": "Education",
+      "status": "Completed",
+      "title": "High school graduation",
+      "short": "High school",
+      "summary": "Graduated from McMain Magnet High School in New Orleans, from the gifted program Operation Spark recruited me out of."
+    },
+    {
       "id": "opspark-cert",
       "date": "2020",
       "track": "Certifications",
