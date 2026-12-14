@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="../../callout.css">
   <link rel="stylesheet" href="../../theme.css">
+  <link rel="stylesheet" href="../skills.css"> <!-- skill levels shared across the build logs -->
   <style>
     /* Fallback colours if theme.js doesn't run. The site theme below replaces them. */
     :root {
@@ -442,7 +443,7 @@ zfs list -t snapshot</code></pre><ul><li><strong>Restoring a file:</strong> snap
 <p>Every problem was traced to its cause before it was fixed.</p>
 <div class="table-wrap"><table><thead><tr><th>Step</th><th>Problem</th><th>Fix</th></tr></thead><tbody><tr><td>1</td><td>USB write kept failing</td><td>Rear motherboard port instead of the front panel</td></tr><tr><td>2</td><td>Drive hidden behind Intel's controller</td><td>AHCI/NVMe storage mode</td></tr><tr><td>2</td><td>Battery would not charge</td><td>Genuine Dell charger</td></tr><tr><td>3</td><td>Only Wi-Fi offered</td><td>Restart with the USB adapter plugged in</td></tr><tr><td>3</td><td>PC could not reach the laptop</td><td>Plug into the main router, not the extender</td></tr><tr><td>3</td><td>Suggested address could clash later</td><td>Fixed address outside the router's pool</td></tr><tr><td>3</td><td>Hostname not in the reserved home domain</td><td>Switched to <code>home.arpa</code></td></tr><tr><td>4</td><td><code>command not found</code></td><td>Fixed a typo</td></tr><tr><td>7</td><td>Container "does not exist"</td><td>Create it from the template first</td></tr><tr><td>7</td><td>Container offline</td><td>Filled in its empty address settings</td></tr><tr><td>7</td><td>Samba on the wrong machine</td><td>Removed from host, installed in container</td></tr></tbody></table></div>
 <h2 id="skills-unlocked">Skills unlocked</h2>
-<div class="quest-log" id="quest-log">
+<div class="quest-log" id="quest-log" data-log="home-lab-nas">
   <div class="quest">
     <div class="quest-head">
       <span class="quest-kicker">Quest complete</span>
@@ -451,7 +452,7 @@ zfs list -t snapshot</code></pre><ul><li><strong>Restoring a file:</strong> snap
     <ul class="quest-stats">
       <li><b>9/9</b> steps cleared</li>
       <li><b>11</b> roadblocks defeated</li>
-      <li><b>8</b> skills unlocked</li>
+      <li data-stat="skills"><b>8</b> skills unlocked</li>
     </ul>
     <div class="xp" aria-hidden="true"><span class="xp-fill"></span></div>
   </div>
@@ -559,6 +560,7 @@ zfs list -t snapshot</code></pre><ul><li><strong>Restoring a file:</strong> snap
       watch.observe(quest);
     }
   </script>
+  <script src="../skills.js"></script>
   <script src="../../callout.js"></script>
 </body>
 </html>
