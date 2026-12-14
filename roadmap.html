@@ -657,7 +657,7 @@
         });
         const H = y - 6;
         const root = svg('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: 'rm transit branchmap', role: 'group', 'aria-label': 'Roadmap as a branching map' });
-        text(root, PAD + (pastCols * SW) / 2, 24, 'DONE', 'axis-label');
+        text(root, PAD + (pastCols * SW) / 2, 24, 'COMPLETE', 'axis-label');
         text(root, PAD + pastCols * SW + HERE_GAP + (futureCols * SW) / 2, 24, 'NOW AND NEXT', 'axis-label');
 
         const drawn = [];
@@ -701,10 +701,10 @@
       }
 
       // ---------- Line board ----------
-      // A row per track, and a column each for Done, Now and Next. The track's line runs behind its stops.
+      // A row per track, and a column each for Complete, Now and Next. The track's line runs behind its stops.
       function board(list) {
         const tracks = TRACKS.map((t) => t.name).filter((t) => list.some((i) => i.track === t));
-        const COLS = [['Completed', 'DONE', 'is-done'], ['In progress', 'NOW', 'is-now'], ['Planned', 'NEXT', 'is-next']];
+        const COLS = [['Completed', 'COMPLETE', 'is-done'], ['In progress', 'NOW', 'is-now'], ['Planned', 'NEXT', 'is-next']];
         const grid = el('div', 'board');
         for (const [, label, cls] of COLS) {
           const h = el('div', `board-head ${cls}`, label);
