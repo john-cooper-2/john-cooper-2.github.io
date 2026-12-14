@@ -187,6 +187,24 @@
     ul.classes .name { color: var(--heading); }
     .pin-card ul.classes { font-size: 0.87rem; }
     .pin-card ul.classes li { margin: 0; }
+    /* Learning path modules */
+    .path-progress { margin: 6px 0 0; font-size: 0.8rem; color: var(--track); font-weight: 600; }
+    .pin-card p.path-progress { margin: 0 0 8px; font-size: 0.82rem; }
+    .modules { display: grid; gap: 4px; }
+    .module { border: 1px solid var(--border); border-radius: 8px; background: var(--bg-raised); }
+    .module summary { display: flex; align-items: baseline; gap: 8px; padding: 7px 10px; cursor: pointer; font-size: 0.86rem; list-style: none; }
+    .module summary::-webkit-details-marker { display: none; }
+    .module summary::before { content: '▸'; color: var(--muted); font-size: 0.75rem; transition: transform 0.15s; }
+    .module[open] summary::before { transform: rotate(90deg); }
+    .module .mod-n { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+    .module .mod-name { flex: 1; color: var(--heading); font-weight: 600; }
+    .module .mod-count { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.74rem; color: var(--muted); }
+    .module.is-done .mod-count { color: var(--track); }
+    .pin-card ul.rooms { list-style: none; margin: 0; padding: 0 10px 8px 30px; font-size: 0.84rem; }
+    .pin-card ul.rooms li { display: flex; gap: 8px; margin: 0; padding: 2px 0; color: var(--muted); }
+    ul.rooms li.is-done, ul.rooms li.is-now { color: var(--heading); }
+    ul.rooms .mark { flex: 0 0 34px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.74rem; color: var(--muted); padding-top: 1px; }
+    ul.rooms li.is-done .mark, ul.rooms li.is-now .mark { color: var(--track); font-weight: 700; }
     .pin-card .writeup { display: inline-block; margin-top: 12px; font-weight: 600; font-size: 0.9rem; }
     .status-pill { display: inline-flex; align-items: center; gap: 6px; }
     .status-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--track); }
@@ -271,12 +289,14 @@
   <!-- The roadmap is built from data/roadmap.json. To update it, edit that file only. Each item:
          id       a short unique name, used by "needs"
          date     shown as written ("Dec 2026", "2017 – 2020"); Completed items need one
-         track    Schooling, Certifications, Homelab, Website or Personal Projects
+         track    Education, Certifications, Homelab, Website or Personal Projects
          status   Completed, In progress or Planned
          title    the full name;  short: the label on the diagram (keep it under about 24 characters)
          summary  one line
          needs    optional: ids of the items that lead to this one (drawn as the map's branches)
          classes  optional, for semesters: [{ "code": "CNCY 121", "name": "Networking I" }]; code may be ""
+         modules  optional, for learning paths: [{ "name": "Linux Fundamentals", "rooms": [{ "name": "...", "progress": 36 }] }]
+                  progress is a percent; 100 is done, and leaving it out means not started
          detail, roadblocks: [...], writeup (a link) and waitsOn are optional.
        Completed items are placed in file order, so keep them oldest first. -->
   <main class="wrap">
@@ -311,7 +331,7 @@
     // the bottom on phones).
     (function roadmap() {
       const TRACKS = [
-        { name: 'Schooling', color: 'var(--t-edu)' },
+        { name: 'Education', color: 'var(--t-edu)' },
         { name: 'Certifications', color: 'var(--t-amber)' },
         { name: 'Homelab', color: 'var(--t-lab)' },
         { name: 'Website', color: 'var(--t-web)' },
@@ -389,6 +409,42 @@
         return ul;
       }
 
+      // A learning path's modules, each a group of rooms that opens and closes. The module in progress starts open.
+      const roomDone = (r) => (r.progress || 0) >= 100;
+      function currentModule(item) {
+        const k = item.modules.findIndex((m) => !m.rooms.every(roomDone));
+        return k === -1 ? null : k;
+      }
+      function pathProgress(item) {
+        const rooms = item.modules.flatMap((m) => m.rooms);
+        const k = currentModule(item);
+        const done = rooms.filter(roomDone).length;
+        const where = k === null ? 'Path complete' : `Now on Module ${k + 1}: ${item.modules[k].name}`;
+        return `${where} · ${done} of ${rooms.length} rooms done`;
+      }
+      function moduleList(item) {
+        const wrapEl = el('div', 'modules');
+        const now = currentModule(item);
+        item.modules.forEach((m, k) => {
+          const done = m.rooms.filter(roomDone).length;
+          const box = el('details', `module${done === m.rooms.length ? ' is-done' : ''}`);
+          if (k === now) box.open = true;
+          const head = el('summary');
+          head.append(el('span', 'mod-n', `Module ${k + 1}`), el('span', 'mod-name', m.name), el('span', 'mod-count', `${done}/${m.rooms.length}`));
+          box.appendChild(head);
+          const ul = el('ul', 'rooms');
+          for (const r of m.rooms) {
+            const p = r.progress || 0;
+            const li = el('li', p >= 100 ? 'is-done' : p > 0 ? 'is-now' : '');
+            li.append(el('span', 'mark', p >= 100 ? '✓' : p > 0 ? `${p}%` : '○'), el('span', null, r.name));
+            ul.appendChild(li);
+          }
+          box.appendChild(ul);
+          wrapEl.appendChild(box);
+        });
+        return wrapEl;
+      }
+
       function closePin() {
         if (pin) { pin.remove(); pin = null; }
         pinned = null;
@@ -412,6 +468,7 @@
         if (item.date) meta.appendChild(el('span', null, item.date));
         pin.append(close, meta, el('h2', null, item.title), el('p', 'lead', item.summary));
         if (item.classes) pin.append(el('h3', null, 'Classes'), classList(item));
+        if (item.modules) pin.append(el('h3', null, 'Modules'), el('p', 'path-progress', pathProgress(item)), moduleList(item));
         if (item.detail) pin.appendChild(el('p', null, item.detail));
         const needs = (item.needs || []).map((id) => byId.get(id)).filter(Boolean);
         if (item.waitsOn) pin.appendChild(el('p', null, `Waits on: ${item.waitsOn}.`));
@@ -464,6 +521,7 @@
         meta.append(el('b', null, item.track), ` · ${item.status}${item.date ? ` · ${item.date}` : ''}`);
         card.append(el('strong', null, item.title), meta, document.createTextNode(item.summary));
         if (item.classes) card.appendChild(classList(item));
+        if (item.modules) card.appendChild(el('div', 'path-progress', pathProgress(item)));
         card.appendChild(el('div', 'hint', 'Click for the details'));
         diagram.appendChild(card);
         const box = node.getBoundingClientRect();
