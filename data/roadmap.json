@@ -192,13 +192,13 @@
       "summary": "Encrypted access to the whole lab from anywhere with no open ports, plus ad blocking on my phone away from home.",
       "detail": "Tailscale puts my devices on a private encrypted network built on WireGuard, with no ports opened on the gateway. The Pi acts as a subnet router, so from my phone on cellular I can reach the Proxmox web page and anything else on the home network. My phone also uses Pi-hole as its DNS server through Tailscale, so ads stay blocked away from home.",
       "roadblocks": [
-        "At first I could reach only the Pi. Only devices running Tailscale join the network, which led me to set the Pi up as a subnet router for the rest of the house.",
-        "Pi-hole ignored lookups from the phone, because local-only mode drops queries that arrive over Tailscale. Allowing all origins is safe here because the gateway doesn't forward port 53.",
-        "The phone kept using its old DNS until I reconnected Tailscale."
+        "The first key-expiry setting I found applied to the whole tailnet. Turning it off for the Pi only keeps the server signed in while lost phones still expire.",
+        "At first I could reach only the Pi. Only devices running Tailscale join the network, which led me to set the Pi up as a subnet router for the rest of the house."
       ],
       "needs": [
         "pihole"
-      ]
+      ],
+      "writeup": "projects/home-lab-tailscale/"
     },
     {
       "id": "aas",
