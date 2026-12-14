@@ -65,7 +65,7 @@
     {
       "id": "certs-2026",
       "date": "Dec 2026",
-      "track": "Schooling",
+      "track": "Certifications",
       "status": "Completed",
       "title": "Cisco CCST Networking, CompTIA Tech+, IC3 Levels 1–3 & Master",
       "short": "CCST, Tech+ & IC3",
@@ -441,7 +441,7 @@
     },
     {
       "id": "secplus",
-      "track": "Schooling",
+      "track": "Certifications",
       "status": "Planned",
       "title": "CompTIA Security+",
       "short": "Security+",
@@ -452,7 +452,7 @@
     },
     {
       "id": "sal1",
-      "track": "Schooling",
+      "track": "Certifications",
       "status": "Planned",
       "title": "TryHackMe SAL1",
       "short": "TryHackMe SAL1",
