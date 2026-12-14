@@ -103,7 +103,12 @@
     .chip[aria-pressed="true"]::before { opacity: 1; }
     .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .chip .n { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
-    .counts { margin: 0 0 18px; font-size: 0.85rem; color: var(--muted); min-height: 1.3em; }
+    .counts { margin: 0 0 6px; font-size: 0.85rem; color: var(--muted); min-height: 1.3em; }
+    /* How to use the map. Mouse users get the hover wording, touch screens the tap wording. */
+    .how { margin: 0 0 18px; font-size: 0.85rem; color: var(--muted); }
+    .how strong { color: var(--text); font-weight: 600; }
+    .how .touch { display: none; }
+    @media (hover: none) { .how .mouse { display: none; } .how .touch { display: inline; } }
 
     /* ---------- The diagram: track names on the left, the drawing scrolling sideways beside them ---------- */
     .diagram {
@@ -309,6 +314,7 @@
 
     <div class="filters" id="filters" role="group" aria-label="Show tracks"></div>
     <p class="counts" id="counts" aria-live="polite"></p>
+    <p class="how"><span class="mouse"><strong>Hover</strong> over a stop for a quick look, or <strong>click</strong> it for the full details.</span><span class="touch"><strong>Tap</strong> a stop for its full details.</span> The coloured buttons above show or hide each track.</p>
 
     <div class="diagram" id="diagram">
       <div class="lanes" id="lanes" aria-hidden="true"></div>
