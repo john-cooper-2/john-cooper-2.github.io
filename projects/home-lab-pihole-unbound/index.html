@@ -529,6 +529,7 @@ dnssec.works.    3600    IN    A    46.23.92.212
 <p>In Pi-hole's dashboard, under <strong>Settings → DNS</strong>, I unticked every preset provider and added one custom upstream: <code>127.0.0.1#5335</code>. Pi-hole writes the port after a <code>#</code> instead of a colon.</p>
 <p>It has to be the <em>only</em> upstream. Pi-hole spreads lookups across every server listed, so leaving Google ticked would send part of the house's traffic around Unbound.</p>
 <p><strong>Check:</strong> Pi-hole's Query Log showed allowed lookups as "Forwarded, reply from 127.0.0.1#5335".</p>
+<p>For more on reading <code>dig</code>, <code>nslookup</code> and the Query Log's icons and statuses, see my <a href="../dns-tools/">DNS tools guide</a>.</p>
 
 <h2 id="step-9-make-it-house-wide">Step 9 · Make it house-wide with DHCP</h2>
 <p><strong>Goal:</strong> every device uses the Pi without being set up by hand.</p>
