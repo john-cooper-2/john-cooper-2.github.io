@@ -44,7 +44,11 @@ html.theme-resume[data-mode="light"][data-light-accent="mono"] .callout {
   transform: translateX(calc(-100% + 30px));   /* tucked away: just the handle peeks out */
   transition: transform 0.25s ease;
 }
-.light-style:hover, .light-style:focus-within, .light-style.open, .light-style.peek { transform: none; }
+/* Out when tapped open (.open) or while the hint shows (.peek). Hover only counts with a real mouse,
+   and focus only when it came from the keyboard: on phones a tap leaves both behind, which kept the
+   tab stuck open when its arrow was tapped again. */
+.light-style.open, .light-style.peek, .light-style:has(:focus-visible) { transform: none; }
+@media (hover: hover) { .light-style:hover { transform: none; } }
 html.theme-resume[data-mode="light"] .light-style { display: flex; }  /* only matters in light mode */
 .light-style .label { padding: 0 6px 0 0; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.7rem; }
 .light-style .handle {
@@ -52,7 +56,8 @@ html.theme-resume[data-mode="light"] .light-style { display: flex; }  /* only ma
   color: var(--muted); cursor: pointer;
 }
 .light-style .handle svg { width: 14px; height: 14px; transition: transform 0.25s ease; }
-.light-style:is(:hover, :focus-within, .open, .peek) .handle svg { transform: rotate(180deg); }  /* arrow points back in */
+.light-style:is(.open, .peek, :has(:focus-visible)) .handle svg { transform: rotate(180deg); }  /* arrow points back in */
+@media (hover: hover) { .light-style:hover .handle svg { transform: rotate(180deg); } }
 @media (prefers-reduced-motion: reduce) { .light-style, .light-style .handle svg { transition: none; } }
 .light-style > button {
   padding: 5px 12px; border: 0; border-radius: 999px; cursor: pointer;
