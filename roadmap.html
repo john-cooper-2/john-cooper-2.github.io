@@ -289,7 +289,7 @@
   <!-- The roadmap is built from data/roadmap.json. To update it, edit that file only. Each item:
          id       a short unique name, used by "needs"
          date     shown as written ("Dec 2026", "2017 – 2020"); Completed items need one
-         track    Education, Certifications, Homelab, Website or Personal Projects
+         track    Education, Certifications, Homelab or Personal Progression
          status   Completed, In progress or Planned
          title    the full name;  short: the label on the diagram (keep it under about 24 characters)
          summary  one line
@@ -297,6 +297,7 @@
          classes  optional, for semesters: [{ "code": "CNCY 121", "name": "Networking I" }]; code may be ""
          modules  optional, for learning paths: [{ "name": "Linux Fundamentals", "rooms": [{ "name": "...", "progress": 36 }] }]
                   progress is a percent; 100 is done, and leaving it out means not started
+         points   optional: the planned pieces of an item, shown as a list in its details card
          detail, roadblocks: [...], writeup (a link) and waitsOn are optional.
        Completed items are placed in file order, so keep them oldest first. -->
   <main class="wrap">
@@ -334,8 +335,7 @@
         { name: 'Education', color: 'var(--t-edu)' },
         { name: 'Certifications', color: 'var(--t-amber)' },
         { name: 'Homelab', color: 'var(--t-lab)' },
-        { name: 'Website', color: 'var(--t-web)' },
-        { name: 'Personal Projects', color: 'var(--t-proj)' },
+        { name: 'Personal Progression', color: 'var(--t-proj)' },
       ];
       const STATUSES = ['Completed', 'In progress', 'Planned'];
       const STATUS_CLASS = { Completed: 'is-completed', 'In progress': 'is-progress', Planned: 'is-planned' };
@@ -469,6 +469,12 @@
         pin.append(close, meta, el('h2', null, item.title), el('p', 'lead', item.summary));
         if (item.classes) pin.append(el('h3', null, 'Classes'), classList(item));
         if (item.modules) pin.append(el('h3', null, 'Modules'), el('p', 'path-progress', pathProgress(item)), moduleList(item));
+        if (item.points) {
+          pin.appendChild(el('h3', null, item.status === 'Completed' ? 'Included' : 'Planned'));
+          const ul = el('ul');
+          for (const pt of item.points) ul.appendChild(el('li', null, pt));
+          pin.appendChild(ul);
+        }
         if (item.detail) pin.appendChild(el('p', null, item.detail));
         const needs = (item.needs || []).map((id) => byId.get(id)).filter(Boolean);
         if (item.waitsOn) pin.appendChild(el('p', null, `Waits on: ${item.waitsOn}.`));
