@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="../../callout.css">
   <link rel="stylesheet" href="../../theme.css">
+  <link rel="stylesheet" href="../skills.css"> <!-- skill levels shared across the build logs -->
   <style>
     /* Fallback colours if theme.js doesn't run. The site theme below replaces them. */
     :root {
@@ -445,7 +446,7 @@ sudo sysctl -p /etc/sysctl.d/99-tailscale.conf</code></pre><dl class="parts">
 </tbody></table></div>
 
 <h2 id="skills-unlocked">Skills unlocked</h2>
-<div class="quest-log" id="quest-log">
+<div class="quest-log" id="quest-log" data-log="home-lab-tailscale">
   <div class="quest">
     <div class="quest-head">
       <span class="quest-kicker">Quest complete</span>
@@ -454,7 +455,7 @@ sudo sysctl -p /etc/sysctl.d/99-tailscale.conf</code></pre><dl class="parts">
     <ul class="quest-stats">
       <li><b>3/3</b> stages cleared</li>
       <li><b>2</b> roadblocks defeated</li>
-      <li><b>7</b> skills unlocked</li>
+      <li data-stat="skills"><b>7</b> skills unlocked</li>
     </ul>
     <div class="xp" aria-hidden="true"><span class="xp-fill"></span></div>
   </div>
@@ -465,7 +466,7 @@ sudo sysctl -p /etc/sysctl.d/99-tailscale.conf</code></pre><dl class="parts">
     </li>
     <li class="ach">
       <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v5M12 12l-5.5 5.5M12 12l5.5 5.5"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
-      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Routing</strong><span class="ach-desc">IP forwarding and a subnet router for the house</span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Networking</strong><span class="ach-desc">IP forwarding and a subnet router for the house</span></span>
     </li>
     <li class="ach">
       <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
@@ -565,6 +566,7 @@ sudo sysctl -p /etc/sysctl.d/99-tailscale.conf</code></pre><dl class="parts">
       watch.observe(quest);
     }
   </script>
+  <script src="../skills.js"></script>
   <script src="../../callout.js"></script>
 </body>
 </html>
