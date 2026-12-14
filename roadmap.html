@@ -298,6 +298,7 @@
          modules  optional, for learning paths: [{ "name": "Linux Fundamentals", "rooms": [{ "name": "...", "progress": 36 }] }]
                   progress is a percent; 100 is done, and leaving it out means not started
          points   optional: the planned pieces of an item, shown as a list in its details card
+         pointsTitle  optional: the heading over points (default: Included when Completed, else Planned)
          detail, roadblocks: [...], writeup (a link) and waitsOn are optional.
        Completed items are placed in file order, so keep them oldest first. -->
   <main class="wrap">
@@ -470,7 +471,7 @@
         if (item.classes) pin.append(el('h3', null, 'Classes'), classList(item));
         if (item.modules) pin.append(el('h3', null, 'Modules'), el('p', 'path-progress', pathProgress(item)), moduleList(item));
         if (item.points) {
-          pin.appendChild(el('h3', null, item.status === 'Completed' ? 'Included' : 'Planned'));
+          pin.appendChild(el('h3', null, item.pointsTitle || (item.status === 'Completed' ? 'Included' : 'Planned')));
           const ul = el('ul');
           for (const pt of item.points) ul.appendChild(el('li', null, pt));
           pin.appendChild(ul);
