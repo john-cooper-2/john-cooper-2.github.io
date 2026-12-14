@@ -103,7 +103,8 @@
     .chip[aria-pressed="true"]::before { opacity: 1; }
     .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .chip .n { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
-    .counts { margin: 0 0 6px; font-size: 0.85rem; color: var(--muted); min-height: 1.3em; }
+    .counts { margin: 0 0 6px; font-size: 0.85rem; color: var(--muted); }
+    .counts:empty { display: none; }
     /* How to use the map. Mouse users get the hover wording, touch screens the tap wording. */
     .how { margin: 0 0 18px; font-size: 0.85rem; color: var(--muted); }
     .how strong { color: var(--text); font-weight: 600; }
@@ -150,6 +151,7 @@
     .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; font-size: 0.8rem; color: var(--muted); }
     .legend span { display: inline-flex; align-items: center; gap: 6px; }
     .legend svg { width: 16px; height: 16px; }
+    .legend .n { font-family: var(--mono); font-size: 0.75rem; }
 
     /* Hover card: a quick look at the item under the pointer */
     .hover-card {
@@ -577,12 +579,13 @@
           lanesBox.appendChild(n);
         }
       }
-      function stationLegend() {
+      // The key under the map, with how many of the shown items have each status.
+      function stationLegend(list) {
         legend.replaceChildren(...[
           ['Completed', '<circle cx="8" cy="8" r="6" fill="var(--muted)"/>'],
           ['In progress', '<circle cx="8" cy="8" r="5.5" fill="none" stroke="var(--muted)" stroke-width="2.5"/><path d="M8 4.5a3.5 3.5 0 0 0 0 7z" fill="var(--muted)"/>'],
           ['Planned', '<circle cx="8" cy="8" r="5.5" fill="none" stroke="var(--muted)" stroke-width="2.5"/>'],
-        ].map(([label, icon]) => { const s = el('span'); s.innerHTML = `<svg viewBox="0 0 16 16">${icon}</svg>`; s.append(label); return s; }));
+        ].map(([label, icon]) => { const s = el('span'); s.innerHTML = `<svg viewBox="0 0 16 16">${icon}</svg>`; s.append(label, el('span', 'n', String(list.filter((i) => i.status === label).length))); return s; }));
       }
       // A station: a dot in the style of its status, with a bigger invisible target for the pointer.
       function station(parent, item, x, y, hit) {
@@ -697,7 +700,7 @@
         scroller.replaceChildren(root);
         laneLabels(layout.map(({ p, y: ly }) => ({ track: p.track, y: ly })));
         scroller.scrollLeft = 0;
-        stationLegend();
+        stationLegend(list);
       }
 
       // ---------- Line board ----------
@@ -746,10 +749,8 @@
         pinned = null;
         stops = [];
         const list = items.filter((i) => shown.has(i.track));
-        const by = (s) => list.filter((i) => i.status === s).length;
-        counts.textContent = list.length
-          ? `${by('Completed')} completed · ${by('In progress')} in progress · ${by('Planned')} planned`
-          : 'No tracks selected. Pick one above to see its items.';
+        // The totals live in the key under the map; this line only speaks up when nothing is shown.
+        counts.textContent = list.length ? '' : 'No tracks selected. Pick one above to see its items.';
         diagram.hidden = legend.hidden = !list.length;
         const layout = layoutNow();
         diagram.dataset.layout = layout;
