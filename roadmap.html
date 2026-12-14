@@ -672,9 +672,13 @@
         for (const d of drawn) {
           const g = station(root, d.i, d.x, d.y, { x: d.x - SW / 2 + 2, y: d.y - 16, width: SW - 4, height: 50 });
           const lines = wrap(short(d.i), Math.max(10, Math.floor(SW / 6.6)));
-          const firstY = d.above ? d.y - 18 - (lines.length - 1) * 13 : d.y + 28;
+          const showDate = d.date && d.date !== short(d.i);
+          // Above a fork, the date sits under the name and both clear the branch going down.
+          const firstY = d.above ? d.y - 18 - (lines.length - 1 + (showDate ? 1 : 0)) * 13 : d.y + 28;
           lines.forEach((line, k) => text(g, d.x, firstY + k * 13, line, 'stop-label'));
-          if (d.date && d.date !== short(d.i)) text(g, d.x, d.above ? d.y + 28 : d.y + 28 + lines.length * 13, d.date, 'stop-date');
+          // In narrow columns, "Summer 2027" becomes "Summer '27" so neighbouring dates don't touch.
+          const dateText = showDate && SW < 90 ? d.date.replace(/([A-Za-z]+ )(?:19|20)(\d\d)\b/g, "$1'$2") : d.date;
+          if (showDate) text(g, d.x, d.above ? d.y - 18 : d.y + 28 + lines.length * 13, dateText, 'stop-date');
           makeStop(g, d.i);
         }
         scroller.replaceChildren(root);
