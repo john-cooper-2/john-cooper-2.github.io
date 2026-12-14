@@ -546,7 +546,7 @@ DNS Servers . . . . . . . . . . . : &lt;pi-ip&gt;</code></pre>
 <li><strong>Only one DHCP server per network.</strong> Two would hand out clashing settings, which is why the gateway's DHCP had to go off before Pi-hole's came on.</li>
 </ul></div></details>
 <p><strong>Why I accepted the risk:</strong> with Pi-hole running DHCP, the Pi is now a single point of failure. If it dies, new devices can't join the network at all. It was the only way to cover every device with my gateway. The <a href="#recovery-runbook">recovery runbook</a> below is the plan for when it fails.</p>
-<aside class="author-note"><span class="note-label">Author's note</span> I had Pi-hole take over DHCP even though the house loses internet if the Pi goes down. It'll supply me with the sense of urgency from being on call.</aside>
+<aside class="author-note"><span class="note-label">Author's note</span> Handing DHCP to the Pi means the whole house goes offline if it fails, and I wanted that pressure. Keeping a service running that other people depend on is the closest I can get at home to being on call.</aside>
 
 <h2 id="step-10-turn-off-ipv6">Step 10 · Turn off IPv6 on the home network</h2>
 <p><strong>Goal:</strong> close the last way around Pi-hole.</p>
@@ -559,7 +559,7 @@ DNS Servers . . . . . . . . . . . : &lt;pi-ip&gt;</code></pre>
 </ul></div></details>
 
 <h2 id="what-dns-cant-block">What DNS can't block</h2>
-<aside class="author-note"><span class="note-label">Author's note</span> I tested on my phone and TV on purpose. YouTube tends to always give ads for mobile and especially the TV.</aside>
+<aside class="author-note"><span class="note-label">Author's note</span> Phones and TVs are where YouTube pushes the most ads, so those were the devices I tested hardest. That testing is also how I found the one kind of ad that DNS can't touch.</aside>
 <div class="roadblock"><p><strong>Roadblock:</strong> YouTube ads still play on the TV.</p><p><strong>Cause:</strong> Pi-hole's Query Log showed the TV's ad-network lookups being blocked, but YouTube's ad videos stream from <code>googlevideo.com</code>, the same servers as the videos themselves. Blocking that name would block YouTube. I also checked <code>googleusercontent.com</code>, which turned out to be thumbnails, not ads.</p><p><strong>Fix:</strong> none at the DNS level. DNS only sees names, and when ads and content share a name, it can't tell them apart.</p></div>
 
 <h2 id="recovery-runbook">Recovery runbook</h2>
