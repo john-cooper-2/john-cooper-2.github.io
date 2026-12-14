@@ -110,6 +110,7 @@ In lesson text:
 - `` `backticks` `` show as code, and `**double asterisks**` as bold.
 - To put a literal asterisk inside bold, write `\\*` in the JS string: `'**S\\***'` shows **S\***.
 - `[TCP](#tcp)` links to another topic. If that topic isn't ready yet, it shows as "TCP (coming soon)" instead.
+- `[DNS tools](projects/dns-tools/)` links to one of the site's own project pages. Only paths of the form `projects/<folder>/` are turned into links.
 
 A note can also hold a lesson block (`block: { type: 'ranges' | 'table' | 'syntax' | 'code' | 'icons', ... }`, see the top of `blocks.js`), take the full width (`wide: true`), or be styled as memory tips (`kind: 'tips'`).
 
