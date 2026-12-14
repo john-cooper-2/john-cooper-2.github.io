@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="../../callout.css">
   <link rel="stylesheet" href="../../theme.css">
+  <link rel="stylesheet" href="../skills.css"> <!-- skill levels shared across the build logs -->
   <style>
     /* Fallback colours if theme.js doesn't run. The site theme below replaces them. */
     :root {
@@ -576,7 +577,7 @@ DNS Servers . . . . . . . . . . . : &lt;pi-ip&gt;</code></pre>
 <div class="table-wrap"><table><thead><tr><th>Step</th><th>Problem</th><th>Fix</th></tr></thead><tbody><tr><td>2</td><td>Login prompt seemed to repeat</td><td>Nothing broken; boot messages printed over it</td></tr><tr><td>3</td><td>SSH refused a correct password</td><td>Fingerprints showed another machine owned the address; picked a free one</td></tr><tr><td>3</td><td>Host key verification failed</td><td>Removed stale entries with <code>ssh-keygen -R</code>, typed <code>yes</code></td></tr><tr><td>3</td><td>Ping only proved IPv6</td><td><code>ping -4</code> to test IPv4</td></tr><tr><td>9</td><td>1-hour leases</td><td>Raised to 24 hours</td></tr><tr><td>9</td><td>iPhone kept its old lease</td><td>DNS back to Automatic, reconnected Wi-Fi</td></tr><tr><td>10</td><td>iPhone used the gateway's IPv6 DNS</td><td>Turned off IPv6 on the home network</td></tr><tr><td>After</td><td>YouTube ads on the TV</td><td>Can't be fixed with DNS; ads share servers with videos</td></tr></tbody></table></div>
 
 <h2 id="skills-unlocked">Skills unlocked</h2>
-<div class="quest-log" id="quest-log">
+<div class="quest-log" id="quest-log" data-log="home-lab-pihole-unbound">
   <div class="quest">
     <div class="quest-head">
       <span class="quest-kicker">Quest complete</span>
@@ -585,7 +586,7 @@ DNS Servers . . . . . . . . . . . : &lt;pi-ip&gt;</code></pre>
     <ul class="quest-stats">
       <li><b>10/10</b> steps cleared</li>
       <li><b>8</b> roadblocks defeated</li>
-      <li><b>8</b> skills unlocked</li>
+      <li data-stat="skills"><b>8</b> skills unlocked</li>
     </ul>
     <div class="xp" aria-hidden="true"><span class="xp-fill"></span></div>
   </div>
@@ -710,6 +711,7 @@ DNS Servers . . . . . . . . . . . : &lt;pi-ip&gt;</code></pre>
       watch.observe(quest);
     }
   </script>
+  <script src="../skills.js"></script>
   <script src="../../callout.js"></script>
 </body>
 </html>
