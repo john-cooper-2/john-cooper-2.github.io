@@ -871,31 +871,48 @@
       "areasTitle": "Degree breakdown",
       "areas": [
         {
-          "name": "B.S. in Computer Science, Cybersecurity concentration",
+          "name": "B.S. in Computer Science",
           "classes": [
             {
               "code": "",
-              "name": "Computer science core, following ABET accreditation guidelines"
+              "name": "Foundations: software design and development, data structures, assembly language, technical writing, calculus, statistics and discrete structures"
             },
             {
               "code": "",
-              "name": "Cybersecurity concentration, one of three alongside Artificial Intelligence and Game Development"
+              "name": "Computer science core: systems programming, theory of computation, algorithms, databases, computer networks, operating systems, computer architecture and computing ethics"
             }
           ]
         },
         {
-          "name": "B.S. in Business Administration · 120 credit hours",
+          "name": "Cyber Security concentration",
           "classes": [
             {
-              "code": "39 cr",
-              "name": "General education: English, math, sciences, humanities, social science and arts"
+              "code": "CSCI 4621",
+              "name": "Intro to Cyber Security"
             },
             {
-              "code": "51 cr",
+              "code": "CSCI 4501",
+              "name": "Programming Language Structure"
+            },
+            {
+              "code": "3000+",
+              "name": "One computer science elective"
+            },
+            {
+              "code": "Pick 3",
+              "name": "Intro to Cryptography, Network Operations & Defense, Reverse Engineering or Digital Forensics"
+            }
+          ]
+        },
+        {
+          "name": "B.S. in Business Administration",
+          "classes": [
+            {
+              "code": "",
               "name": "Business core: accounting, economics, finance, management, marketing and quantitative methods"
             },
             {
-              "code": "30 cr",
+              "code": "",
               "name": "Major courses: advanced finance, management and marketing"
             }
           ]
