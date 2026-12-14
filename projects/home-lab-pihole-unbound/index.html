@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pi-hole + Unbound Build Log · John Cooper II</title>
+  <meta name="description" content="How I set up a Raspberry Pi 5 to block ads for every device in my house with Pi-hole, look up DNS privately with Unbound and DNSSEC, and run the house's DHCP: 10 steps and the 8 problems solved along the way.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%2318181b'/%3E%3Cpath%20fill='%2360a5fa'%20d='M7%206h18v4H7zM7%2022h18v4H7zM10%209h4v14h-4zM18%209h4v14h-4z'/%3E%3C/svg%3E">
+  <script src="../../theme.js"></script> <!-- light/dark mode and accent, shared with the main page; before the page draws -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../../callout.css">
+  <link rel="stylesheet" href="../../theme.css">
+  <style>
+    /* Fallback colours if theme.js doesn't run. The site theme below replaces them. */
+    :root {
+      --bg: #0b1020;
+      --bg-raised: #141b2e;
+      --border: #263152;
+      --text: #dbe2f0;
+      --heading: #f4f6fb;
+      --muted: #8a96b3;
+      --accent: #60a5fa;
+      --accent-dim: #1e3a5f;
+      --bad: #f87171;
+      --ok: #4ade80;
+      --code-bg: #070b16;
+      --nav-bg: rgba(11, 16, 32, 0.85);
+      --glow-1: color-mix(in srgb, var(--accent) 6%, transparent);
+      --glow-2: rgba(76, 110, 245, 0.08);
+      --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --max: 960px;
+    }
+
+    /* The site theme (theme.js and theme.css, like the main page): the resume's charcoal greys,
+       with a light mode. In light mode the top bar and code blocks stay charcoal. */
+    html.theme-resume {
+      --bg: #18181b;
+      --bg-raised: #27272a;
+      --border: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #fafafa;
+      --muted: #a1a1aa;
+      --glow-1: transparent;
+      --glow-2: transparent;
+      --nav-bg: rgba(24, 24, 27, 0.88);
+      --shadow: rgba(0, 0, 0, 0.4);
+      --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --code-bg: #111114;
+      color-scheme: dark;
+    }
+    html.theme-resume[data-mode="light"] {
+      --bg: #ffffff;
+      --bg-raised: #f4f4f5;
+      --border: #d4d4d8;
+      --text: #3f3f46;
+      --heading: #18181b;
+      --muted: #52525b;
+      --nav-bg: #27272a;
+      --shadow: rgba(0, 0, 0, 0.12);
+      --code-bg: #18181b;
+      --bad: #dc2626;
+      --ok: #15803d;
+      color-scheme: light;
+    }
+    html.theme-resume[data-mode="light"] :is(nav, pre) {
+      --text: #e4e4e7;
+      --heading: #ffffff;
+      --muted: #a1a1aa;
+      --border: #3f3f46;
+      color: var(--text);
+    }
+    /* On the charcoal, the accent uses its bright dark-mode shade (white for Charcoal). */
+    html.theme-resume[data-mode="light"][data-accent="blue"] :is(nav, pre)   { --accent: #60a5fa; --accent-dim: #1e3a5f; }
+    html.theme-resume[data-mode="light"][data-accent="amber"] :is(nav, pre)  { --accent: #f5b544; --accent-dim: #8a6a2e; }
+    html.theme-resume[data-mode="light"][data-accent="green"] :is(nav, pre)  { --accent: #4ade80; --accent-dim: #14532d; }
+    html.theme-resume[data-mode="light"][data-accent="violet"] :is(nav, pre) { --accent: #a78bfa; --accent-dim: #4c3a7a; }
+    html.theme-resume[data-mode="light"][data-light-accent="mono"] :is(nav, pre) { --accent: #ffffff; --accent-dim: #71717a; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 0%, var(--glow-1), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 90% 10%, var(--glow-2), transparent 70%),
+        var(--bg);
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 17px;
+      line-height: 1.65;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Nav */
+    nav {
+      position: sticky; top: 0; z-index: 10;
+      background: var(--nav-bg);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+    nav .brand { font-family: var(--mono); color: var(--heading); font-weight: 700; }
+    nav .brand span { color: var(--accent); }
+    nav ul { list-style: none; display: flex; gap: 22px; margin: 0; padding: 0; }
+    nav ul a { color: var(--muted); font-size: 0.92rem; }
+    nav ul a:hover { color: var(--text); text-decoration: none; }
+    nav ul a[aria-current="page"] { color: var(--accent); }
+
+    /* Page heading */
+    header { padding: 48px 0 8px; }
+    .back { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); }
+    .back:hover { color: var(--accent); text-decoration: none; }
+    h1 {
+      font-family: var(--mono); font-size: 1.4rem; font-weight: 600; line-height: 1.4;
+      color: var(--accent); margin: 18px 0 10px; letter-spacing: 0.02em;
+    }
+    h1::before { content: "## "; color: var(--accent-dim); }
+    .meta { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); margin: 0; }
+
+    /* Layout: the log, with contents beside it on wide screens */
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 48px; align-items: start; }
+    .toc { position: sticky; top: 80px; padding-top: 36px; font-size: 0.85rem; }
+    .toc h2 { margin: 0 0 8px; font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); border: 0; padding: 0; }
+    .toc ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--border); }
+    .toc a { display: block; padding: 3px 0 3px 12px; margin-left: -1px; color: var(--muted); border-left: 2px solid transparent; line-height: 1.4; }
+    .toc a:hover { color: var(--text); text-decoration: none; }
+    .toc a.is-current { color: var(--accent); border-left-color: var(--accent); }
+
+    /* The log */
+    article { min-width: 0; }
+    article h2 {
+      margin: 48px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+      font-size: 1.2rem; color: var(--heading); scroll-margin-top: 76px;
+    }
+    article h3 { margin: 28px 0 10px; font-size: 1rem; color: var(--heading); scroll-margin-top: 76px; }
+    article p { margin: 0 0 14px; }
+    article strong { color: var(--heading); }
+    code {
+      font-family: var(--mono); font-size: 0.86em; color: var(--heading);
+      background: var(--bg-raised); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px;
+    }
+    pre {
+      margin: 0 0 16px; padding: 14px 16px; overflow-x: auto;
+      background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.85rem; line-height: 1.55;
+    }
+    pre code { background: none; border: 0; padding: 0; color: var(--text); font-size: inherit; }
+    article ul, article ol { margin: 0 0 16px; padding-left: 22px; }
+    article li { margin: 4px 0; }
+    article li::marker { color: var(--accent-dim); }
+    ul.todo { list-style: none; padding-left: 0; }
+    ul.todo li { position: relative; padding-left: 28px; }
+    ul.todo li::before {
+      content: ""; position: absolute; left: 2px; top: 0.45em; width: 13px; height: 13px;
+      border: 1.5px solid var(--accent-dim); border-radius: 3px;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+    th { font-family: var(--mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; color: var(--accent); background: var(--bg-raised); }
+    tr:last-child td { border-bottom: 0; }
+    td:first-child { color: var(--heading); }
+
+    /* Author's notes, roadblocks and technical details */
+    .author-note {
+      margin: 0 0 18px; padding: 12px 16px;
+      border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: 0 8px 8px 0;
+      font-style: italic; color: var(--text);
+    }
+    .note-label {
+      display: block; margin-bottom: 2px; font-style: normal;
+      font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent);
+    }
+    .roadblock {
+      margin: 0 0 18px; padding: 12px 16px;
+      border: 1px solid rgba(248, 113, 113, 0.35); border-left: 3px solid var(--bad); border-radius: 0 8px 8px 0;
+      background: rgba(248, 113, 113, 0.06);
+    }
+    .roadblock p { margin: 4px 0; }
+    .roadblock p:first-child strong { color: var(--bad); }
+    .roadblock p:last-child strong { color: var(--ok); }
+    details.tech {
+      margin: 0 0 18px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px;
+    }
+    details.tech summary {
+      cursor: pointer; padding: 10px 14px; list-style: none;
+      font-family: var(--mono); font-size: 0.85rem; color: var(--muted);
+    }
+    details.tech summary::-webkit-details-marker { display: none; }
+    details.tech summary::before { content: "▸ "; color: var(--accent); display: inline-block; transition: transform 0.15s; }
+    details.tech[open] summary::before { transform: rotate(90deg); }
+    details.tech summary:hover { color: var(--text); }
+    .tech-body { padding: 0 16px 6px; font-size: 0.93rem; }
+
+    /* Diagrams */
+    .diagram { margin: 8px 0 18px; padding: 8px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px; }
+    .diagram svg { display: block; width: 100%; height: auto; font-family: var(--sans); font-size: 13px; }
+    .diagram figcaption { padding: 4px 8px 2px; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+    .d-title { font-size: 15px; font-weight: 600; fill: var(--heading); }
+    .d-name { font-weight: 600; fill: var(--heading); }
+    .d-line { font-size: 11.5px; fill: var(--muted); }
+    .d-strong { fill: var(--heading); font-weight: 600; }
+    .d-box { fill: none; stroke: var(--border); stroke-width: 1.25; }
+    .d-main { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--accent); stroke-width: 2; }
+    .d-host { fill: color-mix(in srgb, var(--accent) 6%, transparent); stroke: var(--border); stroke-width: 1.25; }
+    .d-link { fill: none; stroke: var(--muted); stroke-width: 1.25; }
+    .d-arrow { fill: var(--muted); }
+
+    /* Skills unlocked: a quest-complete screen, like the end of a level in a game. */
+    .quest-log { margin: 0 0 18px; }
+    .quest {
+      position: relative; overflow: hidden; padding: 18px 20px 16px;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--bg-raised)), var(--bg-raised) 60%);
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius: 10px;
+    }
+    .quest-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+    .quest-kicker {
+      font-family: var(--mono); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--accent); text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent);
+    }
+    .quest-name { font-family: var(--mono); font-size: 1.05rem; font-weight: 700; color: var(--heading); }
+    .quest-stats { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 10px 0 12px; padding: 0; font-size: 0.88rem; color: var(--muted); }
+    .quest-stats li { margin: 0; }
+    .quest-stats b { font-family: var(--mono); color: var(--heading); margin-right: 4px; }
+    .xp { height: 10px; padding: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; }
+    .xp-fill {
+      display: block; height: 100%; width: 100%; border-radius: 1px;
+      background: repeating-linear-gradient(90deg, var(--accent) 0 10px, color-mix(in srgb, var(--accent) 70%, #fff) 10px 12px);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent);
+    }
+    .achievements { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; }
+    .ach {
+      display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 14px 10px 10px;
+      background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px;
+    }
+    .ach-icon {
+      flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px;
+      background: color-mix(in srgb, var(--accent) 14%, var(--bg)); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+    }
+    .ach-icon svg { width: 24px; height: 24px; fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .ach-text { display: grid; gap: 1px; min-width: 0; }
+    .ach-kicker { font-family: var(--mono); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+    .ach-text strong { font-size: 0.95rem; line-height: 1.3; }
+    .ach-desc { font-size: 0.82rem; line-height: 1.4; color: var(--muted); }
+    /* The animation. Without the script every card shows unlocked. The script locks them (dim, grey,
+       a padlock), fills the XP bar when the section scrolls into view, then unlocks the cards one by one. */
+    .ach { transition: opacity 0.3s, filter 0.3s, transform 0.3s cubic-bezier(.3, 1.6, .5, 1); }
+    .ach-icon { position: relative; }
+    .ach-lock { position: absolute; inset: 0; display: none; place-items: center; }
+    .ach-lock svg { width: 20px; height: 20px; stroke: var(--muted); }
+    .k-locked { display: none; color: var(--muted); }
+    .ach.is-locked { opacity: 0.45; filter: grayscale(1); }
+    .ach.is-locked .ach-icon > svg:first-child { visibility: hidden; }
+    .ach.is-locked .ach-lock { display: grid; }
+    .ach.is-locked .k-locked { display: inline; }
+    .ach.is-locked .k-open { display: none; }
+    .ach.is-unlocking { transform: scale(1.03); animation: ach-glow 0.9s ease-out 1; }
+    .quest-log.is-armed .xp-fill { width: 0; }
+    .quest-log.is-in .xp-fill { width: 100%; transition: width 1.1s cubic-bezier(.3, .7, .3, 1); }
+    .quest-log.is-done .quest-kicker { animation: quest-blink 0.45s steps(2) 3; }
+    @keyframes ach-glow {
+      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); border-color: var(--accent); }
+      100% { box-shadow: 0 0 0 10px transparent; border-color: var(--border); }
+    }
+
+    footer {
+      margin-top: 64px; padding: 24px 0 40px; border-top: 1px solid var(--border);
+      font-family: var(--mono); font-size: 0.8rem; color: var(--muted);
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .toc { display: none; }
+    }
+    @media (max-width: 600px) {
+      .achievements { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 760px) {
+      nav ul { gap: 14px; }
+      header { padding-top: 32px; }
+      body { font-size: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      details.tech summary::before { transition: none; }
+      .ach, .ach.is-unlocking, .quest-log.is-in .xp-fill, .quest-log.is-done .quest-kicker { transition: none; animation: none; transform: none; }
+    }
+    /* Command breakdowns: the command, then each part explained beside it. */
+    .cmd { margin: 0 0 18px; }
+    .cmd pre { margin: 0; border-radius: 8px 8px 0 0; }
+    .parts {
+      display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; padding: 12px 16px;
+      background: var(--bg-raised); border: 1px solid var(--border); border-top: 0; border-radius: 0 0 8px 8px; font-size: 0.9rem;
+    }
+    .parts dt { margin: 0; white-space: nowrap; }
+    .parts dd { margin: 0; }
+    @media (max-width: 600px) {
+      .parts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+      .parts dt { white-space: normal; }
+      .parts dd { margin-bottom: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a class="brand" href="../../index.html" aria-label="John Cooper II, main page">JohnCooper<span>Ⅱ</span></a>
+      <ul>
+        <li><a href="../../portfolio.html" aria-current="page">Portfolio</a></li>
+        <li><a href="../../study.html">Study</a></li>
+        <li><a href="../../roadmap.html">Roadmap</a></li>
+        <li><a href="../../index.html#contact">Contact</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <!-- Written from my build log. Addresses, user names and host names are placeholders:
+         <pi-ip>, <gateway-ip>, user, pi. Never put real addresses, keys or fingerprints here. -->
+    <header>
+      <a class="back" href="../../portfolio.html#project-home-lab-pihole-unbound">← Portfolio</a>
+      <h1>Home Lab Build Log: Pi-hole + Unbound on a Raspberry Pi 5</h1>
+      <p class="meta">Raspberry Pi OS Lite · Pi-hole · Unbound · DNSSEC · DHCP · Dec 11, 2026</p>
+    </header>
+
+    <div class="layout">
+      <article>
+
+<h2 id="overview">Overview</h2>
+<p>Every device in my house now gets its DNS from a Raspberry Pi 5. DNS is the internet's phone book: before a phone can load <code>youtube.com</code>, it has to ask a DNS server for that name's address. The Pi runs two programs that answer those questions.</p>
+<ul>
+  <li><strong>Pi-hole</strong> checks each name against blocklists. Ad and tracking domains get a dead-end answer (<code>0.0.0.0</code>), so the ad never loads, on every device, with nothing installed on them.</li>
+  <li><strong>Unbound</strong> looks up the allowed names itself, starting from the internet's root servers, instead of handing every lookup to Google or my ISP. It also checks DNSSEC signatures, so a forged answer is thrown away.</li>
+</ul>
+<p>The Pi is a separate box from my Proxmox server on purpose. The household's internet depends on DNS, and I don't want a lab experiment on Proxmox to take it down. I built it in 10 steps and hit 8 roadblocks, each listed below with its cause and fix.</p>
+
+<h3 id="how-it-fits-together">How it fits together</h3>
+<figure class="diagram"><svg viewBox="0 0 760 372" role="img" aria-label="A lookup goes from a device to Pi-hole, which blocks it or passes it to Unbound, which asks the internet's DNS servers">
+<defs><marker id="arrow-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-arrow"/></marker></defs>
+<text x="24" y="32" class="d-title">One lookup: blocked by Pi-hole, or answered by Unbound</text>
+<rect x="256" y="56" width="480" height="210" rx="8" class="d-host"/>
+<text x="720" y="80" text-anchor="end" class="d-name">Raspberry Pi 5 · pi · &lt;pi-ip&gt;</text>
+<rect x="24" y="100" width="184" height="60" rx="8" class="d-box"/><text x="116" y="125" text-anchor="middle" class="d-name">Phone, PC or TV</text><text x="116" y="142" text-anchor="middle" class="d-line">"where is youtube.com?"</text>
+<rect x="276" y="100" width="200" height="60" rx="8" class="d-box d-main"/><text x="376" y="125" text-anchor="middle" class="d-name">Pi-hole</text><text x="376" y="142" text-anchor="middle" class="d-line d-strong">blocklists · port 53 · DHCP</text>
+<rect x="516" y="100" width="200" height="60" rx="8" class="d-box"/><text x="616" y="125" text-anchor="middle" class="d-name">Unbound</text><text x="616" y="142" text-anchor="middle" class="d-line">127.0.0.1 port 5335 · DNSSEC</text>
+<rect x="276" y="192" width="200" height="54" rx="8" class="d-box"/><text x="376" y="215" text-anchor="middle" class="d-name">Blocked</text><text x="376" y="231" text-anchor="middle" class="d-line">answers 0.0.0.0 · ad never loads</text>
+<rect x="516" y="296" width="200" height="56" rx="8" class="d-box"/><text x="616" y="320" text-anchor="middle" class="d-name">Internet DNS servers</text><text x="616" y="336" text-anchor="middle" class="d-line">root → .com → youtube.com</text>
+<g class="d-link"><path d="M208 130H276" marker-end="url(#arrow-a)"/><path d="M476 130H516" marker-end="url(#arrow-a)"/><path d="M376 160V192" marker-end="url(#arrow-a)"/><path d="M616 160V296" marker-end="url(#arrow-a)"/></g>
+<text x="242" y="122" text-anchor="middle" class="d-line">UDP 53</text>
+<text x="496" y="94" text-anchor="middle" class="d-line">allowed</text>
+<text x="628" y="286" class="d-line">only if not cached</text>
+</svg><figcaption>DNS path · device to answer</figcaption></figure>
+<p>The answer travels back the same way. Unbound keeps it in its cache, so the next device that asks gets it from the Pi in under a millisecond.</p>
+<p>Addresses and names in this log are placeholders: <code>&lt;pi-ip&gt;</code> for the Pi, <code>&lt;gateway-ip&gt;</code> for the ISP gateway, <code>user</code> and <code>pi</code> for my login and the Pi's name.</p>
+<div class="table-wrap"><table><thead><tr><th>At a glance</th><th></th></tr></thead><tbody><tr><td><strong>Hardware</strong></td><td>Raspberry Pi 5 (4 GB), CanaKit Essentials kit, wired to the ISP gateway</td></tr><tr><td><strong>Software</strong></td><td>Raspberry Pi OS Lite 64-bit (Debian 13), Pi-hole, Unbound</td></tr><tr><td><strong>Result</strong></td><td>Ads and trackers blocked for every device; DNS looked up privately and checked with DNSSEC</td></tr><tr><td><strong>Also runs</strong></td><td>DHCP for the whole house, because the ISP gateway can't hand out a custom DNS server</td></tr><tr><td><strong>Managed from</strong></td><td>My desk, over SSH and Pi-hole's web dashboard</td></tr></tbody></table></div>
+
+<h2 id="the-build-in-10-steps">The build in 10 steps</h2>
+<figure class="diagram"><svg viewBox="0 0 760 296" role="img" aria-label="Most roadblocks hit while setting the static address and making the Pi the house's DHCP server">
+<defs><marker id="arrow-s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-arrow"/></marker></defs>
+<text x="24" y="32" class="d-title">Most roadblocks hit at the static address and the house-wide switch</text>
+<g class="d-link"><path d="M156 96H171" marker-end="url(#arrow-s)"/><path d="M303 96H318" marker-end="url(#arrow-s)"/><path d="M450 96H465" marker-end="url(#arrow-s)"/><path d="M597 96H612" marker-end="url(#arrow-s)"/><path d="M678 128V152H90V176" marker-end="url(#arrow-s)"/><path d="M156 208H171" marker-end="url(#arrow-s)"/><path d="M303 208H318" marker-end="url(#arrow-s)"/><path d="M450 208H465" marker-end="url(#arrow-s)"/><path d="M597 208H612" marker-end="url(#arrow-s)"/></g>
+<rect x="24" y="64" width="132" height="64" rx="8" class="d-box"/><text x="90" y="90" text-anchor="middle" class="d-name">1 · Flash OS</text><text x="90" y="106" text-anchor="middle" class="d-line">no roadblocks</text>
+<rect x="171" y="64" width="132" height="64" rx="8" class="d-box"/><text x="237" y="90" text-anchor="middle" class="d-name">2 · First boot</text><text x="237" y="106" text-anchor="middle" class="d-line">1 roadblock</text>
+<rect x="318" y="64" width="132" height="64" rx="8" class="d-box d-main"/><text x="384" y="90" text-anchor="middle" class="d-name">3 · Static IP</text><text x="384" y="106" text-anchor="middle" class="d-line d-strong">3 roadblocks</text>
+<rect x="465" y="64" width="132" height="64" rx="8" class="d-box"/><text x="531" y="90" text-anchor="middle" class="d-name">4 · Pi-hole</text><text x="531" y="106" text-anchor="middle" class="d-line">no roadblocks</text>
+<rect x="612" y="64" width="132" height="64" rx="8" class="d-box"/><text x="678" y="90" text-anchor="middle" class="d-name">5 · Test blocking</text><text x="678" y="106" text-anchor="middle" class="d-line">no roadblocks</text>
+<rect x="24" y="176" width="132" height="64" rx="8" class="d-box"/><text x="90" y="202" text-anchor="middle" class="d-name">6 · Unbound</text><text x="90" y="218" text-anchor="middle" class="d-line">no roadblocks</text>
+<rect x="171" y="176" width="132" height="64" rx="8" class="d-box"/><text x="237" y="202" text-anchor="middle" class="d-name">7 · Test DNSSEC</text><text x="237" y="218" text-anchor="middle" class="d-line">no roadblocks</text>
+<rect x="318" y="176" width="132" height="64" rx="8" class="d-box"/><text x="384" y="202" text-anchor="middle" class="d-name">8 · Connect them</text><text x="384" y="218" text-anchor="middle" class="d-line">no roadblocks</text>
+<rect x="465" y="176" width="132" height="64" rx="8" class="d-box d-main"/><text x="531" y="202" text-anchor="middle" class="d-name">9 · House DHCP</text><text x="531" y="218" text-anchor="middle" class="d-line d-strong">2 roadblocks</text>
+<rect x="612" y="176" width="132" height="64" rx="8" class="d-box d-main"/><text x="678" y="202" text-anchor="middle" class="d-name">10 · IPv6 off</text><text x="678" y="218" text-anchor="middle" class="d-line d-strong">1 roadblock</text>
+<text x="24" y="276" class="d-line">+1 roadblock after the build: YouTube ads on the TV, which DNS can't block</text>
+</svg><figcaption>The build in 10 steps · roadblocks per step</figcaption></figure>
+<p>The highlighted steps are where most of the learning happened: claiming an address nobody else was using, and getting every device to actually use the Pi.</p>
+
+<h2 id="step-1-flash-the-os">Step 1 · Flash the operating system</h2>
+<p><strong>Goal:</strong> a microSD card the Pi can start from, already set up so I can log in from my desk. Raspberry Pi Imager writes the system to the card and applies these settings on the way:</p>
+<div class="table-wrap"><table><thead><tr><th>Imager setting</th><th>What I picked</th><th>Why</th></tr></thead><tbody><tr><td>Operating system</td><td>Raspberry Pi OS Lite, 64-bit (Debian 13)</td><td>"Lite" has no desktop. A server never needs one, and every program left out is one less thing to patch or attack</td></tr><tr><td>Host name</td><td><code>pi</code></td><td>The name it shows on the network</td></tr><tr><td>User</td><td><code>user</code>, with a password</td><td>Raspberry Pi OS no longer ships a default login, so it has to be set here</td></tr><tr><td>SSH</td><td>On</td><td>Lets me manage it from my PC with no screen or keyboard attached</td></tr></tbody></table></div>
+
+<h2 id="step-2-first-boot-and-updates">Step 2 · First boot and updates</h2>
+<p><strong>Goal:</strong> get the Pi online, connect from my PC, and install every pending update before adding anything.</p>
+<p>From PowerShell on my PC I connected with <code>ssh user@&lt;pi-ip&gt;</code>, then updated:</p>
+<div class="cmd"><pre><code>sudo apt update &amp;&amp; sudo apt full-upgrade -y
+sudo reboot</code></pre><dl class="parts">
+<dt><code>sudo</code></dt><dd>Runs the command as the administrator (root). Installing software changes system files, which a normal user can't touch.</dd>
+<dt><code>apt update</code></dt><dd>Downloads the latest list of available packages. It doesn't install anything; it only learns what's new.</dd>
+<dt><code>&amp;&amp;</code></dt><dd>Runs the second command only if the first succeeded. If the list download fails, it won't try to upgrade from a stale list.</dd>
+<dt><code>apt full-upgrade</code></dt><dd>Installs every newer version. Unlike plain <code>upgrade</code>, it may add or remove packages when an update needs it, which kernel updates often do.</dd>
+<dt><code>-y</code></dt><dd>Answers "yes" to the "Do you want to continue?" prompt.</dd>
+<dt><code>sudo reboot</code></dt><dd>Restarts so a new kernel and libraries are actually in use.</dd>
+</dl></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> on the Pi's own screen, the login prompt seemed to appear over and over, and the address it showed changed from <code>127.0.1.1</code> to a real one.</p><p><strong>Cause:</strong> nothing was wrong. Boot messages were still printing while the network came up, and they landed on top of the login prompt. <code>127.0.1.1</code> is the address Debian gives its own name before the network is ready; the real address appeared once the router handed one out.</p><p><strong>Fix:</strong> pressing Enter drew a clean prompt. The lesson was to read what the screen says before assuming it's broken.</p></div>
+
+<h2 id="step-3-give-it-a-permanent-address">Step 3 · Give it a permanent address</h2>
+<p><strong>Goal:</strong> a fixed (static) address. Every device will be told "your DNS server is at this address", so it can never change.</p>
+<p>The ISP gateway hands out addresses <code>.64</code> to <code>.253</code> automatically (its DHCP pool). I picked an address below that range, so the gateway can never give it to another device:</p>
+<div class="cmd"><pre><code>sudo nmcli con mod "Wired connection 1" \
+    ipv4.method manual \
+    ipv4.addresses &lt;pi-ip&gt;/24 \
+    ipv4.gateway &lt;gateway-ip&gt; \
+    ipv4.dns 1.1.1.1
+sudo nmcli con up "Wired connection 1"</code></pre><dl class="parts">
+<dt><code>nmcli</code></dt><dd>The command-line tool for NetworkManager, which runs the network on current Raspberry Pi OS.</dd>
+<dt><code>con mod "Wired connection 1"</code></dt><dd>Changes (modifies) the saved settings for the Ethernet port. The quotes keep the name's spaces together.</dd>
+<dt><code>ipv4.method manual</code></dt><dd>Stop asking the router for an address and use the one given here.</dd>
+<dt><code>ipv4.addresses &lt;pi-ip&gt;/24</code></dt><dd>The Pi's address. <code>/24</code> means the first three numbers name the home network and the last one names the device.</dd>
+<dt><code>ipv4.gateway &lt;gateway-ip&gt;</code></dt><dd>Where to send anything not on the home network, which is the ISP gateway.</dd>
+<dt><code>ipv4.dns 1.1.1.1</code></dt><dd>A DNS server for the Pi itself (Cloudflare's), so it can still download software before Pi-hole exists.</dd>
+<dt><code>\</code></dt><dd>Continues the command on the next line. It's one long command, split up here so each setting is easy to read.</dd>
+<dt><code>con up</code></dt><dd>Applies the new settings now. The address changes, so an SSH session on the old address drops.</dd>
+</dl></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> SSH to the new address refused my password, and I knew it was right.</p><p><strong>Cause:</strong> I wasn't talking to the Pi. SSH remembers a "fingerprint" for every machine it has connected to, and comparing them (<code>ssh-keygen -l -F &lt;ip&gt;</code>) showed this address belonged to a different machine: my Proxmox server. Its login is <code>root</code>; <code>pve</code>, which I had tried, is only its host name. A second address I tried was taken too.</p><p><strong>Fix:</strong> I pinged candidates until one answered "Destination host unreachable", meaning nothing replied at that address, and set that one from the Pi's own keyboard and screen.</p></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> "Host key verification failed" when connecting.</p><p><strong>Cause:</strong> at the "Are you sure you want to continue connecting (yes/no)?" question I pressed Enter. Anything but typing <code>yes</code> counts as no. On top of that, my PC still remembered the old machines' fingerprints for these addresses.</p><p><strong>Fix:</strong> removed the stale entries with <code>ssh-keygen -R &lt;ip&gt;</code>, reconnected and typed <code>yes</code>.</p></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> my first ping to the Pi worked, but it proved less than I thought.</p><p><strong>Cause:</strong> I pinged it by name, and Windows answered over IPv6. That said nothing about the new IPv4 address.</p><p><strong>Fix:</strong> <code>ping -4 pi</code> forces IPv4, which tested the address I had just set.</p></div>
+<details class="tech"><summary>Technical details: SSH fingerprints and finding a free address</summary><div class="tech-body">
+<ul>
+<li><strong>Why fingerprints exist:</strong> each SSH server has a key pair, and your PC saves the server's public key in <code>~/.ssh/known_hosts</code> the first time. If a different key ever answers at that address, SSH refuses, because that is exactly what an attacker in the middle would look like. Here it was a harmless clash, but the warning did its job.</li>
+<li><strong>Reading the evidence:</strong> <code>ssh-keygen -l -F &lt;ip&gt;</code> prints the saved fingerprint for an address. Matching it to the fingerprint Proxmox showed proved which machine owned the address.</li>
+<li><strong>"Destination host unreachable":</strong> before sending a ping on the local network, your PC asks "who has this address?" (ARP). If nobody answers, there is nothing to ping. That is the best sign an address is free, though a device that's switched off can still come back and claim it.</li>
+<li><strong>Doing it from the console:</strong> changing the address over SSH cuts you off mid-change. On the Pi's own keyboard and screen there's nothing to lose.</li>
+</ul></div></details>
+
+<h2 id="step-4-install-pi-hole">Step 4 · Install Pi-hole</h2>
+<p><strong>Goal:</strong> install the DNS filter.</p>
+<div class="cmd"><pre><code>curl -sSL https://install.pi-hole.net | bash</code></pre><dl class="parts">
+<dt><code>curl</code></dt><dd>Downloads whatever is at a web address and prints it.</dd>
+<dt><code>-s</code></dt><dd>Silent: no progress bar mixed into the output.</dd>
+<dt><code>-S</code></dt><dd>Show errors anyway. Without it, <code>-s</code> would hide a failed download too.</dd>
+<dt><code>-L</code></dt><dd>Follow redirects. The short address forwards to the real script on GitHub; without <code>-L</code> curl would stop at the forwarding notice.</dd>
+<dt><code>| bash</code></dt><dd>Hands the downloaded text straight to the shell, which runs it as a program.</dd>
+</dl></div>
+<p>Piping a script into <code>bash</code> is a trust decision. The script runs with my permissions and asks for root, so whoever controls that web address controls my Pi. I accepted that because Pi-hole is a well-known open-source project and the address uses HTTPS. The careful alternative is to download it first (<code>curl -sSL https://install.pi-hole.net -o install.sh</code>), read it, then run <code>sudo bash install.sh</code>.</p>
+
+<h2 id="step-5-test-the-blocking">Step 5 · Test the blocking</h2>
+<p><strong>Goal:</strong> prove Pi-hole answers normal names and blocks ad names, before any device depends on it. From my PC, I asked the Pi directly:</p>
+<div class="cmd"><pre><code>nslookup google.com &lt;pi-ip&gt;
+nslookup doubleclick.net &lt;pi-ip&gt;</code></pre><dl class="parts">
+<dt><code>nslookup</code></dt><dd>Asks a DNS server for a name's address and prints the answer. It ships with Windows.</dd>
+<dt><code>google.com</code></dt><dd>The name to look up.</dd>
+<dt><code>&lt;pi-ip&gt;</code></dt><dd>Which DNS server to ask. Without it, the PC asks its normal server and the test proves nothing about the Pi.</dd>
+</dl></div>
+<div class="table-wrap"><table><thead><tr><th>Name</th><th>Answer</th><th>What it means</th></tr></thead><tbody><tr><td><code>google.com</code></td><td>"Non-authoritative answer" with IPv4 and IPv6 addresses</td><td>Allowed. "Non-authoritative" means the Pi passed on an answer it got from elsewhere; it doesn't own google.com's records</td></tr><tr><td><code>doubleclick.net</code></td><td><code>0.0.0.0</code></td><td>Blocked. <code>0.0.0.0</code> leads nowhere, so the ad request dies on the device</td></tr></tbody></table></div>
+
+<h2 id="step-6-install-unbound">Step 6 · Install Unbound</h2>
+<p><strong>Goal:</strong> answer allowed names myself instead of passing them to someone else's DNS server.</p>
+<p>A normal home network <strong>forwards</strong> every lookup to one big provider (the ISP, Google or Cloudflare), which then sees every site the house visits. Unbound is a <strong>recursive resolver</strong>: it asks the root servers who runs <code>.com</code>, asks the <code>.com</code> servers who runs <code>youtube.com</code>, and asks that server for the address. No single company sees the whole list.</p>
+<div class="cmd"><pre><code>sudo apt install unbound</code></pre><dl class="parts">
+<dt><code>apt install unbound</code></dt><dd>Installs Unbound from Debian's packages. Debian's version already has DNSSEC checking switched on, with the internet's root key kept up to date automatically.</dd>
+</dl></div>
+<p>Then I wrote its settings to <code>/etc/unbound/unbound.conf.d/pi-hole.conf</code>, based on Pi-hole's Unbound guide. This is the whole file:</p>
+<div class="cmd"><pre><code>server:
+    verbosity: 0
+    interface: 127.0.0.1
+    port: 5335
+    do-ip4: yes
+    do-udp: yes
+    do-tcp: yes
+    do-ip6: no
+    prefer-ip6: no
+    harden-glue: yes
+    harden-dnssec-stripped: yes
+    use-caps-for-id: no
+    edns-buffer-size: 1232
+    prefetch: yes
+    num-threads: 1
+    so-rcvbuf: 1m
+    private-address: 192.168.0.0/16
+    private-address: 169.254.0.0/16
+    private-address: 172.16.0.0/12
+    private-address: 10.0.0.0/8
+    private-address: fd00::/8
+    private-address: fe80::/10</code></pre><dl class="parts">
+<dt><code>server:</code></dt><dd>Everything indented under it is a setting for the resolver itself.</dd>
+<dt><code>verbosity: 0</code></dt><dd>Log errors only. Higher numbers log every lookup, which fills the SD card for no benefit once it works.</dd>
+<dt><code>interface: 127.0.0.1</code></dt><dd>Listen only on the Pi itself. No other device can reach Unbound directly; every lookup has to pass Pi-hole's blocklists first.</dd>
+<dt><code>port: 5335</code></dt><dd>Pi-hole already holds the normal DNS port, 53, so Unbound uses a different one.</dd>
+<dt><code>do-ip4</code>, <code>do-udp</code>, <code>do-tcp</code></dt><dd>Look names up over IPv4, using UDP and TCP. Most DNS travels over UDP; TCP takes over when an answer is too big for one UDP packet.</dd>
+<dt><code>do-ip6: no</code>, <code>prefer-ip6: no</code></dt><dd>Don't use IPv6 for lookups. My home network runs on IPv4 only (step 10), so IPv6 attempts would only time out.</dd>
+<dt><code>harden-glue</code></dt><dd>Ignore extra addresses a server slips into an answer for domains it isn't in charge of, an old trick for poisoning caches.</dd>
+<dt><code>harden-dnssec-stripped</code></dt><dd>If a domain is known to be signed but an answer arrives without signatures, treat it as forged instead of trusting it.</dd>
+<dt><code>use-caps-for-id: no</code></dt><dd>Leave off a trick that randomises upper and lower case in each question to spot forged replies. Some servers don't copy the case back exactly, which causes failed lookups, and DNSSEC already catches forgeries.</dd>
+<dt><code>edns-buffer-size: 1232</code></dt><dd>Keep each answer small enough to fit in one packet. Bigger answers get split into pieces, and some routers drop the pieces. 1232 bytes is the size DNS operators agreed on in 2020.</dd>
+<dt><code>prefetch: yes</code></dt><dd>Refresh popular names shortly before they expire from the cache, so the house rarely waits on a full lookup.</dd>
+<dt><code>num-threads: 1</code></dt><dd>One worker. A single house doesn't come close to needing more, and one thread keeps memory use low.</dd>
+<dt><code>so-rcvbuf: 1m</code></dt><dd>Gives Unbound 1 MB of space for replies arriving at once, so a burst of answers isn't dropped while it works through them.</dd>
+<dt><code>private-address</code></dt><dd>Refuse any answer from the internet that points to a home-network address. This blocks <strong>DNS rebinding</strong>, where a malicious site's name suddenly resolves to something like my router, letting a web page talk to devices inside my house.</dd>
+</dl></div>
+
+<h2 id="step-7-test-unbound-and-dnssec">Step 7 · Test Unbound and DNSSEC</h2>
+<p><strong>Goal:</strong> prove Unbound answers, caches, and rejects forged answers, before Pi-hole depends on it.</p>
+<div class="cmd"><pre><code>dig pi-hole.net @127.0.0.1 -p 5335
+dig fail01.dnssec.works @127.0.0.1 -p 5335
+dig dnssec.works @127.0.0.1 -p 5335</code></pre><dl class="parts">
+<dt><code>dig</code></dt><dd>A more detailed lookup tool than <code>nslookup</code>. It prints the whole reply, including the status and flags.</dd>
+<dt><code>@127.0.0.1</code></dt><dd>The server to ask: this Pi.</dd>
+<dt><code>-p 5335</code></dt><dd>The port to ask on. This goes straight to Unbound and skips Pi-hole.</dd>
+</dl></div>
+<div class="table-wrap"><table><thead><tr><th>Name</th><th>Result</th><th>What it proves</th></tr></thead><tbody><tr><td><code>pi-hole.net</code></td><td><code>NOERROR</code>, address <code>162.244.93.14</code>, 107 ms, then about 0 ms the second time</td><td>Unbound looks names up on its own, and the second answer came from its cache. There's no <code>ad</code> flag because this domain isn't signed, so there was nothing to check</td></tr><tr><td><code>fail01.dnssec.works</code></td><td>"timed out" first, then <code>SERVFAIL</code> with no answer</td><td>This test domain has deliberately broken signatures. Unbound refused to answer rather than pass on a forgery</td></tr><tr><td><code>dnssec.works</code></td><td><code>NOERROR</code> with the <code>ad</code> flag, address <code>46.23.92.212</code>, 131 ms</td><td><code>ad</code> means "authenticated data": the signatures checked out</td></tr></tbody></table></div>
+<details class="tech"><summary>Technical details: reading dig's output</summary><div class="tech-body">
+<p>The <code>dnssec.works</code> reply, trimmed to the lines that matter:</p>
+<pre><code>; &lt;&lt;&gt;&gt; DiG 9.20.30-1~deb13u1-Debian &lt;&lt;&gt;&gt; dnssec.works @127.0.0.1 -p 5335
+;; -&gt;&gt;HEADER&lt;&lt;- opcode: QUERY, status: NOERROR
+;; flags: qr rd ra ad
+; EDNS: version: 0, flags:; udp: 1232
+;; ANSWER SECTION:
+dnssec.works.    3600    IN    A    46.23.92.212
+;; Query time: 131 msec
+;; SERVER: 127.0.0.1#5335</code></pre>
+<ul>
+<li><strong>status</strong> is the result: <code>NOERROR</code> (answered), <code>NXDOMAIN</code> (no such name) or <code>SERVFAIL</code> (the server couldn't give a trustworthy answer).</li>
+<li><strong>flags:</strong> <code>qr</code> this is a reply, <code>rd</code> I asked for a full lookup, <code>ra</code> the server offers full lookups, <code>ad</code> the answer passed DNSSEC checks.</li>
+<li><strong>Query time</strong> shows the cache working: 107 ms the first time, when Unbound walked from the root servers down; about 0 ms after that.</li>
+<li><strong>EDNS udp: 1232</strong> is the <code>edns-buffer-size</code> setting from step 6 at work.</li>
+<li><strong>The answer line</strong> reads left to right: the name, the TTL (<code>3600</code> seconds, how long it may be cached), the class (<code>IN</code>, internet), the record type (<code>A</code>, an IPv4 address) and the address itself.</li>
+<li><strong>SERVER</strong> confirms which resolver answered: Unbound on port 5335, not Pi-hole.</li>
+<li><strong>Why the broken domain timed out first:</strong> Unbound kept trying other servers for valid signatures and took longer than <code>dig</code>'s 5-second wait. When <code>dig</code> retried, Unbound had already decided the answer was bogus and replied <code>SERVFAIL</code> straight from its cache, in 0 ms.</li>
+</ul></div></details>
+
+<h2 id="step-8-connect-pi-hole-to-unbound">Step 8 · Connect Pi-hole to Unbound</h2>
+<p><strong>Goal:</strong> make Unbound Pi-hole's only upstream, so every allowed lookup goes through it.</p>
+<p>In Pi-hole's dashboard, under <strong>Settings → DNS</strong>, I unticked every preset provider and added one custom upstream: <code>127.0.0.1#5335</code>. Pi-hole writes the port after a <code>#</code> instead of a colon.</p>
+<p>It has to be the <em>only</em> upstream. Pi-hole spreads lookups across every server listed, so leaving Google ticked would send part of the house's traffic around Unbound.</p>
+<p><strong>Check:</strong> Pi-hole's Query Log showed allowed lookups as "Forwarded, reply from 127.0.0.1#5335".</p>
+
+<h2 id="step-9-make-it-house-wide">Step 9 · Make it house-wide with DHCP</h2>
+<p><strong>Goal:</strong> every device uses the Pi without being set up by hand.</p>
+<p>Devices learn their DNS server from <strong>DHCP</strong>, the service that hands out addresses when they join the network. Normally the ISP gateway does this, and it can be told to give out a different DNS server. Mine can't. So I turned off the gateway's DHCP and let Pi-hole do the job instead.</p>
+<div class="table-wrap"><table><thead><tr><th>Pi-hole DHCP setting</th><th>Value</th><th>Why</th></tr></thead><tbody><tr><td>Address range</td><td><code>.64</code> to <code>.253</code></td><td>The same pool the gateway used, so nothing on the network had to change</td></tr><tr><td>Router (gateway)</td><td><code>&lt;gateway-ip&gt;</code></td><td>Devices still reach the internet through the ISP gateway; only DNS and DHCP moved to the Pi</td></tr><tr><td>Lease time</td><td>24 hours</td><td>How long a device keeps its address. See the roadblock below</td></tr><tr><td>Rapid commit</td><td>On</td><td>Lets devices that support it get an address in 2 messages instead of 4</td></tr></tbody></table></div>
+<p><strong>Check:</strong> on my PC, <code>ipconfig /all</code> listed the Pi as both the DHCP server and the DNS server:</p>
+<pre><code>DHCP Server . . . . . . . . . . . : &lt;pi-ip&gt;
+DNS Servers . . . . . . . . . . . : &lt;pi-ip&gt;</code></pre>
+<div class="roadblock"><p><strong>Roadblock:</strong> Pi-hole's default lease was 1 hour.</p><p><strong>Cause:</strong> devices keep their address only until the lease runs out. If the Pi went down, every device in the house would start losing its connection within the hour.</p><p><strong>Fix:</strong> raised it to 24 hours, which gives me most of a day to fix the Pi before anyone notices.</p></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> my iPhone still showed ads, and nothing from it appeared in Pi-hole.</p><p><strong>Cause:</strong> it was holding on to its old lease from the gateway, which still listed the gateway as its DNS server. Adding the Pi by hand next to the gateway didn't help either, because a phone can use any server on its list.</p><p><strong>Fix:</strong> set DNS back to Automatic and reconnected to Wi-Fi to force a fresh lease (my iOS version has no Renew Lease button). That got the Pi's settings, but ads still came through. Step 10 has the rest.</p></div>
+<details class="tech"><summary>Technical details: how DHCP hands out an address</summary><div class="tech-body">
+<ul>
+<li><strong>The normal exchange is four messages</strong>, often remembered as DORA: the device broadcasts a <strong>Discover</strong>, the server sends an <strong>Offer</strong>, the device sends a <strong>Request</strong>, the server sends an <strong>Acknowledge</strong>.</li>
+<li><strong>Rapid commit</strong> (RFC 4039) cuts it to two: Discover, then Acknowledge. It only kicks in when the device asks for it.</li>
+<li><strong>Renewal:</strong> a device tries to renew at half its lease time. With 24-hour leases, a device that can't reach the Pi still keeps working until its lease expires, a day after it last renewed.</li>
+<li><strong>Only one DHCP server per network.</strong> Two would hand out clashing settings, which is why the gateway's DHCP had to go off before Pi-hole's came on.</li>
+</ul></div></details>
+<p><strong>Why I accepted the risk:</strong> with Pi-hole running DHCP, the Pi is now a single point of failure. If it dies, new devices can't join the network at all. It was the only way to cover every device with my gateway. The <a href="#recovery-runbook">recovery runbook</a> below is the plan for when it fails.</p>
+<aside class="author-note"><span class="note-label">Author's note</span> I had Pi-hole take over DHCP even though the house loses internet if the Pi goes down. It'll supply me with the sense of urgency from being on call.</aside>
+
+<h2 id="step-10-turn-off-ipv6">Step 10 · Turn off IPv6 on the home network</h2>
+<p><strong>Goal:</strong> close the last way around Pi-hole.</p>
+<div class="roadblock"><p><strong>Roadblock:</strong> even with a fresh lease, the iPhone kept bypassing Pi-hole.</p><p><strong>Cause:</strong> the gateway was also running IPv6, the newer address system, and it announced its own IPv6 DNS server to every device. The iPhone used that one, which sent its lookups straight past the Pi.</p><p><strong>Fix:</strong> turned off IPv6 on the gateway's home network. <code>doubleclick.net</code> then failed to load on the phone, which meant the block was working.</p></div>
+<details class="tech"><summary>Technical details: why IPv6 slipped past</summary><div class="tech-body">
+<ul>
+<li>IPv6 devices don't need DHCP to configure themselves. They listen for <strong>Router Advertisements</strong> from the gateway, which can include a DNS server (the RDNSS option). My DHCP change only covered IPv4, so the IPv6 route around it stayed open.</li>
+<li>With both available, many devices, iPhones included, prefer IPv6.</li>
+<li>Turning IPv6 off at home is a trade-off: the house runs on IPv4 only, which is how most home networks still work. Later, Pi-hole could announce itself as the IPv6 DNS server instead.</li>
+</ul></div></details>
+
+<h2 id="what-dns-cant-block">What DNS can't block</h2>
+<aside class="author-note"><span class="note-label">Author's note</span> I tested on my phone and TV on purpose. YouTube tends to always give ads for mobile and especially the TV.</aside>
+<div class="roadblock"><p><strong>Roadblock:</strong> YouTube ads still play on the TV.</p><p><strong>Cause:</strong> Pi-hole's Query Log showed the TV's ad-network lookups being blocked, but YouTube's ad videos stream from <code>googlevideo.com</code>, the same servers as the videos themselves. Blocking that name would block YouTube. I also checked <code>googleusercontent.com</code>, which turned out to be thumbnails, not ads.</p><p><strong>Fix:</strong> none at the DNS level. DNS only sees names, and when ads and content share a name, it can't tell them apart.</p></div>
+
+<h2 id="recovery-runbook">Recovery runbook</h2>
+<p>If the Pi dies, the house loses DNS straight away and loses addresses as leases run out. To get everyone back online:</p>
+<ol>
+<li>If my PC has a <code>169.254.x.x</code> address, it couldn't get a lease. Give it a temporary static address on the home network, with the gateway as its gateway and DNS server, so I can reach the gateway's settings page.</li>
+<li>Turn the gateway's DHCPv4 server back on.</li>
+<li>Reconnect each device (turn Wi-Fi off and on) so it gets a new lease from the gateway.</li>
+<li>Fix or rebuild the Pi. When it's back, turn the gateway's DHCP off again before switching Pi-hole's back on, so the two never run at once.</li>
+</ol>
+
+<h2 id="roadblocks-at-a-glance">Roadblocks at a glance</h2>
+<p>Every problem was traced to its cause before it was fixed.</p>
+<div class="table-wrap"><table><thead><tr><th>Step</th><th>Problem</th><th>Fix</th></tr></thead><tbody><tr><td>2</td><td>Login prompt seemed to repeat</td><td>Nothing broken; boot messages printed over it</td></tr><tr><td>3</td><td>SSH refused a correct password</td><td>Fingerprints showed another machine owned the address; picked a free one</td></tr><tr><td>3</td><td>Host key verification failed</td><td>Removed stale entries with <code>ssh-keygen -R</code>, typed <code>yes</code></td></tr><tr><td>3</td><td>Ping only proved IPv6</td><td><code>ping -4</code> to test IPv4</td></tr><tr><td>9</td><td>1-hour leases</td><td>Raised to 24 hours</td></tr><tr><td>9</td><td>iPhone kept its old lease</td><td>DNS back to Automatic, reconnected Wi-Fi</td></tr><tr><td>10</td><td>iPhone used the gateway's IPv6 DNS</td><td>Turned off IPv6 on the home network</td></tr><tr><td>After</td><td>YouTube ads on the TV</td><td>Can't be fixed with DNS; ads share servers with videos</td></tr></tbody></table></div>
+
+<h2 id="skills-unlocked">Skills unlocked</h2>
+<div class="quest-log" id="quest-log">
+  <div class="quest">
+    <div class="quest-head">
+      <span class="quest-kicker">Quest complete</span>
+      <span class="quest-name">Home Lab II · Pi-hole + Unbound</span>
+    </div>
+    <ul class="quest-stats">
+      <li><b>10/10</b> steps cleared</li>
+      <li><b>8</b> roadblocks defeated</li>
+      <li><b>8</b> skills unlocked</li>
+    </ul>
+    <div class="xp" aria-hidden="true"><span class="xp-fill"></span></div>
+  </div>
+  <ul class="achievements">
+    <li class="ach">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>DNS</strong><span class="ach-desc">Filtering, recursive lookups, caching and reading dig output</span></span>
+    </li>
+    <li class="ach">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l9-9h8v8l-9 9z"/><circle cx="16" cy="8" r="1.5"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>DHCP</strong><span class="ach-desc">Moved the house's DHCP to the Pi and tuned its leases</span></span>
+    </li>
+    <li class="ach">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10l3 2-3 2M12 15h5"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Linux administration</strong><span class="ach-desc">Headless setup, SSH, packages and NetworkManager</span></span>
+    </li>
+    <li class="ach">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v5M12 12l-5.5 5.5M12 12l5.5 5.5"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Networking</strong><span class="ach-desc">Static addressing, ARP and IPv6 router advertisements</span></span>
+    </li>
+    <li class="ach">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Security</strong><span class="ach-desc">DNSSEC, rebinding protection and SSH host keys</span></span>
+    </li>
+    <li class="ach">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.6-.4-.4-2.6z"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Troubleshooting</strong><span class="ach-desc">8 problems solved by finding the cause first</span></span>
+    </li>
+    <li class="ach">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Recovery planning</strong><span class="ach-desc">A written runbook for when the Pi goes down</span></span>
+    </li>
+    <li class="ach">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3M9 11h6M9 15h6"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Documentation</strong><span class="ach-desc">This log: every command explained part by part</span></span>
+    </li>
+  </ul>
+</div>
+
+<h2 id="next-steps">Next steps</h2>
+<ul class="todo"><li>Reach the Pi-hole dashboard and ad blocking away from home with Tailscale (done Dec 13; its write-up is next)</li><li>Watch the Pi with Uptime Kuma, so I hear about an outage before the house does</li><li>Put the Pi on a UPS, since every device's internet now depends on it</li></ul>
+
+<h2 id="command-reference">Command reference</h2>
+<details class="tech"><summary>All commands used, by where they run</summary><div class="tech-body"><div class="table-wrap"><table><thead><tr><th>Where</th><th>Command</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Windows</td><td><code>ssh user@&lt;pi-ip&gt;</code></td><td>Remote shell on the Pi</td></tr>
+<tr><td>Windows</td><td><code>ssh-keygen -l -F &lt;ip&gt;</code></td><td>Show the saved fingerprint for an address</td></tr>
+<tr><td>Windows</td><td><code>ssh-keygen -R &lt;ip&gt;</code></td><td>Forget a stale fingerprint</td></tr>
+<tr><td>Windows</td><td><code>ping -4 pi</code></td><td>Ping over IPv4 only</td></tr>
+<tr><td>Windows</td><td><code>nslookup &lt;name&gt; &lt;pi-ip&gt;</code></td><td>Ask the Pi for a name</td></tr>
+<tr><td>Windows</td><td><code>ipconfig /all</code></td><td>Show the DHCP and DNS servers in use</td></tr>
+<tr><td>Pi</td><td><code>sudo apt update &amp;&amp; sudo apt full-upgrade -y</code></td><td>Install all updates</td></tr>
+<tr><td>Pi</td><td><code>sudo nmcli con mod "Wired connection 1" ipv4.method manual …</code></td><td>Set the static address</td></tr>
+<tr><td>Pi</td><td><code>sudo nmcli con up "Wired connection 1"</code></td><td>Apply network changes</td></tr>
+<tr><td>Pi</td><td><code>curl -sSL https://install.pi-hole.net | bash</code></td><td>Install Pi-hole</td></tr>
+<tr><td>Pi</td><td><code>sudo apt install unbound</code></td><td>Install Unbound</td></tr>
+<tr><td>Pi</td><td><code>dig &lt;name&gt; @127.0.0.1 -p 5335</code></td><td>Ask Unbound directly</td></tr>
+</tbody></table></div></div></details>
+      </article>
+      <aside class="toc" aria-label="Contents">
+        <h2>Contents</h2>
+        <ol>
+          <li><a href="#overview">Overview</a></li>
+          <li><a href="#the-build-in-10-steps">The build in 10 steps</a></li>
+          <li><a href="#step-1-flash-the-os">1 · Flash the operating system</a></li>
+          <li><a href="#step-2-first-boot-and-updates">2 · First boot and updates</a></li>
+          <li><a href="#step-3-give-it-a-permanent-address">3 · Give it a permanent address</a></li>
+          <li><a href="#step-4-install-pi-hole">4 · Install Pi-hole</a></li>
+          <li><a href="#step-5-test-the-blocking">5 · Test the blocking</a></li>
+          <li><a href="#step-6-install-unbound">6 · Install Unbound</a></li>
+          <li><a href="#step-7-test-unbound-and-dnssec">7 · Test Unbound and DNSSEC</a></li>
+          <li><a href="#step-8-connect-pi-hole-to-unbound">8 · Connect Pi-hole to Unbound</a></li>
+          <li><a href="#step-9-make-it-house-wide">9 · Make it house-wide</a></li>
+          <li><a href="#step-10-turn-off-ipv6">10 · Turn off IPv6</a></li>
+          <li><a href="#what-dns-cant-block">What DNS can't block</a></li>
+          <li><a href="#recovery-runbook">Recovery runbook</a></li>
+          <li><a href="#roadblocks-at-a-glance">Roadblocks at a glance</a></li>
+          <li><a href="#skills-unlocked">Skills unlocked</a></li>
+          <li><a href="#next-steps">Next steps</a></li>
+          <li><a href="#command-reference">Command reference</a></li>
+        </ol>
+      </aside>
+    </div>
+
+    <footer>
+      <span>© <span id="year">2026</span> John Cooper II · New Orleans, LA area</span>
+    </footer>
+  </main>
+
+  <script>
+    // Keep the footer year current.
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Highlight the section being read in the contents list.
+    const links = [...document.querySelectorAll('.toc a')];
+    const sections = links.map((a) => document.getElementById(a.hash.slice(1)));
+    function markCurrent() {
+      const line = window.innerHeight * 0.3;
+      let current = 0;
+      sections.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= line) current = i; });
+      links.forEach((a, i) => a.classList.toggle('is-current', i === current));
+    }
+    window.addEventListener('scroll', markCurrent, { passive: true });
+    markCurrent();
+
+    // Skills unlocked: the first time the section scrolls into view, fill the XP bar, then unlock the cards one by one.
+    const quest = document.getElementById('quest-log');
+    if (quest && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const cards = [...quest.querySelectorAll('.ach')];
+      quest.classList.add('is-armed');
+      cards.forEach((c) => c.classList.add('is-locked'));
+      const watch = new IntersectionObserver((entries) => {
+        if (!entries[0].isIntersecting) return;
+        watch.disconnect();
+        requestAnimationFrame(() => quest.classList.add('is-in'));
+        cards.forEach((c, i) => setTimeout(() => {
+          c.classList.remove('is-locked');
+          c.classList.add('is-unlocking');
+          setTimeout(() => c.classList.remove('is-unlocking'), 900);
+        }, 1100 + i * 200));
+        setTimeout(() => quest.classList.add('is-done'), 1100 + cards.length * 200);
+      }, { threshold: 0.35 });
+      watch.observe(quest);
+    }
+  </script>
+  <script src="../../callout.js"></script>
+</body>
+</html>
