@@ -388,7 +388,6 @@
 <p>Each device in a tailnet must sign in again every 180 days by default. That's good for a phone: if I lose it, it drops off my tailnet on its own. It's bad for a server, which would quietly fall off the network until someone logged in to it. So I turned key expiry off for the Pi only and left it on for everything else. On the <strong>Machines</strong> page, the <strong>…</strong> menu at the end of the Pi's row has <strong>Disable key expiry</strong>. The Pi's row then showed an <strong>Expiry disabled</strong> label.</p>
 <div class="roadblock"><p><strong>Roadblock:</strong> the first key-expiry setting I found applied to the whole tailnet.</p><p><strong>Cause:</strong> the admin console has two: a tailnet-wide expiry period under Settings, and a per-device switch on each machine.</p><p><strong>Fix:</strong> left the tailnet-wide setting alone and used the per-device switch on the Pi.</p></div>
 <p><strong>Check:</strong> I installed the Tailscale app on my iPhone, turned off Wi-Fi, and loaded the Pi-hole dashboard at <code>http://&lt;pi-tailscale-ip&gt;/admin</code> over cellular.</p>
-<aside class="author-note"><span class="note-label">Author's note</span> It worked, and I was able to log into the Pi and see the Pi-hole metrics.</aside>
 
 <h2 id="stage-2-reach-the-whole-house">Stage 2 · Reach the whole house through the Pi</h2>
 <p><strong>Goal:</strong> reach devices that don't run Tailscale, starting with the Proxmox web UI.</p>
@@ -409,7 +408,6 @@ sudo sysctl -p /etc/sysctl.d/99-tailscale.conf</code></pre><dl class="parts">
 </dl></div>
 <p>Then I approved the route in the admin console, under <strong>Edit route settings</strong> in the same <strong>…</strong> menu on the Pi's row. The row then showed a <strong>Subnets</strong> label. Tailscale requires that approval so that no device can claim to be the way into my home network just by announcing it.</p>
 <p><strong>Check:</strong> on cellular, my phone loaded the Proxmox web UI at <code>https://&lt;proxmox-ip&gt;:8006</code>, a device with no Tailscale on it.</p>
-<aside class="author-note"><span class="note-label">Author's note</span> Just confirmed it works! I loaded Proxmox on my phone over cellular.</aside>
 <details class="tech"><summary>Technical details: why Proxmox uses port 8006</summary><div class="tech-body"><ul>
 <li>Ports below 1024 can only be opened by root. Proxmox's web service, <code>pveproxy</code>, runs as an unprivileged user on 8006 instead, so a flaw in the web service doesn't hand over root (least privilege).</li>
 <li>The browser warns about the certificate because Proxmox signs its own. The traffic is still encrypted; the warning only means no outside authority vouched for it.</li>
@@ -438,7 +436,7 @@ sudo sysctl -p /etc/sysctl.d/99-tailscale.conf</code></pre><dl class="parts">
 </tbody></table></div>
 <p>Tailscale is what I rely on day to day. Building WireGuard by hand is how I'll learn what Tailscale is doing for me.</p>
 <p><strong>Why Tailscale came first:</strong> my plan is to switch WireGuard on and off remotely, by connecting to the Pi over SSH through Tailscale and starting or stopping its service (<code>sudo systemctl start wg-quick@wg0</code>, or <code>stop</code>). That only works if Tailscale is already running. When the WireGuard service is stopped, nothing is listening on its port, so to an outside scan the port looks closed.</p>
-<aside class="author-note"><span class="note-label">Author's note</span> Tailscale will always be an option for me as well for convenience. WireGuard is for myself to keep my skills honed, and Tailscale is for friends and family should I choose.</aside>
+<aside class="author-note"><span class="note-label">Author's note</span> I'm keeping both. Tailscale is the convenient option, and the one I'd use if I ever share part of the lab with friends or family. WireGuard is for me: doing by hand what Tailscale automates keeps those skills sharp.</aside>
 
 <h2 id="roadblocks-at-a-glance">Roadblocks at a glance</h2>
 <div class="table-wrap"><table><thead><tr><th>Stage</th><th>Problem</th><th>Fix</th></tr></thead><tbody>
