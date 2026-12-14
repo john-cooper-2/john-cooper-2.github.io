@@ -151,6 +151,7 @@
             '**A site moved but some users still reach the old one:** cached records. Wait out the TTL, or flush caches (`ipconfig /flushdns`).',
             '**One PC resolves a name differently from everyone else:** check its **hosts file**; malware sometimes edits it.',
             '**"Non-authoritative answer"** in nslookup is normal: it came from a resolver\'s cache, not the domain\'s own server.',
+            'Real runs of nslookup, dig and a Pi-hole query log from my home lab: [DNS tools in practice](projects/dns-tools/).',
           ],
         },
         {
