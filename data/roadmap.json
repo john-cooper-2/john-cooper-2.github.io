@@ -269,7 +269,7 @@
       "track": "Education",
       "status": "In progress",
       "title": "TryHackMe: Cyber Security 101",
-      "short": "TryHackMe Cyber Security 101",
+      "short": "TryHackMe CS101",
       "summary": "Beginner path: Linux, Windows, networking, cryptography, then offensive and defensive tools.",
       "modules": [
         {
