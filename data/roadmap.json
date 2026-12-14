@@ -179,7 +179,8 @@
         "My iPhone still showed ads and sent nothing to Pi-hole. The gateway was advertising its own IPv6 DNS server, and turning off IPv6 on the home network fixed it.",
         "Pi-hole's default 1-hour DHCP lease was too short to survive an outage, so I raised it to 24 hours.",
         "YouTube ads on the TV can't be blocked by DNS: the ad videos stream from the same servers as the content."
-      ]
+      ],
+      "writeup": "projects/home-lab-pihole-unbound/"
     },
     {
       "id": "tailscale",
