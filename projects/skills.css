@@ -1,0 +1,9 @@
+/* Skill levels on the build logs' "Skills unlocked" cards. skills.js adds the badge and the level-up label. */
+.ach-lv {
+  display: inline-block; margin-left: 4px; padding: 0 6px; vertical-align: 2px;
+  font-family: var(--mono); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; line-height: 1.6;
+  color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 4px;
+}
+/* A level-up gets a filled badge, so it stands apart from a first unlock. */
+.ach.is-levelup .ach-lv { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+.ach.is-locked .ach-lv { visibility: hidden; }
