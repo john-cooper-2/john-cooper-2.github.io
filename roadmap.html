@@ -668,7 +668,7 @@
           const forks = new Set(p.branches.map((b) => b.root.id));
           p.future.forEach((i) => { const at = p.at.get(i.id); drawn.push({ i, x: futureX(at.col), y: ly + at.row * ROW, above: forks.has(i.id), date: i.date }); });
         }
-        hereMarker(root, hereX, 34, H - 4);
+        hereMarker(root, hereX, 10, H - 4);
         for (const d of drawn) {
           const g = station(root, d.i, d.x, d.y, { x: d.x - SW / 2 + 2, y: d.y - 16, width: SW - 4, height: 50 });
           const lines = wrap(short(d.i), Math.max(10, Math.floor(SW / 6.6)));
