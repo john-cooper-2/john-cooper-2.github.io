@@ -1,6 +1,15 @@
 {
   "items": [
     {
+      "id": "first-site",
+      "date": "2017",
+      "track": "Personal Progression",
+      "status": "Completed",
+      "title": "My first website",
+      "short": "First website",
+      "summary": "A basic HTML and CSS site, built while I was first learning to code. This portfolio grew out of it."
+    },
+    {
       "id": "opspark-course",
       "date": "2018 – 2020",
       "track": "Education",
@@ -124,6 +133,26 @@
       ]
     },
     {
+      "id": "site-rebuild",
+      "date": "Dec 2026",
+      "track": "Personal Progression",
+      "status": "Completed",
+      "title": "Portfolio website rebuild",
+      "short": "Portfolio rebuild",
+      "summary": "Turned the old site into the professional portfolio you're on now.",
+      "pointsTitle": "Milestones",
+      "points": [
+        "Dec 3: replaced the old site with a one-page portfolio of my experience, certifications and skills",
+        "Dec 4–5: a New-entry badge, PDF previews of each certificate, the Portfolio page and a traceroute of my Delgado classes",
+        "Dec 6: a theme that matches my resume, with light and dark modes, accent colours and a section wheel",
+        "Dec 9–13: build-log pages for my homelab projects, with skills that level up from one log to the next",
+        "Dec 13: a privacy pass (contact through LinkedIn, a public resume without my phone or address) and this Roadmap"
+      ],
+      "needs": [
+        "first-site"
+      ]
+    },
+    {
       "id": "subnet-visualizer",
       "date": "Dec 2026",
       "track": "Personal Progression",
@@ -133,6 +162,15 @@
       "summary": "Breaks an IPv4 address into network, broadcast, host range and wildcard, with a binary view and practice mode.",
       "detail": "Type an address and a prefix, and it works out the network address, broadcast address, usable host range and wildcard mask. A binary view lines up the address and the mask bit by bit, so you can see where the network part ends. Practice mode generates a random address and hides the answers until you've worked them out. The maths is checked by 115 unit tests.",
       "writeup": "projects/subnet-visualizer/"
+    },
+    {
+      "id": "study-page",
+      "date": "Dec 2026",
+      "track": "Personal Progression",
+      "status": "Completed",
+      "title": "Study page",
+      "short": "Study page",
+      "summary": "My own interactive study guide: animated network scenes, Learn and Practice modes, quizzes, flashcards and a practice exam."
     },
     {
       "id": "proxmox-nas",
@@ -794,7 +832,7 @@
     {
       "id": "writeups",
       "track": "Personal Progression",
-      "status": "Planned",
+      "status": "In progress",
       "title": "Homelab write-ups",
       "short": "Homelab write-ups",
       "summary": "A page for each finished homelab project, with every command explained and the roadblocks I hit.",
@@ -816,6 +854,9 @@
         "Rework the topics I've flagged ⚑ Improve, where the material or the way it's shown needs work.",
         "Add notes and practice for each Delgado class as I take it.",
         "Build out A+ practice before the Core 1 and Core 2 exams, then Linux+, Network+ and Security+ in the order I take them."
+      ],
+      "needs": [
+        "study-page"
       ]
     },
     {
