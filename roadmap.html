@@ -271,7 +271,7 @@
   <!-- The roadmap is built from data/roadmap.json. To update it, edit that file only. Each item:
          id       a short unique name, used by "needs"
          date     shown as written ("Dec 2026", "2017 – 2020"); Completed items need one
-         track    Schooling, Homelab, Website or Personal Projects
+         track    Schooling, Certifications, Homelab, Website or Personal Projects
          status   Completed, In progress or Planned
          title    the full name;  short: the label on the diagram (keep it under about 24 characters)
          summary  one line
@@ -312,6 +312,7 @@
     (function roadmap() {
       const TRACKS = [
         { name: 'Schooling', color: 'var(--t-edu)' },
+        { name: 'Certifications', color: 'var(--t-amber)' },
         { name: 'Homelab', color: 'var(--t-lab)' },
         { name: 'Website', color: 'var(--t-web)' },
         { name: 'Personal Projects', color: 'var(--t-proj)' },
@@ -580,7 +581,7 @@
         const W = PAD * 2 + HERE_GAP + (pastCols + futureCols) * SW;
         const layout = plans.map((p) => {
           const top = y;
-          y += 62 + p.rows * ROW + (p.rows ? 44 : 14);
+          y += 62 + p.rows * ROW + (p.rows ? 44 : 30);
           return { p, y: top };
         });
         const H = y - 6;
