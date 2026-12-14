@@ -935,6 +935,19 @@
       ]
     },
     {
+      "id": "mba",
+      "track": "Education",
+      "status": "Planned",
+      "title": "Pursue an M.B.A.",
+      "short": "M.B.A.",
+      "summary": "Go on to a Master of Business Administration after finishing my degrees at LSU New Orleans.",
+      "mainline": true,
+      "needs": [
+        "lsu-cyber",
+        "lsu-business"
+      ]
+    },
+    {
       "id": "writeups",
       "track": "Personal Progression",
       "status": "In progress",
