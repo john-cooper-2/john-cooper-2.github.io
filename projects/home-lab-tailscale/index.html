@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tailscale Build Log · John Cooper II</title>
+  <meta name="description" content="How I reach my whole homelab from anywhere with Tailscale, with no ports opened on my gateway: a Raspberry Pi as subnet router, Pi-hole as my phone's DNS server away from home, and the 5 problems solved along the way.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%2318181b'/%3E%3Cpath%20fill='%2360a5fa'%20d='M7%206h18v4H7zM7%2022h18v4H7zM10%209h4v14h-4zM18%209h4v14h-4z'/%3E%3C/svg%3E">
+  <script src="../../theme.js"></script> <!-- light/dark mode and accent, shared with the main page; before the page draws -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../../callout.css">
+  <link rel="stylesheet" href="../../theme.css">
+  <style>
+    /* Fallback colours if theme.js doesn't run. The site theme below replaces them. */
+    :root {
+      --bg: #0b1020;
+      --bg-raised: #141b2e;
+      --border: #263152;
+      --text: #dbe2f0;
+      --heading: #f4f6fb;
+      --muted: #8a96b3;
+      --accent: #60a5fa;
+      --accent-dim: #1e3a5f;
+      --bad: #f87171;
+      --ok: #4ade80;
+      --code-bg: #070b16;
+      --nav-bg: rgba(11, 16, 32, 0.85);
+      --glow-1: color-mix(in srgb, var(--accent) 6%, transparent);
+      --glow-2: rgba(76, 110, 245, 0.08);
+      --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --max: 960px;
+    }
+
+    /* The site theme (theme.js and theme.css, like the main page): the resume's charcoal greys,
+       with a light mode. In light mode the top bar and code blocks stay charcoal. */
+    html.theme-resume {
+      --bg: #18181b;
+      --bg-raised: #27272a;
+      --border: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #fafafa;
+      --muted: #a1a1aa;
+      --glow-1: transparent;
+      --glow-2: transparent;
+      --nav-bg: rgba(24, 24, 27, 0.88);
+      --shadow: rgba(0, 0, 0, 0.4);
+      --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --code-bg: #111114;
+      color-scheme: dark;
+    }
+    html.theme-resume[data-mode="light"] {
+      --bg: #ffffff;
+      --bg-raised: #f4f4f5;
+      --border: #d4d4d8;
+      --text: #3f3f46;
+      --heading: #18181b;
+      --muted: #52525b;
+      --nav-bg: #27272a;
+      --shadow: rgba(0, 0, 0, 0.12);
+      --code-bg: #18181b;
+      --bad: #dc2626;
+      --ok: #15803d;
+      color-scheme: light;
+    }
+    html.theme-resume[data-mode="light"] :is(nav, pre) {
+      --text: #e4e4e7;
+      --heading: #ffffff;
+      --muted: #a1a1aa;
+      --border: #3f3f46;
+      color: var(--text);
+    }
+    /* On the charcoal, the accent uses its bright dark-mode shade (white for Charcoal). */
+    html.theme-resume[data-mode="light"][data-accent="blue"] :is(nav, pre)   { --accent: #60a5fa; --accent-dim: #1e3a5f; }
+    html.theme-resume[data-mode="light"][data-accent="amber"] :is(nav, pre)  { --accent: #f5b544; --accent-dim: #8a6a2e; }
+    html.theme-resume[data-mode="light"][data-accent="green"] :is(nav, pre)  { --accent: #4ade80; --accent-dim: #14532d; }
+    html.theme-resume[data-mode="light"][data-accent="violet"] :is(nav, pre) { --accent: #a78bfa; --accent-dim: #4c3a7a; }
+    html.theme-resume[data-mode="light"][data-light-accent="mono"] :is(nav, pre) { --accent: #ffffff; --accent-dim: #71717a; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 0%, var(--glow-1), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 90% 10%, var(--glow-2), transparent 70%),
+        var(--bg);
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 17px;
+      line-height: 1.65;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Nav */
+    nav {
+      position: sticky; top: 0; z-index: 10;
+      background: var(--nav-bg);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+    nav .brand { font-family: var(--mono); color: var(--heading); font-weight: 700; }
+    nav .brand span { color: var(--accent); }
+    nav ul { list-style: none; display: flex; gap: 22px; margin: 0; padding: 0; }
+    nav ul a { color: var(--muted); font-size: 0.92rem; }
+    nav ul a:hover { color: var(--text); text-decoration: none; }
+    nav ul a[aria-current="page"] { color: var(--accent); }
+
+    /* Page heading */
+    header { padding: 48px 0 8px; }
+    .back { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); }
+    .back:hover { color: var(--accent); text-decoration: none; }
+    h1 {
+      font-family: var(--mono); font-size: 1.4rem; font-weight: 600; line-height: 1.4;
+      color: var(--accent); margin: 18px 0 10px; letter-spacing: 0.02em;
+    }
+    h1::before { content: "## "; color: var(--accent-dim); }
+    .meta { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); margin: 0; }
+
+    /* Layout: the log, with contents beside it on wide screens */
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 48px; align-items: start; }
+    .toc { position: sticky; top: 80px; padding-top: 36px; font-size: 0.85rem; }
+    .toc h2 { margin: 0 0 8px; font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); border: 0; padding: 0; }
+    .toc ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--border); }
+    .toc a { display: block; padding: 3px 0 3px 12px; margin-left: -1px; color: var(--muted); border-left: 2px solid transparent; line-height: 1.4; }
+    .toc a:hover { color: var(--text); text-decoration: none; }
+    .toc a.is-current { color: var(--accent); border-left-color: var(--accent); }
+
+    /* The log */
+    article { min-width: 0; }
+    article h2 {
+      margin: 48px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+      font-size: 1.2rem; color: var(--heading); scroll-margin-top: 76px;
+    }
+    article h3 { margin: 28px 0 10px; font-size: 1rem; color: var(--heading); scroll-margin-top: 76px; }
+    article p { margin: 0 0 14px; }
+    article strong { color: var(--heading); }
+    code {
+      font-family: var(--mono); font-size: 0.86em; color: var(--heading);
+      background: var(--bg-raised); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px;
+    }
+    pre {
+      margin: 0 0 16px; padding: 14px 16px; overflow-x: auto;
+      background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.85rem; line-height: 1.55;
+    }
+    pre code { background: none; border: 0; padding: 0; color: var(--text); font-size: inherit; }
+    article ul, article ol { margin: 0 0 16px; padding-left: 22px; }
+    article li { margin: 4px 0; }
+    article li::marker { color: var(--accent-dim); }
+    ul.todo { list-style: none; padding-left: 0; }
+    ul.todo li { position: relative; padding-left: 28px; }
+    ul.todo li::before {
+      content: ""; position: absolute; left: 2px; top: 0.45em; width: 13px; height: 13px;
+      border: 1.5px solid var(--accent-dim); border-radius: 3px;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+    th { font-family: var(--mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; color: var(--accent); background: var(--bg-raised); }
+    tr:last-child td { border-bottom: 0; }
+    td:first-child { color: var(--heading); }
+
+    /* Author's notes, roadblocks and technical details */
+    .author-note {
+      margin: 0 0 18px; padding: 12px 16px;
+      border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: 0 8px 8px 0;
+      font-style: italic; color: var(--text);
+    }
+    .note-label {
+      display: block; margin-bottom: 2px; font-style: normal;
+      font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent);
+    }
+    .roadblock {
+      margin: 0 0 18px; padding: 12px 16px;
+      border: 1px solid rgba(248, 113, 113, 0.35); border-left: 3px solid var(--bad); border-radius: 0 8px 8px 0;
+      background: rgba(248, 113, 113, 0.06);
+    }
+    .roadblock p { margin: 4px 0; }
+    .roadblock p:first-child strong { color: var(--bad); }
+    .roadblock p:last-child strong { color: var(--ok); }
+    details.tech {
+      margin: 0 0 18px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px;
+    }
+    details.tech summary {
+      cursor: pointer; padding: 10px 14px; list-style: none;
+      font-family: var(--mono); font-size: 0.85rem; color: var(--muted);
+    }
+    details.tech summary::-webkit-details-marker { display: none; }
+    details.tech summary::before { content: "▸ "; color: var(--accent); display: inline-block; transition: transform 0.15s; }
+    details.tech[open] summary::before { transform: rotate(90deg); }
+    details.tech summary:hover { color: var(--text); }
+    .tech-body { padding: 0 16px 6px; font-size: 0.93rem; }
+
+    /* Diagrams */
+    .diagram { margin: 8px 0 18px; padding: 8px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px; }
+    .diagram svg { display: block; width: 100%; height: auto; font-family: var(--sans); font-size: 13px; }
+    .diagram figcaption { padding: 4px 8px 2px; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+    .d-title { font-size: 15px; font-weight: 600; fill: var(--heading); }
+    .d-name { font-weight: 600; fill: var(--heading); }
+    .d-line { font-size: 11.5px; fill: var(--muted); }
+    .d-strong { fill: var(--heading); font-weight: 600; }
+    .d-box { fill: none; stroke: var(--border); stroke-width: 1.25; }
+    .d-main { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--accent); stroke-width: 2; }
+    .d-host { fill: color-mix(in srgb, var(--accent) 6%, transparent); stroke: var(--border); stroke-width: 1.25; }
+    .d-link { fill: none; stroke: var(--muted); stroke-width: 1.25; }
+    .d-arrow { fill: var(--muted); }
+
+    /* Skills unlocked: a quest-complete screen, like the end of a level in a game. */
+    .quest-log { margin: 0 0 18px; }
+    .quest {
+      position: relative; overflow: hidden; padding: 18px 20px 16px;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--bg-raised)), var(--bg-raised) 60%);
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius: 10px;
+    }
+    .quest-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+    .quest-kicker {
+      font-family: var(--mono); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--accent); text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent);
+    }
+    .quest-name { font-family: var(--mono); font-size: 1.05rem; font-weight: 700; color: var(--heading); }
+    .quest-stats { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 10px 0 12px; padding: 0; font-size: 0.88rem; color: var(--muted); }
+    .quest-stats li { margin: 0; }
+    .quest-stats b { font-family: var(--mono); color: var(--heading); margin-right: 4px; }
+    .xp { height: 10px; padding: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; }
+    .xp-fill {
+      display: block; height: 100%; width: 100%; border-radius: 1px;
+      background: repeating-linear-gradient(90deg, var(--accent) 0 10px, color-mix(in srgb, var(--accent) 70%, #fff) 10px 12px);
+      box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent);
+    }
+    .achievements { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; }
+    .ach {
+      display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 14px 10px 10px;
+      background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px;
+    }
+    .ach-icon {
+      flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px;
+      background: color-mix(in srgb, var(--accent) 14%, var(--bg)); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+    }
+    .ach-icon svg { width: 24px; height: 24px; fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .ach-text { display: grid; gap: 1px; min-width: 0; }
+    .ach-kicker { font-family: var(--mono); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+    .ach-text strong { font-size: 0.95rem; line-height: 1.3; }
+    .ach-desc { font-size: 0.82rem; line-height: 1.4; color: var(--muted); }
+    /* The animation. Without the script every card shows unlocked. The script locks them (dim, grey,
+       a padlock), fills the XP bar when the section scrolls into view, then unlocks the cards one by one. */
+    .ach { transition: opacity 0.3s, filter 0.3s, transform 0.3s cubic-bezier(.3, 1.6, .5, 1); }
+    .ach-icon { position: relative; }
+    .ach-lock { position: absolute; inset: 0; display: none; place-items: center; }
+    .ach-lock svg { width: 20px; height: 20px; stroke: var(--muted); }
+    .k-locked { display: none; color: var(--muted); }
+    .ach.is-locked { opacity: 0.45; filter: grayscale(1); }
+    .ach.is-locked .ach-icon > svg:first-child { visibility: hidden; }
+    .ach.is-locked .ach-lock { display: grid; }
+    .ach.is-locked .k-locked { display: inline; }
+    .ach.is-locked .k-open { display: none; }
+    .ach.is-unlocking { transform: scale(1.03); animation: ach-glow 0.9s ease-out 1; }
+    .quest-log.is-armed .xp-fill { width: 0; }
+    .quest-log.is-in .xp-fill { width: 100%; transition: width 1.1s cubic-bezier(.3, .7, .3, 1); }
+    .quest-log.is-done .quest-kicker { animation: quest-blink 0.45s steps(2) 3; }
+    @keyframes ach-glow {
+      0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); border-color: var(--accent); }
+      100% { box-shadow: 0 0 0 10px transparent; border-color: var(--border); }
+    }
+
+    footer {
+      margin-top: 64px; padding: 24px 0 40px; border-top: 1px solid var(--border);
+      font-family: var(--mono); font-size: 0.8rem; color: var(--muted);
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .toc { display: none; }
+    }
+    @media (max-width: 600px) {
+      .achievements { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 760px) {
+      nav ul { gap: 14px; }
+      header { padding-top: 32px; }
+      body { font-size: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      details.tech summary::before { transition: none; }
+      .ach, .ach.is-unlocking, .quest-log.is-in .xp-fill, .quest-log.is-done .quest-kicker { transition: none; animation: none; transform: none; }
+    }
+    /* Command breakdowns: the command, then each part explained beside it. */
+    .cmd { margin: 0 0 18px; }
+    .cmd pre { margin: 0; border-radius: 8px 8px 0 0; }
+    .parts {
+      display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0; padding: 12px 16px;
+      background: var(--bg-raised); border: 1px solid var(--border); border-top: 0; border-radius: 0 0 8px 8px; font-size: 0.9rem;
+    }
+    .parts dt { margin: 0; white-space: nowrap; }
+    .parts dd { margin: 0; }
+    @media (max-width: 600px) {
+      .parts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+      .parts dt { white-space: normal; }
+      .parts dd { margin-bottom: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a class="brand" href="../../index.html" aria-label="John Cooper II, main page">JohnCooper<span>Ⅱ</span></a>
+      <ul>
+        <li><a href="../../portfolio.html" aria-current="page">Portfolio</a></li>
+        <li><a href="../../study.html">Study</a></li>
+        <li><a href="../../roadmap.html">Roadmap</a></li>
+        <li><a href="../../index.html#contact">Contact</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <!-- Written from my build log. Addresses and names are placeholders: <pi-tailscale-ip>, <home-subnet>,
+         <proxmox-ip>, pi. Never put real Tailscale 100.x addresses, the tailnet name, keys or login links here. -->
+    <header>
+      <a class="back" href="../../portfolio.html#project-home-lab-tailscale">← Portfolio</a>
+      <h1>Home Lab Build Log: Remote Access with Tailscale</h1>
+      <p class="meta">Tailscale · WireGuard · subnet routing · DNS · Dec 12–13, 2026</p>
+    </header>
+
+    <div class="layout">
+      <article>
+
+<h2 id="overview">Overview</h2>
+<p>I can now reach my whole homelab from my phone on cellular, and my phone keeps blocking ads away from home, without opening a single port on my ISP gateway.</p>
+<p><strong>Tailscale</strong> builds a private, encrypted network between my own devices, called a <strong>tailnet</strong>. It runs on WireGuard, a modern VPN protocol. Tailscale's servers handle logins and hand out each device's keys. My traffic goes directly between my devices when Tailscale can find a path, and otherwise through Tailscale's relay servers, which is common on cellular. Either way it stays encrypted end to end, so a relay can't read it. Because every connection starts from inside the house, nothing on the internet can knock on my gateway's door.</p>
+<p>I built it in 3 stages: reach the Pi, reach the rest of the house through the Pi, then use Pi-hole as my phone's DNS server everywhere. I hit 2 roadblocks, each listed below with its cause and fix. This builds on my <a href="../home-lab-pihole-unbound/">Pi-hole + Unbound log</a>, which set up the Pi.</p>
+
+<h3 id="how-it-fits-together">How it fits together</h3>
+<figure class="diagram"><svg viewBox="0 0 760 372" role="img" aria-label="The phone reaches the Pi through an encrypted tunnel, and the Pi passes traffic on to the rest of the home network">
+<defs><marker id="arrow-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-arrow"/></marker></defs>
+<text x="24" y="32" class="d-title">My phone reaches the house through the Pi, with no ports open</text>
+<rect x="24" y="56" width="168" height="56" rx="8" class="d-box"/><text x="108" y="80" text-anchor="middle" class="d-name">Tailscale's servers</text><text x="108" y="96" text-anchor="middle" class="d-line">logins and keys only</text>
+<rect x="24" y="176" width="168" height="60" rx="8" class="d-box"/><text x="108" y="201" text-anchor="middle" class="d-name">iPhone on cellular</text><text x="108" y="218" text-anchor="middle" class="d-line">Tailscale app</text>
+<rect x="252" y="56" width="484" height="284" rx="8" class="d-host"/>
+<text x="720" y="80" text-anchor="end" class="d-name">Home network · &lt;home-subnet&gt;/24</text>
+<rect x="272" y="96" width="196" height="56" rx="8" class="d-box"/><text x="370" y="120" text-anchor="middle" class="d-name">ISP gateway</text><text x="370" y="136" text-anchor="middle" class="d-line">no ports forwarded</text>
+<rect x="272" y="176" width="196" height="60" rx="8" class="d-box d-main"/><text x="370" y="201" text-anchor="middle" class="d-name">Raspberry Pi · subnet router</text><text x="370" y="218" text-anchor="middle" class="d-line d-strong">Pi-hole · &lt;pi-tailscale-ip&gt;</text>
+<rect x="520" y="176" width="196" height="60" rx="8" class="d-box"/><text x="618" y="201" text-anchor="middle" class="d-name">Proxmox web UI</text><text x="618" y="218" text-anchor="middle" class="d-line">&lt;proxmox-ip&gt; port 8006</text>
+<rect x="520" y="264" width="196" height="56" rx="8" class="d-box"/><text x="618" y="288" text-anchor="middle" class="d-name">Rest of the house</text><text x="618" y="304" text-anchor="middle" class="d-line">NAS, and Jellyfin later</text>
+<g class="d-link"><path d="M108 112V176" stroke-dasharray="4 4"/><path d="M192 206H272" marker-end="url(#arrow-a)"/><path d="M468 206H520" marker-end="url(#arrow-a)"/><path d="M370 236V292H520" marker-end="url(#arrow-a)"/></g>
+<text x="232" y="198" text-anchor="middle" class="d-line">tunnel</text>
+<text x="232" y="224" text-anchor="middle" class="d-line">WireGuard</text>
+<text x="24" y="360" class="d-line">The dashed line is login and key exchange only. The tunnel passes through the gateway like any other outgoing connection.</text>
+</svg><figcaption>Remote access · phone to homelab</figcaption></figure>
+<p>Placeholders in this log: <code>&lt;pi-tailscale-ip&gt;</code> for the Pi's Tailscale address, <code>&lt;home-subnet&gt;</code> for my home network, <code>&lt;proxmox-ip&gt;</code> for the Proxmox server.</p>
+<div class="table-wrap"><table><thead><tr><th>At a glance</th><th></th></tr></thead><tbody><tr><td><strong>Runs on</strong></td><td>The Raspberry Pi 5 that already runs Pi-hole and Unbound, plus the Tailscale app on my iPhone</td></tr><tr><td><strong>Reaches</strong></td><td>The Pi-hole dashboard, the Proxmox web UI and anything else on the home network</td></tr><tr><td><strong>Ports opened on the gateway</strong></td><td>None</td></tr><tr><td><strong>Bonus</strong></td><td>Ads blocked on my phone away from home, through Pi-hole</td></tr></tbody></table></div>
+
+<h2 id="the-build-in-3-stages">The build in 3 stages</h2>
+<figure class="diagram"><svg viewBox="0 0 760 152" role="img" aria-label="One roadblock in each of the first two stages">
+<defs><marker id="arrow-s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-arrow"/></marker></defs>
+<text x="24" y="32" class="d-title">One roadblock in each of the first two stages</text>
+<g class="d-link"><path d="M240 96H272" marker-end="url(#arrow-s)"/><path d="M488 96H520" marker-end="url(#arrow-s)"/></g>
+<rect x="24" y="64" width="216" height="64" rx="8" class="d-box"/><text x="132" y="90" text-anchor="middle" class="d-name">1 · Reach the Pi</text><text x="132" y="106" text-anchor="middle" class="d-line">1 roadblock</text>
+<rect x="272" y="64" width="216" height="64" rx="8" class="d-box d-main"/><text x="380" y="90" text-anchor="middle" class="d-name">2 · Reach the whole house</text><text x="380" y="106" text-anchor="middle" class="d-line d-strong">1 roadblock</text>
+<rect x="520" y="64" width="216" height="64" rx="8" class="d-box"/><text x="628" y="90" text-anchor="middle" class="d-name">3 · DNS away from home</text><text x="628" y="106" text-anchor="middle" class="d-line">no roadblocks</text>
+</svg><figcaption>The build in 3 stages · roadblocks per stage</figcaption></figure>
+
+<h2 id="stage-1-reach-the-pi">Stage 1 · Reach the Pi from anywhere</h2>
+<p><strong>Goal:</strong> load the Pi-hole dashboard from my phone on cellular.</p>
+<h3 id="install-tailscale">Install Tailscale on the Pi</h3>
+<div class="cmd"><pre><code>curl -fsSL https://tailscale.com/install.sh | sh</code></pre><dl class="parts">
+<dt><code>curl</code></dt><dd>Downloads the install script from Tailscale's site.</dd>
+<dt><code>-f</code></dt><dd>Fail on HTTP errors. Without it, a "404 Not Found" page would be downloaded like normal text and handed to the shell to run. With it, curl stops and nothing runs.</dd>
+<dt><code>-s</code>, <code>-S</code></dt><dd>Silent, but still show errors: no progress bar, yet a failure is still reported.</dd>
+<dt><code>-L</code></dt><dd>Follow redirects, in case the address forwards somewhere else.</dd>
+<dt><code>| sh</code></dt><dd>Runs the script. It works out which Linux this is, adds Tailscale's package source, installs it, and asks for <code>sudo</code> when it needs root. Like Pi-hole's installer, piping a script into a shell means trusting whoever controls that address.</dd>
+</dl></div>
+<h3 id="join-the-tailnet">Join the tailnet</h3>
+<div class="cmd"><pre><code>sudo tailscale up --accept-dns=false</code></pre><dl class="parts">
+<dt><code>tailscale up</code></dt><dd>Connects this device to the tailnet. The first time, it prints a login link; signing in with it created my tailnet and added the Pi to it.</dd>
+<dt><code>--accept-dns=false</code></dt><dd>Don't let Tailscale change the Pi's own DNS settings. The Pi <em>is</em> the DNS server for the house; if Tailscale pointed it somewhere else, Pi-hole and Unbound could stop answering properly.</dd>
+</dl></div>
+<p>The Pi then got a Tailscale address starting with <code>100.</code>, from the range <code>100.64.0.0/10</code>. That range is set aside for carrier networks and is never used by home routers, so a Tailscale address can't collide with an address on my home network or on whatever Wi-Fi I'm connected to.</p>
+<h3 id="key-expiry">Turn off key expiry for the Pi only</h3>
+<p>Each device in a tailnet must sign in again every 180 days by default. That's good for a phone: if I lose it, it drops off my tailnet on its own. It's bad for a server, which would quietly fall off the network until someone logged in to it. So I turned key expiry off for the Pi only and left it on for everything else. On the <strong>Machines</strong> page, the <strong>…</strong> menu at the end of the Pi's row has <strong>Disable key expiry</strong>. The Pi's row then showed an <strong>Expiry disabled</strong> label.</p>
+<div class="roadblock"><p><strong>Roadblock:</strong> the first key-expiry setting I found applied to the whole tailnet.</p><p><strong>Cause:</strong> the admin console has two: a tailnet-wide expiry period under Settings, and a per-device switch on each machine.</p><p><strong>Fix:</strong> left the tailnet-wide setting alone and used the per-device switch on the Pi.</p></div>
+<p><strong>Check:</strong> I installed the Tailscale app on my iPhone, turned off Wi-Fi, and loaded the Pi-hole dashboard at <code>http://&lt;pi-tailscale-ip&gt;/admin</code> over cellular.</p>
+<aside class="author-note"><span class="note-label">Author's note</span> It worked, and I was able to log into the Pi and see the Pi-hole metrics.</aside>
+
+<h2 id="stage-2-reach-the-whole-house">Stage 2 · Reach the whole house through the Pi</h2>
+<p><strong>Goal:</strong> reach devices that don't run Tailscale, starting with the Proxmox web UI.</p>
+<div class="roadblock"><p><strong>Roadblock:</strong> from my phone I could reach the Pi, but nothing else at home. I noticed because I wanted to reach the media on my NAS, which lives on Proxmox, for a future Jellyfin server.</p><p><strong>Cause:</strong> only devices running Tailscale are in the tailnet. Proxmox wasn't, so my phone had no route to it.</p><p><strong>Fix:</strong> make the Pi a <strong>subnet router</strong>: it accepts traffic from the tailnet and passes it on to the rest of the home network. One Tailscale install then covers every device at home.</p></div>
+<h3 id="ip-forwarding">Let the Pi forward traffic</h3>
+<div class="cmd"><pre><code>echo 'net.ipv4.ip_forward = 1' | sudo tee -a /etc/sysctl.d/99-tailscale.conf
+sudo sysctl -p /etc/sysctl.d/99-tailscale.conf</code></pre><dl class="parts">
+<dt><code>echo '…'</code></dt><dd>Prints the text. The single quotes stop the shell from interpreting anything inside.</dd>
+<dt><code>net.ipv4.ip_forward = 1</code></dt><dd>A kernel setting. By default Linux drops packets addressed to other machines, because a normal computer isn't a router. <code>1</code> tells it to pass them on.</dd>
+<dt><code>| sudo tee -a FILE</code></dt><dd>Writes the text into a file only root can change. <code>sudo echo … &gt;&gt; FILE</code> doesn't work, because the <code>&gt;&gt;</code> is handled by my own shell before <code>sudo</code> runs, so it fails with "Permission denied". <code>-a</code> appends instead of overwriting.</dd>
+<dt><code>/etc/sysctl.d/99-tailscale.conf</code></dt><dd>Every <code>.conf</code> file in this folder is applied at boot, in filename order. <code>99-</code> loads last, so it overrides earlier files.</dd>
+<dt><code>sysctl -p FILE</code></dt><dd>Applies the file now, so I don't have to reboot.</dd>
+</dl></div>
+<h3 id="advertise-the-route">Advertise the home network</h3>
+<div class="cmd"><pre><code>sudo tailscale set --advertise-routes=&lt;home-subnet&gt;/24</code></pre><dl class="parts">
+<dt><code>tailscale set</code></dt><dd>Changes one setting and leaves the rest alone. I used <code>set</code> rather than <code>up</code> because <code>up</code> resets any option you don't repeat, which would have quietly undone <code>--accept-dns=false</code>.</dd>
+<dt><code>--advertise-routes=…/24</code></dt><dd>Tells the tailnet "send traffic for this network to me". <code>/24</code> covers every address on the home network.</dd>
+</dl></div>
+<p>Then I approved the route in the admin console, under <strong>Edit route settings</strong> in the same <strong>…</strong> menu on the Pi's row. The row then showed a <strong>Subnets</strong> label. Tailscale requires that approval so that no device can claim to be the way into my home network just by announcing it.</p>
+<p><strong>Check:</strong> on cellular, my phone loaded the Proxmox web UI at <code>https://&lt;proxmox-ip&gt;:8006</code>, a device with no Tailscale on it.</p>
+<aside class="author-note"><span class="note-label">Author's note</span> Just confirmed it works! I loaded Proxmox on my phone over cellular.</aside>
+<details class="tech"><summary>Technical details: why Proxmox uses port 8006</summary><div class="tech-body"><ul>
+<li>Ports below 1024 can only be opened by root. Proxmox's web service, <code>pveproxy</code>, runs as an unprivileged user on 8006 instead, so a flaw in the web service doesn't hand over root (least privilege).</li>
+<li>The browser warns about the certificate because Proxmox signs its own. The traffic is still encrypted; the warning only means no outside authority vouched for it.</li>
+</ul></div></details>
+
+<h2 id="stage-3-dns-away-from-home">Stage 3 · Use Pi-hole away from home</h2>
+<p><strong>Goal:</strong> keep ad blocking on my phone when I'm not on home Wi-Fi.</p>
+<h3 id="pihole-origins">Let Pi-hole answer the tailnet</h3>
+<p>Before changing anything in Tailscale, I set Pi-hole to <strong>Permit all origins</strong> under Settings → DNS. By default Pi-hole only answers devices on the local network. Lookups from the tailnet arrive on a different network interface (<code>tailscale0</code>) from <code>100.</code> addresses, so in local-only mode Pi-hole would ignore them. Allowing all origins is safe here because my gateway doesn't forward port 53: the only devices outside the house that can reach the Pi are my own, through the tailnet.</p>
+<h3 id="tailnet-dns">Point the tailnet at Pi-hole</h3>
+<p>In Tailscale's admin console, under <strong>DNS</strong>, I added the Pi's Tailscale address as a custom nameserver and turned on <strong>Override DNS servers</strong>, so devices in the tailnet use the Pi instead of whatever network they're on. I left <strong>MagicDNS</strong> on, which lets me reach devices by name (like <code>pi</code>) instead of by <code>100.</code> address.</p>
+<p><strong>Decision:</strong> before changing anything, I checked whether Pi-hole's preset upstream boxes (Google, Cloudflare and others) needed a tick for this to work. They didn't. Pi-hole spreads lookups across every upstream that's ticked, so ticking one would send part of my traffic around Unbound. The tailnet only changes how lookups reach Pi-hole, not where Pi-hole sends them, so Unbound stays its only upstream.</p>
+<p><strong>Check:</strong> I disconnected and reconnected Tailscale on my phone so it would pick up the new DNS settings. Then, with Wi-Fi off, <code>doubleclick.net</code> failed to load, so lookups over cellular were going through Pi-hole.</p>
+
+<h2 id="if-the-pi-goes-down">If the Pi goes down</h2>
+<p>With Override DNS servers on, every device using Tailscale gets its DNS from the Pi, even on cellular. If the Pi is down, my phone can't look up any name, anywhere, until I turn Tailscale off on it. That's on top of the house losing DNS, which the <a href="../home-lab-pihole-unbound/#recovery-runbook">Pi-hole recovery runbook</a> covers.</p>
+
+<h2 id="tailscale-vs-wireguard">Tailscale vs. WireGuard</h2>
+<p>WireGuard is the protocol, the part that encrypts the traffic. Tailscale is a service built on top of it that does the setup work for you. Running plain WireGuard myself means doing that work by hand:</p>
+<div class="table-wrap"><table><thead><tr><th></th><th>Tailscale</th><th>Self-hosted WireGuard</th></tr></thead><tbody>
+<tr><td>Keys</td><td>Made and swapped automatically at login</td><td>I make a key pair for every device and copy the public keys between them</td></tr>
+<tr><td>Getting through the router</td><td>Finds a path out from both ends (NAT traversal), with relays as a fallback</td><td>Needs a port forwarded on the gateway</td></tr>
+<tr><td>Open ports</td><td>None</td><td>One UDP port open to the internet</td></tr>
+<tr><td>Routing and access</td><td>Approved in the admin console</td><td>Written by hand in config files and firewall rules</td></tr>
+<tr><td>How I use it</td><td>Always-on access to the lab</td><td>Switched on only when I'm practicing</td></tr>
+</tbody></table></div>
+<p>Tailscale is what I rely on day to day. Building WireGuard by hand is how I'll learn what Tailscale is doing for me.</p>
+<p><strong>Why Tailscale came first:</strong> my plan is to switch WireGuard on and off remotely, by connecting to the Pi over SSH through Tailscale and starting or stopping its service (<code>sudo systemctl start wg-quick@wg0</code>, or <code>stop</code>). That only works if Tailscale is already running. When the WireGuard service is stopped, nothing is listening on its port, so to an outside scan the port looks closed.</p>
+<aside class="author-note"><span class="note-label">Author's note</span> Tailscale will always be an option for me as well for convenience. WireGuard is for myself to keep my skills honed, and Tailscale is for friends and family should I choose.</aside>
+
+<h2 id="roadblocks-at-a-glance">Roadblocks at a glance</h2>
+<div class="table-wrap"><table><thead><tr><th>Stage</th><th>Problem</th><th>Fix</th></tr></thead><tbody>
+<tr><td>1</td><td>Found the tailnet-wide key expiry first</td><td>Used the per-device switch on the Pi</td></tr>
+<tr><td>2</td><td>Could reach only the Pi</td><td>Made the Pi a subnet router</td></tr>
+</tbody></table></div>
+
+<h2 id="skills-unlocked">Skills unlocked</h2>
+<div class="quest-log" id="quest-log">
+  <div class="quest">
+    <div class="quest-head">
+      <span class="quest-kicker">Quest complete</span>
+      <span class="quest-name">Home Lab III · Tailscale</span>
+    </div>
+    <ul class="quest-stats">
+      <li><b>3/3</b> stages cleared</li>
+      <li><b>2</b> roadblocks defeated</li>
+      <li><b>7</b> skills unlocked</li>
+    </ul>
+    <div class="xp" aria-hidden="true"><span class="xp-fill"></span></div>
+  </div>
+  <ul class="achievements">
+    <li class="ach">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Remote access</strong><span class="ach-desc">A VPN to the whole lab with no ports opened</span></span>
+    </li>
+    <li class="ach">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v5M12 12l-5.5 5.5M12 12l5.5 5.5"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Routing</strong><span class="ach-desc">IP forwarding and a subnet router for the house</span></span>
+    </li>
+    <li class="ach">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>DNS</strong><span class="ach-desc">Pi-hole as my phone's DNS server from anywhere</span></span>
+    </li>
+    <li class="ach">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Security</strong><span class="ach-desc">Key expiry, route approval and a closed gateway</span></span>
+    </li>
+    <li class="ach">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10l3 2-3 2M12 15h5"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Linux administration</strong><span class="ach-desc">Kernel settings with sysctl, and root-owned files with tee</span></span>
+    </li>
+    <li class="ach">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.6-.4-.4-2.6z"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Troubleshooting</strong><span class="ach-desc">2 problems traced to their cause before fixing</span></span>
+    </li>
+    <li class="ach">
+      <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3M9 11h6M9 15h6"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Documentation</strong><span class="ach-desc">This log: every command explained part by part</span></span>
+    </li>
+  </ul>
+</div>
+
+<h2 id="next-steps">Next steps</h2>
+<ul class="todo"><li>Install Tailscale directly on Jellyfin, so family can reach the media server and nothing else. If I invited family to my tailnet while the Pi is a subnet router, they could reach my entire home network, including the gateway, Proxmox and the NAS. Sharing only the Jellyfin machine, or limiting access with Tailscale's access rules (ACLs), follows least privilege. A direct install also keeps video streams from running through the Pi.</li><li>Build a self-hosted WireGuard VPN by hand, switched on only when I'm practicing</li></ul>
+
+<h2 id="command-reference">Command reference</h2>
+<details class="tech"><summary>All commands used, by where they run</summary><div class="tech-body"><div class="table-wrap"><table><thead><tr><th>Where</th><th>Command</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Pi</td><td><code>curl -fsSL https://tailscale.com/install.sh | sh</code></td><td>Install Tailscale</td></tr>
+<tr><td>Pi</td><td><code>sudo tailscale up --accept-dns=false</code></td><td>Join the tailnet, keep the Pi's own DNS</td></tr>
+<tr><td>Pi</td><td><code>echo 'net.ipv4.ip_forward = 1' | sudo tee -a /etc/sysctl.d/99-tailscale.conf</code></td><td>Turn on IP forwarding at boot</td></tr>
+<tr><td>Pi</td><td><code>sudo sysctl -p /etc/sysctl.d/99-tailscale.conf</code></td><td>Apply it now</td></tr>
+<tr><td>Pi</td><td><code>sudo tailscale set --advertise-routes=&lt;home-subnet&gt;/24</code></td><td>Offer the home network to the tailnet</td></tr>
+<tr><td>Admin console</td><td>Machines → pi → Disable key expiry</td><td>Keep the server signed in</td></tr>
+<tr><td>Admin console</td><td>Machines → pi → Edit route settings</td><td>Approve the home route</td></tr>
+<tr><td>Admin console</td><td>DNS → custom nameserver, Override DNS servers</td><td>Send tailnet lookups to Pi-hole</td></tr>
+<tr><td>Pi-hole</td><td>Settings → DNS → Permit all origins</td><td>Answer lookups that arrive over the tailnet</td></tr>
+</tbody></table></div></div></details>
+      </article>
+      <aside class="toc" aria-label="Contents">
+        <h2>Contents</h2>
+        <ol>
+          <li><a href="#overview">Overview</a></li>
+          <li><a href="#the-build-in-3-stages">The build in 3 stages</a></li>
+          <li><a href="#stage-1-reach-the-pi">1 · Reach the Pi</a></li>
+          <li><a href="#stage-2-reach-the-whole-house">2 · Reach the whole house</a></li>
+          <li><a href="#stage-3-dns-away-from-home">3 · DNS away from home</a></li>
+          <li><a href="#if-the-pi-goes-down">If the Pi goes down</a></li>
+          <li><a href="#tailscale-vs-wireguard">Tailscale vs. WireGuard</a></li>
+          <li><a href="#roadblocks-at-a-glance">Roadblocks at a glance</a></li>
+          <li><a href="#skills-unlocked">Skills unlocked</a></li>
+          <li><a href="#next-steps">Next steps</a></li>
+          <li><a href="#command-reference">Command reference</a></li>
+        </ol>
+      </aside>
+    </div>
+
+    <footer>
+      <span>© <span id="year">2026</span> John Cooper II · New Orleans, LA area</span>
+    </footer>
+  </main>
+
+  <script>
+    // Keep the footer year current.
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Highlight the section being read in the contents list.
+    const links = [...document.querySelectorAll('.toc a')];
+    const sections = links.map((a) => document.getElementById(a.hash.slice(1)));
+    function markCurrent() {
+      const line = window.innerHeight * 0.3;
+      let current = 0;
+      sections.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= line) current = i; });
+      links.forEach((a, i) => a.classList.toggle('is-current', i === current));
+    }
+    window.addEventListener('scroll', markCurrent, { passive: true });
+    markCurrent();
+
+    // Skills unlocked: the first time the section scrolls into view, fill the XP bar, then unlock the cards one by one.
+    const quest = document.getElementById('quest-log');
+    if (quest && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const cards = [...quest.querySelectorAll('.ach')];
+      quest.classList.add('is-armed');
+      cards.forEach((c) => c.classList.add('is-locked'));
+      const watch = new IntersectionObserver((entries) => {
+        if (!entries[0].isIntersecting) return;
+        watch.disconnect();
+        requestAnimationFrame(() => quest.classList.add('is-in'));
+        cards.forEach((c, i) => setTimeout(() => {
+          c.classList.remove('is-locked');
+          c.classList.add('is-unlocking');
+          setTimeout(() => c.classList.remove('is-unlocking'), 900);
+        }, 1100 + i * 200));
+        setTimeout(() => quest.classList.add('is-done'), 1100 + cards.length * 200);
+      }, { threshold: 0.35 });
+      watch.observe(quest);
+    }
+  </script>
+  <script src="../../callout.js"></script>
+</body>
+</html>
