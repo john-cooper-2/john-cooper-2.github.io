@@ -468,7 +468,8 @@ nslookup doubleclick.net &lt;pi-ip&gt;</code></pre><dl class="parts">
 
 <h2 id="step-6-install-unbound">Step 6 · Install Unbound</h2>
 <p><strong>Goal:</strong> answer allowed names myself instead of passing them to someone else's DNS server.</p>
-<p>A normal home network <strong>forwards</strong> every lookup to one big provider (the ISP, Google or Cloudflare), which then sees every site the house visits. Unbound is a <strong>recursive resolver</strong>: it asks the root servers who runs <code>.com</code>, asks the <code>.com</code> servers who runs <code>youtube.com</code>, and asks that server for the address. No single company sees the whole list.</p>
+<p>A normal home network <strong>forwards</strong> every lookup to one big provider (the ISP, Google or Cloudflare), which then sees every site the house visits. Unbound is a <strong>recursive resolver</strong>: it asks the root servers who runs <code>.com</code>, asks the <code>.com</code> servers who runs <code>youtube.com</code>, and asks that server for the address.</p>
+<aside class="author-note"><span class="note-label">Why I chose this</span> With a public upstream like Google or Cloudflare, Pi-hole would send every DNS query in my house to one company. Unbound on the Pi resolves names itself, starting from the root servers, then the TLD servers, then the domain's own authoritative nameservers, and caches the results. No single provider gets a complete log of every site my household visits; each authoritative server only sees lookups for its own domains. I validate DNSSEC myself instead of trusting a provider to do it. My answers come straight from the source, with no third party in the middle that could filter, redirect or log them. It also lets me see how DNS resolution actually works, step by step. The tradeoffs: the first lookup of a new domain is slower, though cached repeats are fast, and Unbound's queries aren't encrypted, so my ISP can still see them. It keeps my lookups out of one central provider's log, but it doesn't make them invisible.</aside>
 <div class="cmd"><pre><code>sudo apt install unbound</code></pre><dl class="parts">
 <dt><code>apt install unbound</code></dt><dd>Installs Unbound from Debian's packages. Debian's version already has DNSSEC checking switched on, with the internet's root key kept up to date automatically.</dd>
 </dl></div>
@@ -595,7 +596,7 @@ DNS Servers . . . . . . . . . . . : &lt;pi-ip&gt;</code></pre>
 <li><strong>Only one DHCP server per network.</strong> Two would hand out clashing settings, which is why the gateway's DHCP had to go off before Pi-hole's came on.</li>
 </ul></div></details>
 <p><strong>Why I accepted the risk:</strong> with Pi-hole running DHCP, the Pi is now a single point of failure. If it dies, new devices can't join the network at all. It was the only way to cover every device with my gateway. The <a href="#recovery-runbook">recovery runbook</a> below is the plan for when it fails.</p>
-<aside class="author-note"><span class="note-label">Author's note</span> Handing DHCP to the Pi means the whole house goes offline if it fails, and I wanted that pressure. Keeping a service running that other people depend on is the closest I can get at home to being on call.</aside>
+<aside class="author-note"><span class="note-label">Why I chose this</span> I handed DHCP to the Pi on purpose. If it goes down, the whole house goes offline, and I welcome that on-call kind of urgency, because it's practice for how outages feel at work. That's also why I wrote the recovery runbook below.</aside>
 
 <h2 id="step-10-turn-off-ipv6">Step 10 · Turn off IPv6 on the home network</h2>
 <p><strong>Goal:</strong> close the last way around Pi-hole.</p>
@@ -626,7 +627,7 @@ DNS Servers . . . . . . . . . . . : &lt;pi-ip&gt;</code></pre>
 </ol>
 
 <h2 id="roadblocks-at-a-glance">Roadblocks at a glance</h2>
-<p>Every problem was traced to its cause before it was fixed.</p>
+<p>Every problem was traced to its cause before it was fixed. I work through each one with the <a href="../../portfolio.html#debugger-checklist">debugger's checklist</a>.</p>
 <div class="table-wrap"><table><thead><tr><th>Step</th><th>Problem</th><th>Fix</th></tr></thead><tbody><tr><td>2</td><td>Login prompt seemed to repeat</td><td>Nothing broken; boot messages printed over it</td></tr><tr><td>3</td><td>SSH refused a correct password</td><td>Fingerprints showed another machine owned the address; picked a free one</td></tr><tr><td>3</td><td>Host key verification failed</td><td>Removed stale entries with <code>ssh-keygen -R</code>, typed <code>yes</code></td></tr><tr><td>3</td><td>Ping only proved IPv6</td><td><code>ping -4</code> to test IPv4</td></tr><tr><td>9</td><td>1-hour leases</td><td>Raised to 24 hours</td></tr><tr><td>9</td><td>iPhone kept its old lease</td><td>DNS back to Automatic, reconnected Wi-Fi</td></tr><tr><td>10</td><td>iPhone used the gateway's IPv6 DNS</td><td>Turned off IPv6 on the home network</td></tr><tr><td>After</td><td>YouTube ads on the TV</td><td>Can't be fixed with DNS; ads share servers with videos</td></tr></tbody></table></div>
 
 <h2 id="skills-unlocked">Skills unlocked</h2>
