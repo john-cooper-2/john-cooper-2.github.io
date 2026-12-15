@@ -140,6 +140,7 @@
       font-size: 1.2rem; color: var(--heading); scroll-margin-top: 76px;
     }
     article h3 { margin: 28px 0 10px; font-size: 1rem; color: var(--heading); scroll-margin-top: 76px; }
+    article h4 { margin: 22px 0 8px; font-size: 0.95rem; color: var(--heading); scroll-margin-top: 76px; }
     article p { margin: 0 0 14px; }
     article strong { color: var(--heading); }
     code {
@@ -307,6 +308,22 @@
       .parts dt { white-space: normal; }
       .parts dd { margin-bottom: 8px; }
     }
+    /* Screenshots */
+    figure.shot { margin: 8px 0 18px; }
+    figure.shot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
+    figure.shot figcaption { padding: 6px 2px 0; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+    figure.shot a { cursor: zoom-in; }
+    /* Full-size screenshot viewer: Close button, Esc, or a click outside the image closes it. */
+    dialog.viewer { max-width: 96vw; max-height: 94vh; padding: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); overflow: auto; }
+    dialog.viewer::backdrop { background: rgba(0, 0, 0, 0.8); }
+    dialog.viewer .viewer-bar { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 14px; background: var(--bg); border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+    dialog.viewer button { font: inherit; font-size: 0.8rem; color: var(--text); background: transparent; border: 1px solid var(--border); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+    dialog.viewer button:hover, dialog.viewer button:focus-visible { border-color: var(--accent); color: var(--accent); }
+    dialog.viewer img { display: block; max-width: none; }
+    /* Query Log icons, drawn as text so the table reads without the screenshots */
+    .qi { display: inline-block; width: 1.4em; text-align: center; font-weight: 700; }
+    .qi-ok { color: var(--ok); }
+    .qi-bad { color: var(--bad); }
   </style>
 </head>
 <body>
@@ -418,7 +435,7 @@ sudo nmcli con up "Wired connection 1"</code></pre><dl class="parts">
 <dt><code>con up</code></dt><dd>Applies the new settings now. The address changes, so an SSH session on the old address drops.</dd>
 </dl></div>
 <div class="roadblock"><p><strong>Roadblock:</strong> SSH to the new address refused my password, and I knew it was right.</p><p><strong>Cause:</strong> I wasn't talking to the Pi. SSH remembers a "fingerprint" for every machine it has connected to, and comparing them (<code>ssh-keygen -l -F &lt;ip&gt;</code>) showed this address belonged to a different machine: my Proxmox server. Its login is <code>root</code>; <code>pve</code>, which I had tried, is only its host name. A second address I tried was taken too.</p><p><strong>Fix:</strong> I pinged candidates until one answered "Destination host unreachable", meaning nothing replied at that address, and set that one from the Pi's own keyboard and screen.</p></div>
-<div class="roadblock"><p><strong>Roadblock:</strong> "Host key verification failed" when connecting.</p><p><strong>Cause:</strong> at the "Are you sure you want to continue connecting (yes/no)?" question I pressed Enter. Anything but typing <code>yes</code> counts as no. On top of that, my PC still remembered the old machines' fingerprints for these addresses.</p><p><strong>Fix:</strong> removed the stale entries with <code>ssh-keygen -R &lt;ip&gt;</code>, reconnected and typed <code>yes</code>.</p></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> "Host key verification failed" when connecting.</p><p><strong>Cause:</strong> at the "Are you sure you want to continue connecting (yes/no)?" question I pressed Enter. Anything but typing <code>yes</code> counts as no. On top of that, my PC still remembered the old machines' fingerprints for these addresses.</p><p><strong>Fix:</strong> removed the stale entries with <code>ssh-keygen -R &lt;ip&gt;</code>, reconnected and typed <code>yes</code>. The first entry I removed was the wrong one: Proxmox's address, whose key was valid. Connecting to Proxmox again and accepting its key put it back. The stale entry was the Pi's old DHCP address.</p></div>
 <div class="roadblock"><p><strong>Roadblock:</strong> my first ping to the Pi worked, but it proved less than I thought.</p><p><strong>Cause:</strong> I pinged it by name, and Windows answered over IPv6. That said nothing about the new IPv4 address.</p><p><strong>Fix:</strong> <code>ping -4 pi</code> forces IPv4, which tested the address I had just set.</p></div>
 <details class="tech"><summary>Technical details: SSH fingerprints and finding a free address</summary><div class="tech-body">
 <ul>
@@ -447,7 +464,7 @@ nslookup doubleclick.net &lt;pi-ip&gt;</code></pre><dl class="parts">
 <dt><code>google.com</code></dt><dd>The name to look up.</dd>
 <dt><code>&lt;pi-ip&gt;</code></dt><dd>Which DNS server to ask. Without it, the PC asks its normal server and the test proves nothing about the Pi.</dd>
 </dl></div>
-<div class="table-wrap"><table><thead><tr><th>Name</th><th>Answer</th><th>What it means</th></tr></thead><tbody><tr><td><code>google.com</code></td><td>"Non-authoritative answer" with IPv4 and IPv6 addresses</td><td>Allowed. "Non-authoritative" means the Pi passed on an answer it got from elsewhere; it doesn't own google.com's records</td></tr><tr><td><code>doubleclick.net</code></td><td><code>0.0.0.0</code></td><td>Blocked. <code>0.0.0.0</code> leads nowhere, so the ad request dies on the device</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Name</th><th>Answer</th><th>What it means</th></tr></thead><tbody><tr><td><code>google.com</code></td><td>"Non-authoritative answer" with IPv4 and IPv6 addresses</td><td>Allowed. "Non-authoritative" means the Pi passed on an answer it got from elsewhere; it doesn't own google.com's records</td></tr><tr><td><code>doubleclick.net</code></td><td><code>0.0.0.0</code> and <code>::</code>, with no "Non-authoritative" line</td><td>Blocked. <code>0.0.0.0</code> and <code>::</code> are the IPv4 and IPv6 addresses that lead nowhere, so the ad request dies on the device. The "Non-authoritative" line is missing because Pi-hole made this answer up from its blocklist instead of passing one on</td></tr></tbody></table></div>
 
 <h2 id="step-6-install-unbound">Step 6 · Install Unbound</h2>
 <p><strong>Goal:</strong> answer allowed names myself instead of passing them to someone else's DNS server.</p>
@@ -529,7 +546,37 @@ dnssec.works.    3600    IN    A    46.23.92.212
 <p>In Pi-hole's dashboard, under <strong>Settings → DNS</strong>, I unticked every preset provider and added one custom upstream: <code>127.0.0.1#5335</code>. Pi-hole writes the port after a <code>#</code> instead of a colon.</p>
 <p>It has to be the <em>only</em> upstream. Pi-hole spreads lookups across every server listed, so leaving Google ticked would send part of the house's traffic around Unbound.</p>
 <p><strong>Check:</strong> Pi-hole's Query Log showed allowed lookups as "Forwarded, reply from 127.0.0.1#5335".</p>
-<p>For more on reading <code>dig</code>, <code>nslookup</code> and the Query Log's icons and statuses, see my <a href="../dns-tools/">DNS tools guide</a>.</p>
+<h3 id="reading-the-query-log">Reading the Query Log</h3>
+<p>Pi-hole records every lookup on the network. The Query Log shows each one with an icon for what happened and how long the answer took. Clicking a row shows its <strong>Query Status</strong>. These are the four I see, checked by clicking rows in my own log:</p>
+<div class="table-wrap"><table><thead><tr><th>Icon</th><th>Query Status</th><th>What happened</th></tr></thead><tbody>
+<tr><td><span class="qi qi-ok" aria-hidden="true">☁</span> Green cloud</td><td>Forwarded, reply from 127.0.0.1#5335</td><td>Pi-hole didn't have the answer, so it asked Unbound</td></tr>
+<tr><td><span class="qi qi-ok" aria-hidden="true">⛁</span> Green database</td><td>Served from cache</td><td>Pi-hole had a valid answer in memory and replied straight away</td></tr>
+<tr><td><span class="qi qi-ok" aria-hidden="true">∞</span> Green ∞</td><td>Served by cache optimizer</td><td>The cached answer had expired (its TTL ran out). Pi-hole served it anyway so the reply was instant, and refreshed it from Unbound in the background</td></tr>
+<tr><td><span class="qi qi-bad" aria-hidden="true">⊘</span> Red circle</td><td>Blocked</td><td>The name is on a blocklist, so Pi-hole answered <code>0.0.0.0</code> or <code>::</code></td></tr>
+</tbody></table></div>
+<p><strong>The time column</strong> tells the same story. Answers from the cache, the cache optimizer or the blocklist come back in <strong>microseconds</strong> (µs), because the Pi never leaves the house. Forwarded lookups usually take <strong>milliseconds</strong> (ms), because Unbound has to ask servers on the internet.</p>
+<p><strong>The Reply column</strong> says what kind of answer went back: <code>IP</code> for an address (A and AAAA lookups), <code>RRNAME</code> for a name (like the PTR lookup that returns <code>pi.hole</code>), and <code>BLOB</code> for other record data, like a list of name servers.</p>
+
+<h4 id="example-forwarded">Example: a new name, then the same name again</h4>
+<figure class="shot"><a href="images/query-log-forwarded-to-unbound.png" target="_blank" rel="noopener"><img src="images/query-log-forwarded-to-unbound.png" alt="Pi-hole Query Log with three rows: an A lookup for reddit.com taking 108.0 ms, an AAAA lookup for reddit.com taking 35.1 ms with its details expanded showing Forwarded, reply from 127.0.0.1#5335, and a PTR lookup answered from cache in 50.8 microseconds" loading="lazy"></a><figcaption>After <code>nslookup reddit.com &lt;pi-ip&gt;</code> · client column hidden</figcaption></figure>
+<ul>
+<li><strong>A, 108.0 ms:</strong> the first lookup. Unbound walked from the root servers down to Reddit's own.</li>
+<li><strong>AAAA, 35.1 ms:</strong> the same name a moment later, asking for the IPv6 address. Still a new question, but Unbound had already cached who runs <code>.com</code> and <code>reddit.com</code>, so it skipped straight to the last step.</li>
+<li><strong>The expanded row</strong> says "Forwarded, reply from 127.0.0.1#5335": Pi-hole passed the lookup to Unbound on the Pi itself.</li>
+<li><strong>PTR, 50.8 µs:</strong> a reverse lookup Pi-hole made on its own, to put a name to my PC's address in the log. It came from the cache.</li>
+</ul>
+
+<h4 id="example-nslookup-runs">Example: what one nslookup really sends</h4>
+<figure class="shot"><a href="images/query-log-nslookup-runs.png" target="_blank" rel="noopener"><img src="images/query-log-nslookup-runs.png" alt="Pi-hole Query Log during a set of nslookup runs: each run starts with a PTR lookup, each name is also looked up with .lan on the end, the two doubleclick.net lookups are blocked, and an SVCB lookup for _dns.resolver.arpa is blocked at the bottom" loading="lazy"></a><figcaption>A set of nslookup runs from my PC, newest at the top · client column hidden, unrelated rows from other devices removed</figcaption></figure>
+<p>Read from the bottom up, this is the log of a set of nslookup runs from my PC, including the step 5 tests. Each command sent more than the one question I typed:</p>
+<ul>
+<li><strong>A PTR lookup comes first, every time.</strong> Before asking anything, nslookup asks the server for its own name with a reverse lookup of <code>&lt;pi-ip&gt;</code>. That's where <code>Server: pi.hole</code> at the top of each reply comes from.</li>
+<li><strong>Each name is also tried with <code>.lan</code> on the end</strong> (<code>google.com.lan</code>, <code>gmail.com.lan</code>, <code>doubleclick.net.lan</code>). Pi-hole's DHCP gives my PC the DNS suffix <code>lan</code>, so Windows also tries names with it attached. Pi-hole answers <code>.lan</code> names itself, so those lookups never leave the house.</li>
+<li><strong><code>doubleclick.net</code></strong>: the A and AAAA lookups were both blocked (red). The <code>.lan</code> versions weren't, because <code>doubleclick.net.lan</code> isn't on any blocklist.</li>
+<li><strong>Everything else came from the cache</strong> (database icon, microseconds), because these names had been looked up shortly before.</li>
+<li><strong><code>_dns.resolver.arpa</code> (type SVCB), blocked:</strong> this one came from my iPhone, not the nslookup runs. It's most likely the phone checking whether my DNS server offers encrypted DNS it could switch to. Blocking it keeps the phone on plain DNS through Pi-hole.</li>
+</ul>
+
 
 <h2 id="step-9-make-it-house-wide">Step 9 · Make it house-wide with DHCP</h2>
 <p><strong>Goal:</strong> every device uses the Pi without being set up by hand.</p>
@@ -562,7 +609,12 @@ DNS Servers . . . . . . . . . . . : &lt;pi-ip&gt;</code></pre>
 
 <h2 id="what-dns-cant-block">What DNS can't block</h2>
 <aside class="author-note"><span class="note-label">Author's note</span> Phones and TVs are where YouTube pushes the most ads, so those were the devices I tested hardest. That testing is also how I found the one kind of ad that DNS can't touch.</aside>
-<div class="roadblock"><p><strong>Roadblock:</strong> YouTube ads still play on the TV.</p><p><strong>Cause:</strong> Pi-hole's Query Log showed the TV's ad-network lookups being blocked, but YouTube's ad videos stream from <code>googlevideo.com</code>, the same servers as the videos themselves. Blocking that name would block YouTube. I also checked <code>googleusercontent.com</code>, which turned out to be thumbnails, not ads.</p><p><strong>Fix:</strong> none at the DNS level. DNS only sees names, and when ads and content share a name, it can't tell them apart.</p></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> YouTube ads still play on the TV.</p><p><strong>Cause:</strong> Pi-hole's Query Log showed the TV's ad-network lookups being blocked, but YouTube's ad videos stream from <code>googlevideo.com</code>, the same servers as the videos themselves. Blocking that name would block YouTube.</p><p><strong>Fix:</strong> none at the DNS level. DNS only sees names, and when ads and content share a name, it can't tell them apart.</p></div>
+<figure class="shot"><a href="images/query-log-tv-youtube.png" target="_blank" rel="noopener"><img src="images/query-log-tv-youtube.png" alt="Pi-hole Query Log during a YouTube ad on the TV: four ad-network lookups blocked in microseconds, thumbnail lookups allowed, and the googlevideo.com video server forwarded" loading="lazy"></a><figcaption>The TV during a YouTube ad · client column hidden</figcaption></figure>
+<ul>
+<li><strong>Blocked</strong> (red circle, answered in microseconds): <code>ad.doubleclick.net</code>, <code>pagead2.googlesyndication.com</code>, <code>ade.googlesyndication.com</code> and <code>tpc.googlesyndication.com</code>, the ad network's tracking and ad requests.</li>
+<li><strong>Allowed:</strong> <code>lh3.</code> and <code>lh6.googleusercontent.com</code>, which are video thumbnails, and the <code>googlevideo.com</code> server, forwarded in 41.3 ms.</li>
+</ul>
 
 <h2 id="recovery-runbook">Recovery runbook</h2>
 <p>If the Pi dies, the house loses DNS straight away and loses addresses as leases run out. To get everyone back online:</p>
@@ -679,6 +731,28 @@ DNS Servers . . . . . . . . . . . : &lt;pi-ip&gt;</code></pre>
   <script>
     // Keep the footer year current.
     document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Screenshots open full size in an on-page viewer instead of a bare image tab.
+    // Without JavaScript the links still open the image itself.
+    const viewer = document.createElement('dialog');
+    viewer.className = 'viewer';
+    viewer.innerHTML = '<div class="viewer-bar"><span></span><button type="button">Close ✕</button></div><img alt="">';
+    document.body.appendChild(viewer);
+    const viewerImg = viewer.querySelector('img');
+    viewer.querySelector('button').addEventListener('click', () => viewer.close());
+    viewer.addEventListener('click', (e) => { if (e.target === viewer) viewer.close(); }); // the backdrop
+    viewer.addEventListener('close', () => { viewerImg.removeAttribute('src'); });
+    document.querySelectorAll('figure.shot a').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        if (typeof viewer.showModal !== 'function') return;
+        e.preventDefault();
+        const img = a.querySelector('img');
+        viewerImg.src = a.getAttribute('href');
+        viewerImg.alt = img.alt;
+        viewer.querySelector('span').textContent = a.closest('figure').querySelector('figcaption').textContent;
+        viewer.showModal();
+      });
+    });
 
     // Highlight the section being read in the contents list.
     const links = [...document.querySelectorAll('.toc a')];
