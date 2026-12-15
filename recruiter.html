@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recruiter view · John Cooper II</title>
+  <meta name="description" content="John Cooper II at a glance, as slides: resume, certifications, skills, homelab build logs, roadmap and contact.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%2318181b'/%3E%3Cpath%20fill='%2360a5fa'%20d='M7%206h18v4H7zM7%2022h18v4H7zM10%209h4v14h-4zM18%209h4v14h-4z'/%3E%3C/svg%3E">
+  <script src="theme.js"></script> <!-- light/dark mode and accent, shared with the main page; before the page draws -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="theme.css">
+  <style>
+    /* Recruiter view: the site's main points as slides.
+       Every slide is filled in by the script below from the pages that already exist
+       (index.html, portfolio.html, the build logs and data/roadmap.json), so there is nothing to keep in sync here. */
+
+    /* Fallback colours if theme.js doesn't run. The site theme below replaces them. */
+    :root {
+      --bg: #0b1020;
+      --bg-raised: #141b2e;
+      --border: #263152;
+      --text: #dbe2f0;
+      --heading: #f4f6fb;
+      --muted: #8a96b3;
+      --accent: #f5b544;
+      --shadow: rgba(0, 0, 0, 0.4);
+      --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    /* The site theme (theme.js and theme.css): the resume's charcoal greys, with a light mode. */
+    html.theme-resume {
+      --bg: #18181b;
+      --bg-raised: #27272a;
+      --border: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #fafafa;
+      --muted: #a1a1aa;
+      --shadow: rgba(0, 0, 0, 0.4);
+      --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color-scheme: dark;
+    }
+    html.theme-resume[data-mode="light"] {
+      --bg: #ffffff;
+      --bg-raised: #f4f4f5;
+      --border: #d4d4d8;
+      --text: #3f3f46;
+      --heading: #18181b;
+      --muted: #52525b;
+      --shadow: rgba(0, 0, 0, 0.12);
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; height: 100dvh; overflow: hidden;
+      display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+      background: var(--bg); color: var(--text);
+      font-family: var(--sans); line-height: 1.5;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* ---------- Top bar: name, slide count, Save as PDF and the way back to the full site ---------- */
+    .topbar { display: flex; align-items: center; gap: 12px; padding: 10px 20px; border-bottom: 1px solid var(--border); }
+    .brand { font-family: var(--mono); font-weight: 700; color: var(--heading); }
+    .brand span { color: var(--accent); }
+    .brand:hover { text-decoration: none; }
+    .mode-tag {
+      font-family: var(--mono); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 2px 9px; white-space: nowrap;
+    }
+    .counter { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
+    .tool {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; cursor: pointer; white-space: nowrap;
+      font: 600 0.82rem var(--sans); color: var(--text); background: transparent;
+      border: 1px solid var(--border); border-radius: 6px;
+    }
+    .tool:hover { border-color: var(--accent); color: var(--heading); text-decoration: none; }
+    .tool svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ---------- The deck: a 16:9 slide that scales with the window, like a presentation ---------- */
+    .stage { min-height: 0; display: grid; place-items: center; padding: 18px 20px 6px; }
+    .deck {
+      position: relative; container-type: inline-size;
+      width: min(100%, calc((100dvh - 150px) * 16 / 9)); aspect-ratio: 16 / 9;
+    }
+    .slide {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      padding: 3.6cqw 4.4cqw 2.2cqw; font-size: 1.45cqw; overflow: auto;
+      background: var(--bg-raised); border: 1px solid var(--border); border-radius: 14px;
+      box-shadow: 0 18px 50px var(--shadow);
+    }
+    .slide[hidden] { display: none; }
+    .slide.is-in { animation: slide-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    @keyframes slide-in { from { opacity: 0; transform: translateX(var(--from, 28px)); } }
+    .slide::before { /* a thin accent line along the top, like a title bar on a slide template */
+      content: ""; position: absolute; left: 4.4cqw; top: 0; width: 6cqw; height: 4px; border-radius: 0 0 4px 4px; background: var(--accent);
+    }
+
+    /* Slide text. Sizes are in em, so everything scales with the slide. */
+    .kicker { margin: 0 0 0.5em; font-family: var(--mono); font-size: 0.72em; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+    .slide h1 { margin: 0; font-size: 3.6em; line-height: 1.05; letter-spacing: -0.02em; color: var(--heading); }
+    .slide h1 span { color: var(--accent); }
+    .slide h2 { margin: 0 0 0.45em; font-size: 2em; line-height: 1.15; color: var(--heading); }
+    .slide h3 { margin: 0; font-size: 1em; line-height: 1.3; color: var(--heading); }
+    .slide p { margin: 0; }
+    .role { margin: 0.3em 0 0.9em !important; font-family: var(--mono); font-size: 1.05em; color: var(--accent); }
+    .lead { font-size: 1.08em; max-width: 62ch; }
+    .muted { color: var(--muted); }
+    .meta { margin-top: 0.25em; font-family: var(--mono); font-size: 0.72em; color: var(--muted); }
+    .small { font-size: 0.85em; }
+    .section-label { margin: 0 0 0.5em; font-family: var(--mono); font-size: 0.68em; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+
+    .cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.6em 2.4em; align-items: start; }
+    .cols.even { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+    .cols.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .stack { display: grid; gap: 0.7em; align-content: start; }
+    .card { padding: 0.75em 1em; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+    .card .links { display: flex; flex-wrap: wrap; gap: 0.2em 1em; margin-top: 0.45em; font-family: var(--mono); font-size: 0.7em; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4em; margin: 0; padding: 0; list-style: none; }
+    .chip { max-width: 100%; padding: 0.2em 0.7em; font-family: var(--mono); font-size: 0.7em; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 999px; }
+    .chip.hot { border-color: var(--accent); color: var(--heading); }
+    .chip b { color: var(--accent); }
+
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8em; margin-top: 1.2em; }
+    .stat { padding: 0.7em 0.9em; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+    .stat b { display: block; font-size: 1.9em; line-height: 1.1; color: var(--accent); }
+    .stat span { font-size: 0.78em; color: var(--muted); }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 0.6em; margin-top: 1.3em; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.45em; padding: 0.5em 1.05em; cursor: pointer;
+      font: 600 0.88em var(--sans); color: var(--accent); background: transparent;
+      border: 1px solid var(--accent); border-radius: 8px;
+    }
+    .btn:hover { text-decoration: none; filter: brightness(1.1); }
+    .btn.primary { background: var(--accent); color: var(--bg); font-weight: 700; }
+
+    .note { padding: 0.8em 1em; background: var(--bg); border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; }
+    .note-label { display: block; margin-bottom: 0.35em; font-family: var(--mono); font-size: 0.68em; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+    .note p { font-size: 0.92em; }
+    /* Long notes are cut at 10 lines with "…": the whole note is in the build log. */
+    .note p.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 10; line-clamp: 10; overflow: hidden; }
+    .note .more { margin-top: 0.5em; font-size: 0.75em; color: var(--muted); }
+
+    .big-quote { margin: 0 0 0.9em; padding-left: 0.8em; border-left: 4px solid var(--accent); font-size: 1.45em; line-height: 1.3; font-style: italic; color: var(--heading); }
+    .facts { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); margin: 0; font-size: 0.95em; }
+    .facts dt, .facts dd { margin: 0; padding: 0.55em 0; border-top: 1px solid var(--border); }
+    .facts dt { font-family: var(--mono); font-size: 0.8em; padding-top: 0.75em; color: var(--accent); }
+    .facts :is(dt, dd):nth-child(-n + 2) { border-top: 0; }
+    .checklist { margin: 0; padding-left: 1.4em; color: var(--heading); }
+    .checklist li { margin: 0.35em 0; }
+    .checklist li::marker { font-family: var(--mono); color: var(--accent); }
+
+    .banner { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3em 0.8em; margin-bottom: 1em; padding: 0.6em 1em; border: 1px dashed var(--accent); border-radius: 10px; }
+    .banner b { font-family: var(--mono); font-size: 0.72em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+
+    .levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35em 1.2em; margin: 0; padding: 0; list-style: none; }
+    .levels li { display: flex; align-items: center; gap: 0.6em; font-size: 0.88em; }
+    .levels .name { flex: 1; color: var(--heading); }
+    .pips { display: inline-flex; gap: 0.2em; }
+    .pips i { width: 0.55em; height: 0.55em; border-radius: 2px; background: var(--border); }
+    .pips i.on { background: var(--accent); }
+    .levels .lv { font-family: var(--mono); font-size: 0.72em; color: var(--accent); min-width: 2.6em; text-align: right; }
+    .tag-group + .tag-group { margin-top: 0.55em; }
+    .tag-group h3 { margin-bottom: 0.25em; font-size: 0.8em; color: var(--muted); }
+    .tag-group .chips { gap: 0.28em; }
+    .tag-group .chip { padding: 0.1em 0.55em; font-size: 0.6em; }
+
+    .big-number { font-size: 3em; font-weight: 700; line-height: 1; color: var(--accent); }
+
+    .slide-foot {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 1em;
+      margin-top: auto; padding-top: 1.1em; font-family: var(--mono); font-size: 0.66em; color: var(--muted);
+    }
+    .slide-foot .page { flex: 1; text-align: center; }
+
+    .loading { place-content: center; align-items: center; text-align: center; color: var(--muted); }
+
+    /* ---------- Controls under the slide: back, a dot per slide, next ---------- */
+    .controls { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 8px 20px 16px; }
+    .nav-btn {
+      display: grid; place-items: center; width: 40px; height: 40px; cursor: pointer;
+      color: var(--heading); background: var(--bg-raised); border: 1px solid var(--border); border-radius: 50%;
+    }
+    .nav-btn:hover:not(:disabled) { border-color: var(--accent); }
+    .nav-btn:disabled { opacity: 0.35; cursor: default; }
+    .nav-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; max-width: 60vw; }
+    .dot { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 5px; background: var(--border); cursor: pointer; transition: width 0.25s, background 0.25s; }
+    .dot[aria-current="true"] { width: 24px; background: var(--accent); }
+    .keys { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+    /* ---------- Phones and short windows: the slide fills the space and scrolls ---------- */
+    @media (max-width: 760px), (max-height: 520px) {
+      .stage { padding: 12px 12px 4px; place-items: stretch; }
+      .deck { width: 100%; height: 100%; aspect-ratio: auto; }
+      .slide { font-size: 15px; padding: 26px 20px 16px; }
+      .slide::before { left: 20px; width: 48px; }
+      .slide h1 { font-size: 2.5em; }
+      .slide h2 { font-size: 1.6em; }
+      .cols, .cols.even, .cols.three, .levels { grid-template-columns: minmax(0, 1fr); }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .facts { grid-template-columns: minmax(0, 1fr); }
+      .facts dd { border-top: 0; padding-top: 0; }
+      .keys, .tool .label, .mode-tag { display: none; }
+      .topbar { padding: 8px 12px; }
+      .controls { padding: 6px 12px 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide.is-in { animation: none; }
+      .dot { transition: none; }
+    }
+
+    /* ---------- Save as PDF: one slide per page, at PowerPoint's 16:9 size ---------- */
+    @page { size: 13.333in 7.5in; margin: 0; }
+    @media print {
+      html, body { height: auto; overflow: visible; display: block; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .topbar, .controls, .theme-control, .loading { display: none !important; }
+      .stage { display: block; padding: 0; }
+      .deck { width: auto; aspect-ratio: auto; container-type: normal; }
+      .slide, .slide[hidden] {
+        position: relative; display: flex !important; width: 13.333in; height: 7.5in;
+        padding: 46px 58px 26px; font-size: 19px; overflow: hidden;
+        border: 0; border-radius: 0; box-shadow: none; animation: none; break-after: page;
+      }
+      .slide::before { left: 58px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="John Cooper II, full site">JohnCooper<span>Ⅱ</span></a>
+    <span class="mode-tag">Recruiter view</span>
+    <span class="counter" id="counter" aria-live="polite"></span>
+    <button type="button" class="tool" id="print-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="label">Save as PDF</span>
+    </button>
+    <a class="tool" href="index.html">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span class="label">Exit to full site</span>
+    </a>
+  </header>
+
+  <main class="stage">
+    <section class="deck" id="deck" aria-roledescription="carousel" aria-label="Recruiter view slides">
+      <div class="slide loading" id="loading"><p>Loading slides…</p></div>
+    </section>
+  </main>
+
+  <nav class="controls" aria-label="Slides">
+    <button type="button" class="nav-btn" id="prev" aria-label="Previous slide" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="dots" id="dots"></div>
+    <button type="button" class="nav-btn" id="next" aria-label="Next slide" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+    <span class="keys" aria-hidden="true">← → to move</span>
+  </nav>
+
+  <script>
+    (async function recruiterView() {
+      const deck = document.getElementById('deck');
+      const $ = (root, sel) => root.querySelector(sel);
+      const $$ = (root, sel) => [...root.querySelectorAll(sel)];
+      const text = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+      const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const parse = (html) => new DOMParser().parseFromString(html, 'text/html');
+      const load = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r; });
+      const page = (url) => load(url).then((r) => r.text()).then(parse);
+      // The text of an element without some of its children (a label, a number badge, a link).
+      const textWithout = (el, sel) => { if (!el) return ''; const c = el.cloneNode(true); $$(c, sel).forEach((x) => x.remove()); return text(c); };
+      const chips = (items, cls = 'chip') => `<ul class="chips">${items.map((t) => `<li class="${cls}">${esc(t)}</li>`).join('')}</ul>`;
+      const link = (a) => `<a href="${esc(a.getAttribute('href'))}"${a.target ? ' target="_blank" rel="noopener"' : ''}>${esc(text(a))}</a>`;
+
+      let home, folio, roadmap, logs;
+      try {
+        [home, folio, roadmap] = await Promise.all([page('index.html'), page('portfolio.html'), load('data/roadmap.json').then((r) => r.json())]);
+        // A build log is any portfolio card with a "Build log" link, in the portfolio's order (newest first).
+        const logLink = (card) => $$(card, '.project-links a').find((a) => text(a) === 'Build log');
+        logs = await Promise.all($$(folio, '.project').filter(logLink).map(async (card) => {
+          const href = logLink(card).getAttribute('href');
+          return { card, href, doc: await page(href) };
+        }));
+      } catch (err) {
+        document.getElementById('loading').innerHTML =
+          '<p>The slides couldn\'t load here.</p><p><a href="index.html">Open the full site instead</a></p>';
+        console.error(err);
+        return;
+      }
+
+      const slides = [];  // { title, html, more: [href, label] }
+
+      // ---------- 1. Intro ----------
+      const hero = $(home, '.hero');
+      const resume = $(hero, 'a.btn.primary');
+      const linkedin = $(home, '#contact a[href*="linkedin"]');
+      const github = $(home, '#contact a[href*="github"]');
+      slides.push({
+        title: 'Introduction',
+        more: ['index.html', 'Full site'],
+        html: `
+          <p class="kicker">Recruiter view</p>
+          <h1>${esc(textWithout($(hero, 'h1'), 'span'))} <span>${esc(text($(hero, 'h1 span')))}</span></h1>
+          <p class="role">${esc(text($(hero, '.role')))}</p>
+          <p class="lead">${esc(text($(hero, '.lede')))}</p>
+          <div class="stats">${$$(home, '.stats .stat').map((s) => `<div class="stat"><b>${esc(text($(s, 'b')))}</b><span>${esc(text($(s, 'span')))}</span></div>`).join('')}</div>
+          <div class="actions">
+            <a class="btn primary" href="${esc(resume.getAttribute('href'))}" target="_blank" rel="noopener">View resume</a>
+            <a class="btn" href="${esc(linkedin.getAttribute('href'))}" target="_blank" rel="noopener">LinkedIn</a>
+          </div>`,
+      });
+
+      // ---------- 2. How I work: the portfolio's about card, quote and the debugger's checklist ----------
+      const facts = $$(folio, '.lab-intro dt').map((dt) => `<dt>${esc(text(dt))}</dt><dd>${esc(text(dt.nextElementSibling))}</dd>`).join('');
+      const checklist = $(folio, '.era-checklist');
+      slides.push({
+        title: 'How I work',
+        more: ['portfolio.html', 'Portfolio'],
+        html: `
+          <p class="kicker">How I work</p>
+          <p class="big-quote">“${esc(text($(folio, '.era-quote')))}”</p>
+          <div class="cols">
+            <dl class="facts">${facts}</dl>
+            <div class="card">
+              <p class="section-label">${esc(text($(checklist, 'h3')))}</p>
+              <ol class="checklist">${$$(checklist, 'li').map((li) => `<li>${esc(text(li))}</li>`).join('')}</ol>
+            </div>
+          </div>`,
+      });
+
+      // ---------- 3. Experience ----------
+      const hops = $$(home, '#experience .hop');
+      const next = hops.find((h) => h.classList.contains('next'));
+      const roles = [];
+      for (const hop of hops.filter((h) => h !== next)) {
+        roles.push({ title: text($(hop, ':scope > h3')), meta: textWithout($(hop, ':scope > .meta'), '.n') });
+        for (const sub of $$(hop, '.sub')) roles.push({ title: text($(sub, 'h3')), meta: text($(sub, '.meta')) });
+      }
+      slides.push({
+        title: 'Experience',
+        more: ['index.html#experience', 'Full experience'],
+        html: `
+          <p class="kicker">Experience</p>
+          <h2>Where I've been</h2>
+          ${next ? `<div class="banner"><b>Looking for</b><span>${esc(textWithout($(next, 'p'), 'a'))}</span></div>` : ''}
+          <div class="cols even">${roles.map((r) => `<div class="card"><h3>${esc(r.title)}</h3><p class="meta">${esc(r.meta)}</p></div>`).join('')}</div>
+          <div class="actions"><a class="btn primary" href="${esc(resume.getAttribute('href'))}" target="_blank" rel="noopener">View resume (PDF)</a></div>`,
+      });
+
+      // ---------- 4. Certifications, with what's next from the roadmap ----------
+      const certs = $$(home, '#certifications .cert').map((c) => `
+        <div class="card">
+          <h3>${esc(text($(c, 'h3')))}</h3>
+          <p class="meta">${esc(text($(c, '.meta')))}</p>
+          ${$$(c, '.cert-list li span').length ? `<div style="margin-top:.45em">${chips($$(c, '.cert-list li span').map(text))}</div>` : ''}
+          <div class="links">${$$(c, '.cert-links a').map(link).join('')}</div>
+        </div>`).join('');
+      const certsNext = roadmap.items.filter((i) => i.track === 'Certifications' && i.status !== 'Completed');
+      slides.push({
+        title: 'Certifications',
+        more: ['index.html#certifications', 'All certificates'],
+        html: `
+          <p class="kicker">Certifications</p>
+          <h2>Certified and verifiable</h2>
+          <div class="cols even">${certs}</div>
+          ${certsNext.length ? `<div style="margin-top:1em"><p class="section-label">Up next</p>${chips(certsNext.map((i) => `${i.title}${i.status === 'In progress' ? ' · in progress' : ''}`))}</div>` : ''}`,
+      });
+
+      // ---------- 5. Skills: levels earned across the build logs, then the skill list ----------
+      const levels = new Map();
+      for (const log of logs) for (const s of $$(log.doc, '.ach-text strong')) levels.set(text(s), (levels.get(text(s)) || 0) + 1);
+      const ranked = [...levels].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      const pips = (n) => `<span class="pips" aria-hidden="true">${logs.map((_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>`;
+      slides.push({
+        title: 'Skills',
+        more: ['index.html#skills', 'All skills'],
+        html: `
+          <p class="kicker">Skills</p>
+          <h2>What I can do</h2>
+          <div class="cols">
+            <div>
+              <p class="section-label">Levelled up across ${logs.length} homelab build logs</p>
+              <ul class="levels">${ranked.map(([name, n]) => `<li><span class="name">${esc(name)}</span>${pips(n)}<span class="lv">Lv ${n}</span></li>`).join('')}</ul>
+            </div>
+            <div>${$$(home, '#skills .skills > div').map((g) => `
+              <div class="tag-group"><h3>${esc(text($(g, 'h3')))}</h3>${chips($$(g, '.tag').map(text))}</div>`).join('')}
+            </div>
+          </div>`,
+      });
+
+      // ---------- 6. One slide per build log ----------
+      for (const { card, href, doc } of logs) {
+        const notes = $$(doc, '.author-note').map((n) => ({ label: text($(n, '.note-label')), text: textWithout(n, '.note-label') }));
+        const note = notes.find((n) => /why i chose/i.test(n.label)) || notes[0];
+        const stats = $$(doc, '.quest-stats li').map((li) => `<li class="chip hot"><b>${esc(text($(li, 'b')))}</b> ${esc(textWithout(li, 'b'))}</li>`).join('');
+        slides.push({
+          title: text($(card, 'h3')),
+          more: [href, 'Read the full build log'],
+          html: `
+            <p class="kicker">Build log · ${esc(text($(doc, '.quest-name')) || 'Homelab')}</p>
+            <h2>${esc(text($(card, 'h3')))}</h2>
+            <div class="cols">
+              <div class="stack">
+                ${chips(text($(card, '.meta')).split(' · '))}
+                <p>${esc(text($(card, '.project-desc')))}</p>
+                ${stats ? `<ul class="chips">${stats}</ul>` : ''}
+                <div><p class="section-label">Skills trained</p>${chips($$(doc, '.ach-text strong').map(text))}</div>
+              </div>
+              ${note ? `<div class="note"><span class="note-label">${esc(note.label || 'Author\'s note')}</span><p class="clamp">${esc(note.text)}</p>
+                ${notes.length > 1 ? `<p class="more">+ ${notes.length - 1} more decision${notes.length > 2 ? 's' : ''} explained in the log</p>` : ''}</div>` : ''}
+            </div>
+            <div class="actions"><a class="btn primary" href="${esc(href)}">Read the full build log →</a></div>`,
+        });
+      }
+
+      // ---------- 7. Other projects: every portfolio card that isn't a build log or coursework ----------
+      const logCards = new Set(logs.map((l) => l.card));
+      const eras = $$(folio, '.era');
+      const coursework = eras.find((e) => /operation spark/i.test(text($(e, 'h2'))));
+      const others = eras.filter((e) => e !== coursework).flatMap((e) => $$(e, '.project')).filter((c) => !logCards.has(c));
+      slides.push({
+        title: 'More projects',
+        more: ['portfolio.html', 'Full portfolio'],
+        html: `
+          <p class="kicker">Portfolio</p>
+          <h2>More projects</h2>
+          <div class="cols even">${others.map((c) => `
+            <div class="card">
+              <h3>${esc(text($(c, 'h3')))}</h3>
+              <p class="meta">${esc(text($(c, '.meta')))}</p>
+              <p class="small" style="margin-top:.45em">${esc(text($(c, '.project-desc')))}</p>
+              <div class="links">${$$(c, '.project-links a').map(link).join('')}</div>
+            </div>`).join('')}
+          </div>
+          ${coursework ? `<p class="muted small" style="margin-top:1em">Plus ${$$(coursework, '.project').length} Operation Spark coursework projects (${esc(text($(coursework, '.era-years')))}) on the <a href="portfolio.html">portfolio</a>.</p>` : ''}`,
+      });
+
+      // ---------- 8. Roadmap ----------
+      const items = roadmap.items;
+      const done = items.filter((i) => i.status === 'Completed');
+      const doing = items.filter((i) => i.status === 'In progress');
+      const planned = items.filter((i) => i.status === 'Planned');
+      const upNext = [...planned.filter((i) => i.track === 'Homelab').slice(0, 5), ...planned.filter((i) => i.track === 'Certifications').slice(0, 2)];
+      slides.push({
+        title: 'Roadmap',
+        more: ['roadmap.html', 'Full roadmap'],
+        html: `
+          <p class="kicker">Roadmap</p>
+          <h2>Where I'm headed</h2>
+          <div class="cols three">
+            <div class="card stack"><p class="section-label">Completed</p><div class="big-number">${done.length}</div><p class="muted small">steps done, including ${done.filter((i) => i.track === 'Homelab').length} homelab builds and ${done.filter((i) => i.track === 'Certifications').length} certifications</p></div>
+            <div class="card stack"><p class="section-label">In progress</p>${chips(doing.map((i) => i.title), 'chip hot')}</div>
+            <div class="card stack"><p class="section-label">Up next</p>${chips(upNext.map((i) => i.title))}</div>
+          </div>`,
+      });
+
+      // ---------- 9. Contact ----------
+      slides.push({
+        title: 'Contact',
+        more: ['index.html', 'Back to the full site'],
+        html: `
+          <p class="kicker">Contact</p>
+          <h2>Let's talk</h2>
+          <p class="lead">${esc(text($(home, '#contact p')))}</p>
+          <div class="actions">
+            <a class="btn primary" href="${esc(linkedin.getAttribute('href'))}" target="_blank" rel="noopener">LinkedIn</a>
+            <button type="button" class="btn" id="email-btn">Email me</button>
+            <a class="btn" href="${esc(github.getAttribute('href'))}" target="_blank" rel="noopener">GitHub</a>
+            <a class="btn" href="${esc(resume.getAttribute('href'))}" target="_blank" rel="noopener">View resume</a>
+          </div>
+          <p class="muted small" id="email-note" style="margin-top:.8em" aria-live="polite"></p>`,
+      });
+
+      // ---------- Draw the slides ----------
+      document.getElementById('loading').remove();
+      const total = slides.length;
+      const els = slides.map((s, i) => {
+        const el = document.createElement('article');
+        el.className = 'slide';
+        el.hidden = true;
+        el.setAttribute('aria-roledescription', 'slide');
+        el.setAttribute('aria-label', `${i + 1} of ${total}: ${s.title}`);
+        el.innerHTML = `${s.html}
+          <footer class="slide-foot"><span>John Cooper II · johncooper2.com</span><span class="page">${i + 1} / ${total}</span><a href="${esc(s.more[0])}">${esc(s.more[1])} →</a></footer>`;
+        deck.append(el);
+        return el;
+      });
+
+      // The contact email is put together here, as on the main page, so scrapers don't find it. A click copies it.
+      const address = ['contact', ['johncooper2', 'com'].join('.')].join('@');
+      const emailBtn = document.getElementById('email-btn');
+      const emailNote = document.getElementById('email-note');
+      emailBtn.title = address;
+      emailBtn.addEventListener('click', () => {
+        const done = () => { emailBtn.textContent = 'Copied!'; emailNote.textContent = `${address} is on your clipboard.`; setTimeout(() => { emailBtn.textContent = 'Email me'; }, 1600); };
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(address).then(done, () => { location.href = `mailto:${address}`; });
+        else location.href = `mailto:${address}`;
+      });
+
+      // ---------- Moving between slides: buttons, dots, arrow keys, swipe and the address (#3) ----------
+      const prev = document.getElementById('prev');
+      const nextBtn = document.getElementById('next');
+      const counter = document.getElementById('counter');
+      const dots = document.getElementById('dots');
+      const dotEls = slides.map((s, i) => {
+        const d = document.createElement('button');
+        d.type = 'button';
+        d.className = 'dot';
+        d.setAttribute('aria-label', `Slide ${i + 1}: ${s.title}`);
+        d.addEventListener('click', () => go(i));
+        dots.append(d);
+        return d;
+      });
+      let at = -1;
+      function go(i) {
+        i = Math.max(0, Math.min(total - 1, i));
+        if (i === at) return;
+        const from = at;
+        if (from >= 0) els[from].hidden = true;
+        at = i;
+        const el = els[at];
+        el.hidden = false;
+        el.scrollTop = 0;
+        el.style.setProperty('--from', from > at ? '-28px' : '28px');
+        el.classList.remove('is-in');
+        void el.offsetWidth;  // restart the slide-in animation
+        el.classList.add('is-in');
+        dotEls.forEach((d, n) => d.setAttribute('aria-current', n === at ? 'true' : 'false'));
+        prev.disabled = at === 0;
+        nextBtn.disabled = at === total - 1;
+        counter.textContent = `${at + 1} / ${total} · ${slides[at].title}`;
+        document.title = `${slides[at].title} · Recruiter view · John Cooper II`;
+        history.replaceState(null, '', `#${at + 1}`);
+      }
+      prev.addEventListener('click', () => go(at - 1));
+      nextBtn.addEventListener('click', () => go(at + 1));
+      document.addEventListener('keydown', (e) => {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        const onControl = e.target.closest && e.target.closest('button, a, input, textarea, select');
+        if (['ArrowRight', 'PageDown'].includes(e.key) || (e.key === ' ' && !onControl)) { e.preventDefault(); go(at + 1); }
+        else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(at - 1); }
+        else if (e.key === 'Home') { e.preventDefault(); go(0); }
+        else if (e.key === 'End') { e.preventDefault(); go(total - 1); }
+      });
+      let touch = null;
+      deck.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; touch = { x: t.clientX, y: t.clientY }; }, { passive: true });
+      deck.addEventListener('touchend', (e) => {
+        if (!touch) return;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - touch.x, dy = t.clientY - touch.y;
+        touch = null;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(at + (dx < 0 ? 1 : -1));
+      }, { passive: true });
+      window.addEventListener('hashchange', () => go(parseInt(location.hash.slice(1), 10) - 1 || 0));
+      document.getElementById('print-btn').addEventListener('click', () => window.print());
+
+      go((parseInt(location.hash.slice(1), 10) || 1) - 1);
+    })();
+  </script>
+</body>
+</html>
