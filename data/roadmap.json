@@ -223,7 +223,7 @@
       "title": "Proxmox host and NAS",
       "short": "Proxmox + NAS",
       "summary": "Proxmox on a Dell laptop, 8 TB ZFS pool, Samba file share, snapshots and email alerts.",
-      "detail": "An old Dell 2-in-1 laptop now runs Proxmox VE with the lid closed, managed from my desk through its web page and SSH. An 8 TB WD Red Plus drive in a USB dock holds a ZFS pool, shared to my Windows PC as two network drives by a small Debian container running Samba. Automatic snapshots and email alerts protect the data. It took nine steps and 11 roadblocks, plus one after it was running: my PC lost its connection to the host until I moved the USB network adapter to another port.",
+      "detail": "An old Dell 2-in-1 laptop now runs Proxmox VE with the lid closed, managed from my desk through its web page and SSH. An 8 TB WD Red Plus drive in a USB dock holds a ZFS pool, shared to my Windows PC as two network drives by a small Debian container running Samba. Automatic snapshots and email alerts protect the data. It took nine steps and 10 roadblocks, plus one after it was running: my PC lost its connection to the host until I moved the USB network adapter to another port.",
       "roadblocks": [
         "The installer USB kept failing to write from a front case port. A rear motherboard port fixed it: the front ports run through a long internal cable.",
         "The internal drive was hidden behind Intel's RAID controller. Switching the BIOS to AHCI/NVMe let Linux see it.",
