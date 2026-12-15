@@ -494,6 +494,29 @@
   const readingTime = (text) => Math.min(7000, Math.max(2600, 1400 + text.length * 32));
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+  // While playing, a bar under the caption (and a line along the bottom of the Pause button) fills up
+  // over the time the step stays on screen, so it's clear Play is running and when the next step comes.
+  const countdown = document.createElement('div');
+  countdown.className = 'play-countdown';
+  countdown.hidden = true;
+  countdown.setAttribute('aria-hidden', 'true');   // screen readers already hear each new caption
+  countdown.appendChild(document.createElement('span'));
+  els.caption.after(countdown);
+  function startCountdown(ms) {
+    countdown.hidden = false;
+    for (const node of [countdown, els.play]) {
+      node.style.setProperty('--play-ms', ms + 'ms');
+      node.classList.remove('is-counting');
+      void node.offsetWidth;   // restart the fill from empty
+      node.classList.add('is-counting');
+    }
+  }
+  function endCountdown() {
+    countdown.hidden = true;
+    countdown.classList.remove('is-counting');
+    els.play.classList.remove('is-counting');
+  }
+
   async function play() {
     const token = ++playToken;
     playing = true;
@@ -502,7 +525,10 @@
     while (token === playToken && step < view.count - 1) {
       await goStep(step + 1);
       if (token !== playToken) return;
-      await wait(readingTime(els.caption.textContent));
+      if (step >= view.count - 1) break;   // the last step: nothing to count down to
+      const ms = readingTime(els.caption.textContent);
+      startCountdown(ms);
+      await wait(ms);
     }
     if (token === playToken) { playing = false; drawPlay(); }
   }
@@ -517,6 +543,7 @@
     els.play.setAttribute('aria-label', playing ? 'Pause' : 'Play');
     els.play.querySelector('.play-text').textContent = playing ? 'Pause' : 'Play';
     els.play.classList.toggle('is-playing', playing);
+    if (!playing) endCountdown();
   }
 
   els.prev.addEventListener('click', () => { stopPlay(); goStep(step - 1); });
