@@ -112,7 +112,7 @@
     function setLightStyle(id) {
       root.dataset.lightAccent = id;
       save('theme-light-style', id);
-      style.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.style === id)));
+      style.querySelectorAll('button[data-style]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.style === id)));
     }
     const style = document.createElement('div');
     style.className = 'light-style';
