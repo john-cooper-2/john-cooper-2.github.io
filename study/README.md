@@ -14,6 +14,9 @@ The Study page (`study.html`) is a reference for CompTIA A+, Network+ and Securi
 | `study/views-routing.js` | Learn views for routing: `output` (annotated command output beside a scene) and `lpm` (longest prefix match in binary). |
 | `study/views-cabling.js` | The `diagram` Learn view for cabling and wireless: fiber, Ethernet name decoder, T568A/B pinout, 802.11 timeline, channel overlap. |
 | `study/views-numbers.js` | More `diagram` drawings for the number topics: `bits`, `units` and `transfer` (bits and bytes, data units, bandwidth and latency). |
+| `study/special-ip.js` | The special IP ranges (loopback, private, CGNAT, link-local, 0.0.0.0 and the rest) and the CIDR maths that classifies an IPv4 or IPv6 address against them. Runs in the browser and in Node. |
+| `study/special-ip.test.js` | Tests for `special-ip.js`. Run with `node study/special-ip.test.js`. |
+| `study/views-special-ip.js` | The `special-ip` drawing for the `diagram` view: an address classifier, two packets on different paths (loopback vs. the LAN), and a service's bind address. |
 | `study/views-cards.js` | The `cards` Learn view: concept cards in coloured groups, with a detail panel. Used by the Security+, Linux and Protocols topics. Also the `glossary` view: definitions as plain text under group headings. |
 | `projects/subnet-visualizer/subnet.js` | IP maths shared with the Subnet Visualizer project (address ↔ number, masks, binary). |
 | `study/routing.js` | The routing engine (`StudyRouting`): routing tables, longest prefix match, AD, packet forwarding and pings, real-looking `show ip route` / `route print` / `ip route` output, and command shells for Cisco IOS, Windows and Linux. |
@@ -167,7 +170,7 @@ Routing topics describe devices as plain data: interfaces, routes and a gateway 
 
 Change a route in the data, and the output, quiz and animation all follow.
 
-Cabling and wireless topics use the `diagram` view. Set `learn.diagram` to `'fiber'`, `'decoder'`, `'pinout'`, `'timeline'` or `'channels'`. Give each step a `state` for the drawing, plus `title` and `facts` for the card beside it.
+Cabling and wireless topics use the `diagram` view. Set `learn.diagram` to `'fiber'`, `'decoder'`, `'pinout'`, `'timeline'` or `'channels'`. The number topics add `'bits'`, `'units'` and `'transfer'`, and Special IP Addresses adds `'special-ip'`. Give each step a `state` for the drawing, plus `title` and `facts` for the card beside it.
 
 ### Adding a terminal challenge
 
