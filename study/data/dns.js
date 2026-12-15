@@ -44,6 +44,9 @@
     { id: 'rr-txt', term: 'TXT', answer: 'Free text: SPF, DKIM, DMARC, domain verification' },
     { id: 'rr-soa', term: 'SOA', answer: 'Start of authority: the zone\'s main settings' },
     { id: 'rr-srv', term: 'SRV', answer: 'Where a service runs: host and port' },
+    { id: 'rr-naptr', term: 'NAPTR', answer: 'Rewrite rules that turn a name or number into a URI' },
+    { id: 'rr-svcb', term: 'SVCB', answer: 'How to connect to a service: endpoint and settings' },
+    { id: 'rr-https', term: 'HTTPS', answer: 'SVCB for websites: HTTP versions, hints, aliases' },
   ];
 
   StudyData.add({
@@ -133,8 +136,24 @@
               'rr-a': 'www → 93.184.216.34', 'rr-aaaa': 'www → 2606:2800:220:1::', 'rr-cname': 'shop → shops.host.net',
               'rr-mx': '10 mail.example.com', 'rr-ns': 'ns1.example.com', 'rr-ptr': '34.216.184.93.in-addr.arpa → www',
               'rr-txt': 'v=spf1 include:_spf.mail.com -all', 'rr-soa': 'primary server, admin, serial, timers', 'rr-srv': '_sip._tcp → sip.example.com:5060',
+              'rr-naptr': '100 10 "S" "SIP+D2U" "" _sip._udp.example.com', 'rr-svcb': '_dns.resolver.example → 1 dns.example alpn=dot',
+              'rr-https': 'example.com → 1 . alpn="h3,h2"',
             })[r.id] }, r)),
           },
+        },
+        {
+          title: 'Record types in depth',
+          list: [
+            '**A (Address):** maps a name to a 32-bit IPv4 address, such as `www → 93.184.216.34`. A name can have several A records; resolvers hand them out in rotating order (round robin), which spreads visitors across servers. This is the record behind almost every lookup.',
+            '**AAAA ("quad A"):** the IPv6 version of A, holding a 128-bit address. It has four A\'s because an IPv6 address is four times as long as an IPv4 one. Dual-stack devices ask for both A and AAAA and usually prefer IPv6 when it works.',
+            '**SRV (Service):** says which host and port offer a service, so clients don\'t need either hard-coded. The name follows the pattern `_service._protocol.domain`, and the record holds a **priority** (lower is tried first), a **weight** (shares load between servers of equal priority), a **port** and a **target** host. Windows clients find Active Directory domain controllers with SRV lookups such as `_ldap._tcp.dc._msdcs.corp.example`, so a broken SRV record can stop PCs from logging in to the domain. SIP phones and XMPP chat use SRV too.',
+            '**PTR (Pointer):** the reverse of A and AAAA: it maps an IP address back to a name. The address is written backwards under a special zone, so 93.184.216.34 is looked up as `34.216.184.93.in-addr.arpa` (IPv6 uses `ip6.arpa`). PTR records are set by whoever owns the IP block, usually the ISP or host. Mail servers check them and often reject email from addresses with no matching PTR, and logs and tools like `tracert` use them to show names instead of numbers.',
+            '**TXT (Text):** holds free-form text that other systems read. Its main jobs are email security (**SPF** lists the servers allowed to send a domain\'s mail, **DKIM** publishes the public key that signs it, and **DMARC** at `_dmarc.domain` says what to do with mail that fails those checks) and **domain verification**, where a service such as Microsoft 365 asks you to add a code to prove you control the domain.',
+            '**NAPTR (Naming Authority Pointer):** holds rewrite rules (an order, a preference, flags, a service name and a regular expression) that turn a name or a phone number into a URI or into the next name to look up. Its main use is in VoIP. A SIP client reads a domain\'s NAPTR records to choose a transport (SIP over UDP, TCP or TLS), then follows them to an SRV record and then to A or AAAA. **ENUM** uses NAPTR under `e164.arpa` to turn a phone number into a SIP address.',
+            '**NS (Name Server):** names the authoritative servers for a zone. NS records in the parent zone (.com) **delegate** a domain to its own servers; this is how a resolver walking down from the root finds who has the real answers. A domain should have at least two name servers, on separate networks, so one outage doesn\'t take the whole domain offline.',
+            '**SVCB (Service Binding):** a newer, general record (RFC 9460, 2023) that tells a client **how** to connect to a service, not just where. One answer can carry the endpoint plus settings such as supported protocols (`alpn`), the port, address hints (`ipv4hint`, `ipv6hint`) and keys for Encrypted Client Hello. That saves extra lookups and failed connection attempts. Priority 0 means **alias mode** ("go look at this other name"); 1 and up are actual endpoints. Clients use it to discover encrypted DNS (DoH or DoT) on a resolver.',
+            '**HTTPS:** the SVCB record specialized for websites. Before connecting, a browser learns that the site supports HTTP/3 (`alpn="h3,h2"`), so it can skip the plain-HTTP request and the redirect to HTTPS. It can also get address hints and Encrypted Client Hello keys from the same lookup. Unlike a CNAME, it can sit at the bare domain (`example.com`) and point to another host, which helps sites hosted on a CDN. It is unrelated to the HTTPS protocol port, 443: it is just a DNS record named after it.',
+          ],
         },
         {
           title: 'Testing DNS',
@@ -169,6 +188,7 @@
           list: [
             'Root → TLD → authoritative: read the name right to left. www.example.com. is really "(root) . com . example . www".',
             'MX = Mail eXchanger. PTR = PoinTeR back from address to name.',
+            'SRV = where a SeRVice lives (host and port). SVCB and HTTPS = how to connect to it (protocols, hints, keys).',
           ],
         },
       ],
@@ -216,6 +236,13 @@
         { q: 'What does DNSSEC provide?', choices: ['Digital signatures so answers can be verified as genuine', 'Encryption of lookups', 'Faster lookups', 'Load balancing across servers'], answer: 0, explain: 'DNSSEC protects integrity and authenticity. DoH and DoT encrypt lookups.' },
         { q: 'Which record type creates an alias, pointing one name at another name?', choices: ['CNAME', 'A', 'MX', 'NS'], answer: 0, explain: 'CNAME (canonical name) says "this name is really that name".' },
         { q: 'Where are SPF, DKIM and DMARC email-security policies published?', choices: ['In DNS TXT records', 'In MX records', 'In the hosts file', 'In PTR records'], answer: 0, explain: 'All three are published as TXT records in the domain\'s DNS.' },
+        { q: 'Windows PCs can\'t find a domain controller to log in to Active Directory. Which records do they look up to find one?', choices: ['SRV', 'MX', 'PTR', 'TXT'], answer: 0, explain: 'Domain controllers are advertised with SRV records such as _ldap._tcp.dc._msdcs.domain.' },
+        { q: 'What do the priority and weight fields of an SRV record do?', choices: ['Lower priority is tried first; weight shares load among equal priorities', 'Higher priority is tried first; weight sets the TTL', 'Priority sets the port; weight sets the protocol', 'Both set how long the record is cached'], answer: 0, explain: 'Clients use the lowest priority available and split traffic between those servers by weight.' },
+        { q: 'A SIP phone needs to know whether a provider accepts SIP over UDP, TCP or TLS before looking up its SRV records. Which record answers that?', choices: ['NAPTR', 'SVCB', 'CNAME', 'SOA'], answer: 0, explain: 'NAPTR rewrite rules point to the right SRV name for each transport. ENUM uses NAPTR to map phone numbers to SIP addresses.' },
+        { q: 'Which record lets a browser learn, before connecting, that a site supports HTTP/3?', choices: ['HTTPS', 'TXT', 'AAAA', 'SRV'], answer: 0, explain: 'The HTTPS record (a type of SVCB) lists ALPN protocols such as h3 and h2, plus address hints.' },
+        { q: 'How is SVCB different from SRV?', choices: ['SVCB also carries connection settings such as protocols and address hints', 'SVCB only works for email', 'SVCB maps IP addresses to names', 'SVCB replaces NS records'], answer: 0, explain: 'SRV gives a host and port. SVCB adds key=value settings (alpn, port, ipv4hint, ECH) so the client knows how to connect.' },
+        { q: 'Email from a server is being rejected because its IP address has no matching name. Which record is missing?', choices: ['PTR', 'MX', 'A', 'NS'], answer: 0, explain: 'Receiving mail servers do a reverse lookup on the sending IP. The PTR is set by whoever owns the IP block.' },
+        { q: 'Which records in the .com zone send resolvers on to example.com\'s own servers?', choices: ['NS', 'SOA', 'A', 'CNAME'], answer: 0, explain: 'NS records delegate a zone to its authoritative name servers.' },
         { q: 'A single PC resolves the bank\'s website to a strange address; every other PC is fine. What should be checked first?', choices: ['The PC\'s hosts file', 'The root servers', 'The bank\'s MX record', 'The switch'], answer: 0, explain: 'The hosts file is checked before DNS, and malware edits it to redirect sites.' },
       ],
     },
