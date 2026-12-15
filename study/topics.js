@@ -79,6 +79,7 @@ window.STUDY_TOPICS = (() => {
 
     // Finding Each Device
     { id: 'ip-address', name: 'IP Address', section: 'addressing', exams: [A, N, C], format: 'walk', drill: true },
+    { id: 'special-ip', name: 'Special IP Addresses: Where Does This Packet Go?', section: 'addressing', exams: [A, N, C], format: 'tool' },
     { id: 'static-ip', name: 'Static IP', section: 'addressing', exams: [A, N, C], format: 'walk' },
     { id: 'dhcp', name: 'DHCP', section: 'addressing', exams: [A, N, C], format: 'walk' },
     { id: 'arp', name: 'ARP', section: 'addressing', exams: [N, C, S], format: 'walk' },
