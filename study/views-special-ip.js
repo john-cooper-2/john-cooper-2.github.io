@@ -148,23 +148,62 @@
 
   // ---------- 2. The two packets ----------
   // Drawing units. The machine on top holds the app, a local service, the OS network stack and its
-  // two interfaces; the switch and the LAN host sit below it, outside. Kept narrow so the text
-  // stays readable when the drawing shrinks to fit beside the detail card.
-  const BOXES = {
-    app: { x: 40, y: 60, w: 200, h: 46, name: 'App', sub: 'sends both packets' },
-    svc: { x: 300, y: 60, w: 220, h: 46, name: 'Service', sub: 'listening on 127.0.0.1' },
-    stack: { x: 40, y: 150, w: 480, h: 46, name: 'OS network stack (TCP/IP)', sub: '' },
-    lo: { x: 40, y: 240, w: 200, h: 46, name: 'lo', sub: 'loopback, virtual' },
-    eth: { x: 320, y: 240, w: 200, h: 46, name: 'eth0', sub: 'network card' },
-    sw: { x: 390, y: 360, w: 100, h: 46, name: 'Switch', sub: '' },
-    lan: { x: 40, y: 360, w: 200, h: 46, name: 'LAN host', sub: '192.0.2.20' },
+  // two interfaces; the switch and the LAN host sit below it, outside. There are two layouts with the
+  // same pieces: wide, beside the detail card, and narrow for phones, so the text doesn't shrink to
+  // an unreadable size when the drawing fits a small screen.
+  // Each route is its packet's corner points. The two share the stack, a little apart so both show.
+  // Each route ends just outside its box, so the packet's label never covers the box's name.
+  const LAYOUTS = {
+    wide: {
+      viewBox: '0 0 560 430',
+      host: { x: 20, y: 20, width: 520, height: 300 },
+      hostLabel: [34, 44],
+      boxes: {
+        app: { x: 40, y: 60, w: 200, h: 46, name: 'App', sub: 'sends both packets' },
+        svc: { x: 300, y: 60, w: 220, h: 46, name: 'Service', sub: 'listening on 127.0.0.1' },
+        stack: { x: 40, y: 150, w: 480, h: 46, name: 'OS network stack (TCP/IP)', sub: '' },
+        lo: { x: 40, y: 240, w: 200, h: 46, name: 'lo', sub: 'loopback, virtual' },
+        eth: { x: 320, y: 240, w: 200, h: 46, name: 'eth0', sub: 'network card' },
+        sw: { x: 390, y: 360, w: 100, h: 46, name: 'Switch', sub: '' },
+        lan: { x: 40, y: 360, w: 200, h: 46, name: 'LAN host', sub: '192.0.2.20' },
+      },
+      cables: ['M440 286 V360', 'M390 383 H240'],
+      cutLabel: [462, 345],
+      cutX: 'M431 330l18 18M449 330l-18 18',
+      loNote: [140, 306, 'middle'],
+      drop: [420, 345],
+      routes: {
+        loop: [[80, 106], [80, 263], [200, 263], [200, 166], [410, 166], [410, 118]],
+        lan: [[160, 106], [160, 180], [440, 180], [440, 383], [252, 383]],
+        lanCut: [[160, 106], [160, 180], [440, 180], [440, 286]],
+      },
+    },
+    narrow: {
+      viewBox: '0 0 340 420',
+      host: { x: 10, y: 16, width: 320, height: 296 },
+      hostLabel: [22, 40],
+      boxes: {
+        app: { x: 24, y: 54, w: 140, h: 46, name: 'App', sub: 'sends both packets' },
+        svc: { x: 180, y: 54, w: 136, h: 46, name: 'Service', sub: 'on 127.0.0.1' },
+        stack: { x: 24, y: 140, w: 292, h: 46, name: 'OS network stack (TCP/IP)', sub: '' },
+        lo: { x: 24, y: 226, w: 130, h: 46, name: 'lo', sub: 'loopback, virtual' },
+        eth: { x: 186, y: 226, w: 130, h: 46, name: 'eth0', sub: 'network card' },
+        sw: { x: 196, y: 350, w: 110, h: 46, name: 'Switch', sub: '' },
+        lan: { x: 24, y: 350, w: 130, h: 46, name: 'LAN host', sub: '192.0.2.20' },
+      },
+      cables: ['M251 272 V350', 'M196 373 H154'],
+      cutLabel: [268, 336],
+      cutX: 'M242 322l18 18M260 322l-18 18',
+      loNote: [24, 294, 'start'],
+      drop: [234, 336],
+      routes: {
+        loop: [[60, 100], [60, 249], [130, 249], [130, 163], [230, 163], [230, 112]],
+        lan: [[120, 100], [120, 175], [251, 175], [251, 373], [166, 373]],
+        lanCut: [[120, 100], [120, 175], [251, 175], [251, 284]],
+      },
+    },
   };
-  // Each packet's route, as corner points. The two share the stack, a little apart so both show.
-  const ROUTES = {
-    loop: [[80, 106], [80, 263], [200, 263], [200, 166], [410, 166], [410, 118]],
-    lan: [[160, 106], [160, 180], [440, 180], [440, 383], [252, 383]],
-    lanCut: [[160, 106], [160, 180], [440, 180], [440, 286]],
-  };
+  const phone = window.matchMedia('(max-width: 600px)');
 
   function pathPanel() {
     const panel = el('div', 'sip-panel');
@@ -176,38 +215,15 @@
     unplugLabel.append(unplug, document.createTextNode(' Unplug the network cable'));
     controls.append(play, unplugLabel);
 
-    const svg = svgEl('svg', { viewBox: '0 0 560 430', class: 'diag-svg sip-path', role: 'img' });
+    const svg = svgEl('svg', { class: 'diag-svg sip-path', role: 'img' });
     const title = svgEl('title', {}, svg);
-
-    // The host's outline.
-    svgEl('rect', { x: 20, y: 20, width: 520, height: 300, rx: 14, class: 'sip-host' }, svg);
-    svgText(svg, 34, 44, 'This machine · 192.0.2.10', 'diag-label', 'start');
-
-    // Cables: network card to switch (the one that can be unplugged), switch to LAN host.
-    svgEl('path', { d: 'M440 286 V360', class: 'sip-cable sip-cable-nic' }, svg);
-    svgEl('path', { d: 'M390 383 H240', class: 'sip-cable' }, svg);
-    const cut = svgEl('g', { class: 'sip-cut' }, svg);
-    svgText(cut, 462, 345, 'unplugged', 'diag-note', 'start');
-    svgEl('path', { d: 'M431 330l18 18M449 330l-18 18', class: 'sip-cut-x' }, cut);
-
-    // Each packet's route line, drawn under the boxes, faint, then lit as the packet travels it.
     const line = (pts) => 'M' + pts.map((p) => p.join(' ')).join(' L');
-    const routeLoop = svgEl('path', { d: line(ROUTES.loop), class: 'sip-route sip-route-loop' }, svg);
-    const routeLan = svgEl('path', { d: line(ROUTES.lan), class: 'sip-route sip-route-lan' }, svg);
 
-    const boxEls = {};
-    for (const [id, b] of Object.entries(BOXES)) {
-      const g = svgEl('g', { class: `sip-box sip-box-${id}` }, svg);
-      svgEl('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 8 }, g);
-      svgText(g, b.x + b.w / 2, b.y + (b.sub ? 20 : 28), b.name, 'diag-small sip-box-name');
-      if (b.sub) svgText(g, b.x + b.w / 2, b.y + 37, b.sub, 'diag-tiny');
-      boxEls[id] = g;
-    }
-    // Under lo: the point of the whole drawing.
-    const loNote = svgText(svg, 140, 306, 'eth0 never sees this packet', 'diag-note');
+    // The pieces that change while the packets move, redrawn when the layout changes.
+    let L, routeLoop, routeLan, boxEls, loNote, pLoop, pLan, dropMark;
 
     // A packet: a dot with its destination written beside it, so colour isn't the only clue.
-    // dy puts the label below the dot. Each route ends just outside its box, so the label never covers the box's name.
+    // dy puts the label below the dot.
     function packet(cls, text, dy) {
       const g = svgEl('g', { class: `sip-packet ${cls}` }, svg);
       svgEl('circle', { r: 9 }, g);
@@ -215,9 +231,43 @@
       t.setAttribute('paint-order', 'stroke');
       return g;
     }
-    const pLoop = packet('sip-packet-loop', 'to 127.0.0.1', 26);
-    const pLan = packet('sip-packet-lan', 'to 192.0.2.20', 28);
-    const dropMark = svgText(svg, 420, 345, '', 'diag-note sip-drop', 'end');
+
+    function draw() {
+      L = phone.matches ? LAYOUTS.narrow : LAYOUTS.wide;
+      while (svg.lastChild !== title) svg.lastChild.remove();
+      svg.setAttribute('viewBox', L.viewBox);
+      svg.classList.toggle('is-narrow', L === LAYOUTS.narrow);
+
+      // The host's outline.
+      svgEl('rect', Object.assign({ rx: 14, class: 'sip-host' }, L.host), svg);
+      svgText(svg, L.hostLabel[0], L.hostLabel[1], 'This machine · 192.0.2.10', 'diag-label', 'start');
+
+      // Cables: network card to switch (the one that can be unplugged), switch to LAN host.
+      svgEl('path', { d: L.cables[0], class: 'sip-cable sip-cable-nic' }, svg);
+      svgEl('path', { d: L.cables[1], class: 'sip-cable' }, svg);
+      const cut = svgEl('g', { class: 'sip-cut' }, svg);
+      svgText(cut, L.cutLabel[0], L.cutLabel[1], 'unplugged', 'diag-note', 'start');
+      svgEl('path', { d: L.cutX, class: 'sip-cut-x' }, cut);
+
+      // Each packet's route line, drawn under the boxes, faint, then lit as the packet travels it.
+      routeLoop = svgEl('path', { d: line(L.routes.loop), class: 'sip-route sip-route-loop' }, svg);
+      routeLan = svgEl('path', { d: line(L.routes.lan), class: 'sip-route sip-route-lan' }, svg);
+
+      boxEls = {};
+      for (const [id, b] of Object.entries(L.boxes)) {
+        const g = svgEl('g', { class: `sip-box sip-box-${id}` }, svg);
+        svgEl('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 8 }, g);
+        svgText(g, b.x + b.w / 2, b.y + (b.sub ? 20 : 28), b.name, 'diag-small sip-box-name');
+        if (b.sub) svgText(g, b.x + b.w / 2, b.y + 37, b.sub, 'diag-tiny');
+        boxEls[id] = g;
+      }
+      // Under lo: the point of the whole drawing.
+      loNote = svgText(svg, L.loNote[0], L.loNote[1], '', 'diag-note', L.loNote[2]);
+
+      pLoop = packet('sip-packet-loop', 'to 127.0.0.1', 26);
+      pLan = packet('sip-packet-lan', 'to 192.0.2.20', 28);
+      dropMark = svgText(svg, L.drop[0], L.drop[1], '', 'diag-note sip-drop', 'end');
+    }
 
     const status = el('p', 'diag-caption sip-status');
     status.setAttribute('aria-live', 'polite');
@@ -268,21 +318,15 @@
       boxEls.svc.classList.remove('is-hit');
       boxEls.lan.classList.remove('is-hit');
       dropMark.textContent = '';
-      place(pLoop, { x: ROUTES.loop[0][0], y: ROUTES.loop[0][1] });
-      place(pLan, { x: ROUTES.lan[0][0], y: ROUTES.lan[0][1] });
+      place(pLoop, { x: L.routes.loop[0][0], y: L.routes.loop[0][1] });
+      place(pLan, { x: L.routes.lan[0][0], y: L.routes.lan[0][1] });
     }
 
     function run() {
       played = true;
       reset();
-      const lan = unplugged ? ROUTES.lanCut : ROUTES.lan;
-      if (reduceMotion()) {
-        // No movement: show each packet where it ends up, and its whole route lit.
-        place(pLoop, along(ROUTES.loop, Infinity));
-        place(pLan, along(lan, Infinity));
-        finish();
-        return;
-      }
+      const lan = unplugged ? L.routes.lanCut : L.routes.lan;
+      if (reduceMotion()) return showEnd();
       status.textContent = 'Sending…';
       const speed = 230; // drawing units per second
       let start = null;
@@ -290,7 +334,7 @@
         if (!svg.isConnected) return; // the topic was closed
         if (start === null) start = now;
         const dist = ((now - start) / 1000) * speed;
-        const a = along(ROUTES.loop, dist);
+        const a = along(L.routes.loop, dist);
         const b = along(lan, dist);
         place(pLoop, a);
         place(pLan, b);
@@ -305,7 +349,7 @@
       unplugged = on;
       unplug.checked = on;
       svg.classList.toggle('is-unplugged', on);
-      routeLan.setAttribute('d', line(on ? ROUTES.lanCut : ROUTES.lan));
+      routeLan.setAttribute('d', line(on ? L.routes.lanCut : L.routes.lan));
       loNote.textContent = on ? 'still works: lo needs no cable' : 'eth0 never sees this packet';
       describe();
     }
@@ -313,6 +357,25 @@
     play.addEventListener('click', run);
     unplug.addEventListener('change', () => { setUnplugged(unplug.checked); run(); });
 
+    // Shows the end of the run with no movement: each packet where it ends up, its route lit.
+    function showEnd() {
+      reset();
+      place(pLoop, along(L.routes.loop, Infinity));
+      place(pLan, along(unplugged ? L.routes.lanCut : L.routes.lan, Infinity));
+      finish();
+    }
+
+    // Turning a phone, or resizing the window, past 600px swaps the layout. A run in progress
+    // skips to its end, since its packets were drawn in the other layout.
+    phone.addEventListener('change', function relayout() {
+      if (!svg.isConnected) { phone.removeEventListener('change', relayout); return; } // the topic was closed
+      cancelAnimationFrame(frame);
+      draw();
+      setUnplugged(unplugged);
+      if (played) showEnd(); else reset();
+    });
+
+    draw();
     setUnplugged(false);
     reset();
     status.textContent = 'Press Play to send both packets at once.';
