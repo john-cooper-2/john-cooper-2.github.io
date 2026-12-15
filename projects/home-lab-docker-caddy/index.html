@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Docker + Caddy Build Log · John Cooper II</title>
-  <meta name="description" content="How I built a Docker VM on Proxmox and put Caddy in front of my lab services, with a Let's Encrypt wildcard certificate issued over DNS-01 and no ports opened: 3 stages and the 11 problems solved along the way.">
+  <meta name="description" content="How I built a Docker VM on Proxmox and put Caddy in front of my lab services, with a Let's Encrypt wildcard certificate issued over DNS-01 and no ports opened: 3 stages and the 10 problems solved along the way.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%2318181b'/%3E%3Cpath%20fill='%2360a5fa'%20d='M7%206h18v4H7zM7%2022h18v4H7zM10%209h4v14h-4zM18%209h4v14h-4z'/%3E%3C/svg%3E">
   <script src="../../theme.js"></script> <!-- light/dark mode and accent, shared with the main page; before the page draws -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -369,11 +369,11 @@
 <div class="table-wrap"><table><thead><tr><th>At a glance</th><th></th></tr></thead><tbody><tr><td><strong>Runs on</strong></td><td>A new Debian 13 VM on my Proxmox server, with Docker CE</td></tr><tr><td><strong>Reverse proxy</strong></td><td>Caddy, built with the Cloudflare DNS module</td></tr><tr><td><strong>Certificates</strong></td><td>A Let's Encrypt wildcard for <code>*.lab.johncooper2.com</code>, plus one for the Proxmox UI</td></tr><tr><td><strong>Ports opened on the gateway</strong></td><td>None</td></tr></tbody></table></div>
 
 <h2 id="the-build-in-3-stages">The process: 3 stages</h2>
-<figure class="diagram"><svg viewBox="0 0 760 152" role="img" aria-label="Eight roadblocks in the first stage, two in the second and one in the third">
+<figure class="diagram"><svg viewBox="0 0 760 152" role="img" aria-label="Seven roadblocks in the first stage, two in the second and one in the third">
 <defs><marker id="arrow-s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-arrow"/></marker></defs>
 <text x="24" y="32" class="d-title">Most of the roadblocks came before Docker was even running</text>
 <g class="d-link"><path d="M240 96H272" marker-end="url(#arrow-s)"/><path d="M488 96H520" marker-end="url(#arrow-s)"/></g>
-<rect x="24" y="64" width="216" height="64" rx="8" class="d-box d-main"/><text x="132" y="90" text-anchor="middle" class="d-name">1 · Docker VM</text><text x="132" y="106" text-anchor="middle" class="d-line d-strong">8 roadblocks</text>
+<rect x="24" y="64" width="216" height="64" rx="8" class="d-box d-main"/><text x="132" y="90" text-anchor="middle" class="d-name">1 · Docker VM</text><text x="132" y="106" text-anchor="middle" class="d-line d-strong">7 roadblocks</text>
 <rect x="272" y="64" width="216" height="64" rx="8" class="d-box"/><text x="380" y="90" text-anchor="middle" class="d-name">2 · Caddy + wildcard cert</text><text x="380" y="106" text-anchor="middle" class="d-line">2 roadblocks</text>
 <rect x="520" y="64" width="216" height="64" rx="8" class="d-box"/><text x="628" y="90" text-anchor="middle" class="d-name">3 · Proxmox UI cert</text><text x="628" y="106" text-anchor="middle" class="d-line">1 roadblock</text>
 </svg><figcaption>The build in 3 stages · roadblocks per stage</figcaption></figure>
@@ -428,8 +428,8 @@ iface ens18 inet static
 <dt><code>address …/24</code></dt><dd>The VM's address and the network's size. <code>/24</code> means the other <code>192.168.x.*</code> addresses are on the local network and can be reached directly. Without it, the VM wouldn't know which addresses are local.</dd>
 <dt><code>gateway</code></dt><dd>Where to send traffic for any address that isn't local. Without it, the VM can talk to the house but not the internet, so <code>apt</code> and <code>docker pull</code> fail.</dd>
 </dl></div>
-<div class="roadblock"><p><strong>Roadblock:</strong> after the change, SSH to the new address timed out.</p><p><strong>Cause:</strong> two mistakes on top of each other. The edit to <code>interfaces</code> had never been saved, so the VM was still on its old DHCP address. When I checked with <code>ip -br a</code>, I ran it in the Proxmox host's shell instead of the VM's, so I was reading the wrong machine's addresses.</p><p><strong>Fix:</strong> opened the VM's own console from its page in Proxmox, made the edit again, saved it and applied it, then confirmed the address there.</p></div>
-<div class="roadblock"><p><strong>Roadblock:</strong> SSH then refused to connect and warned that the host key had changed.</p><p><strong>Cause:</strong> the reinstall gave the VM new SSH host keys, and my PC still remembered the old ones from the first install. I ran <code>ssh-keygen -R</code> on the VM, which did nothing, because the list of known hosts lives on the client.</p><p><strong>Fix:</strong> ran it on my PC.</p></div>
+<div class="roadblock"><p><strong>Roadblock:</strong> after the change, SSH to the new address timed out.</p><p><strong>Cause:</strong> the edit to <code>interfaces</code> had never been saved, so the VM was still on its old DHCP address.</p><p><strong>Fix:</strong> opened the VM's console from its page in Proxmox, made the edit again, saved it and applied it, then confirmed the new address with <code>ip -br a</code>.</p></div>
+<p>The reinstall had given the VM new SSH host keys, and my PC still remembered the old ones from the first install, so SSH warned that the host key had changed and refused to connect. The list of known hosts lives on the client, so I cleared the old key on my PC:</p>
 <div class="cmd"><pre><code>ssh-keygen -R &lt;docker-vm-ip&gt;</code></pre><dl class="parts">
 <dt><code>ssh-keygen</code></dt><dd>SSH's key tool. Most of its options make or inspect keys; this one edits the list of known hosts.</dd>
 <dt><code>-R &lt;host&gt;</code></dt><dd>Removes every saved key for that address from <code>~/.ssh/known_hosts</code>. The next connection asks me to accept the new key, and I type <code>yes</code> in full. Without it, SSH keeps refusing, because a changed key is also what an attacker in the middle would look like.</dd>
@@ -605,8 +605,7 @@ networks:
 <tr><td>1</td><td>Installed a desktop by accident</td><td>Reinstalled with SSH server and standard utilities only</td></tr>
 <tr><td>1</td><td>Booted back into the installer</td><td>Removed the ISO, put <code>scsi0</code> first</td></tr>
 <tr><td>1</td><td>No sudo, unknown root password</td><td>Reset root from GRUB, added sudo, locked root</td></tr>
-<tr><td>1</td><td>SSH timed out on the new address</td><td>Saved the edit, checked from the VM's own console</td></tr>
-<tr><td>1</td><td>Host key changed warning</td><td><code>ssh-keygen -R</code> on the PC, not the VM</td></tr>
+<tr><td>1</td><td>SSH timed out on the new address</td><td>Saved the edit and applied it</td></tr>
 <tr><td>1</td><td>No DNS after the static IP</td><td>Wrote Pi-hole into <code>/etc/resolv.conf</code></td></tr>
 <tr><td>2</td><td>Build asked for a GitHub login</td><td>Fixed the <code>cloudfare</code> typos</td></tr>
 <tr><td>2</td><td>Port in a Pi-hole record</td><td>Record points at Caddy; the port lives in the Caddyfile</td></tr>
@@ -614,7 +613,7 @@ networks:
 </tbody></table></div>
 
 <h2 id="takeaway">Takeaway</h2>
-<p>Most of the roadblocks were in setting up the VM, before Docker or Caddy were involved. Several came from running a command on the wrong machine: <code>ip -br a</code> on the Proxmox host, <code>ssh-keygen -R</code> on the VM. I now check the prompt for which machine I'm on before I trust what a command tells me.</p>
+<p>Most of the roadblocks were in setting up the VM, before Docker or Caddy were involved. The installer's defaults, the boot order and the switch to a fixed address each needed a second pass, so next time I'll check each of those before moving on.</p>
 <p>For HTTPS, Pi-hole sends each lab name to Caddy, Caddy sends each request to its service, and Let's Encrypt only checks a DNS record. None of it needs a port opened to the internet.</p>
 
 <h2 id="skills-unlocked">Skills unlocked</h2>
@@ -626,7 +625,7 @@ networks:
     </div>
     <ul class="quest-stats">
       <li><b>3/3</b> stages cleared</li>
-      <li><b>11</b> roadblocks defeated</li>
+      <li><b>10</b> roadblocks defeated</li>
       <li data-stat="skills"><b>8</b> skills unlocked</li>
     </ul>
     <div class="xp" aria-hidden="true"><span class="xp-fill"></span></div>
@@ -658,7 +657,7 @@ networks:
     </li>
     <li class="ach">
       <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.6-.4-.4-2.6z"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
-      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Troubleshooting</strong><span class="ach-desc">11 problems traced to their cause before fixing</span></span>
+      <span class="ach-text"><span class="ach-kicker"><span class="k-locked">Locked</span><span class="k-open">Skill unlocked</span></span><strong>Troubleshooting</strong><span class="ach-desc">10 problems traced to their cause before fixing</span></span>
     </li>
     <li class="ach">
       <span class="ach-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3M9 11h6M9 15h6"/></svg><span class="ach-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></span>
