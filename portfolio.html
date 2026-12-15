@@ -133,6 +133,13 @@
     .era-quote { margin: 0 0 18px; padding: 2px 0 2px 16px; border-left: 3px solid var(--accent); }
     .era-quote p { margin: 0; font-size: 1.05rem; line-height: 1.5; font-style: italic; color: var(--heading); }
 
+    /* The debugger's checklist under the Operation Spark era, with the same accent bar */
+    .era-checklist { margin: 0 0 18px; padding: 2px 0 2px 16px; border-left: 3px solid var(--accent); }
+    .era-checklist h3 { margin: 0 0 4px; font-family: var(--mono); font-size: 0.8rem; font-weight: 600; color: var(--accent); }
+    .era-checklist ol { margin: 0; padding-left: 22px; font-size: 0.95rem; color: var(--heading); }
+    .era-checklist li { margin: 2px 0; }
+    .era-checklist li::marker { font-family: var(--mono); color: var(--muted); }
+
     /* Project cards */
     .projects { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
     .project {
@@ -250,6 +257,15 @@
     <section class="era">
       <h2><span class="era-years">2017–2018</span> Operation Spark</h2>
       <p class="era-note">Software &amp; web development coursework: browser games, animation, and JavaScript exercises checked by unit tests.</p>
+      <section class="era-checklist" id="debugger-checklist" aria-labelledby="debugger-checklist-title">
+        <h3 id="debugger-checklist-title">The debugger's checklist I still use on every roadblock</h3>
+        <ol>
+          <li>What is your error?</li>
+          <li>What is your expectation?</li>
+          <li>What is your justification for your code?</li>
+          <li>How can you verify your justifications?</li>
+        </ol>
+      </section>
       <div class="projects">
         <div class="project">
           <h3>Underpants</h3>
