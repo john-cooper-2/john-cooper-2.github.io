@@ -39,6 +39,7 @@
       card.querySelector('.k-open').textContent = `Level up · ${level - 1} → ${level}`;
       levelUps += 1;
     } else {
+      card.classList.add('is-first'); // a first unlock: its Lv 1 badge glows (skills.css)
       unlocked += 1;
     }
   }
