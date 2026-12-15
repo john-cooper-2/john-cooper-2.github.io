@@ -241,6 +241,8 @@
       background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px; padding: 18px;
     }
     .personal .card p { margin: 6px 0 0; color: var(--muted); font-size: 0.95rem; }
+    /* Full-width last rows, so an odd group or card doesn't leave a gap beside it. */
+    .skills .skills-wide, .personal .card-wide { grid-column: 1 / -1; }
     /* PC spec sheet: label column + value column */
     .specs {
       display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px;
@@ -922,43 +924,42 @@
         <div>
           <h3>Networking</h3>
           <div class="tags">
-            <span class="tag">IPv4 &amp; IPv6 addressing and subnetting</span>
+            <span class="tag">IPv4 &amp; IPv6 subnetting</span>
             <span class="tag">OSI &amp; TCP/IP models</span>
             <span class="tag">ARP, DNS, DHCP, TCP/UDP</span>
             <span class="tag">DNSSEC</span>
             <span class="tag">VPN</span>
-            <span class="tag">Cisco IOS: switch &amp; router configuration</span>
-            <span class="tag">Network troubleshooting (ping, ipconfig, tracert, nslookup)</span>
-            <span class="tag">Network devices, media &amp; topologies (LAN/WAN)</span>
+            <span class="tag">Cisco IOS switch &amp; router config</span>
+            <span class="tag">LAN/WAN devices &amp; topologies</span>
             <span class="tag">Network design &amp; support</span>
-            <span class="tag">Cybersecurity fundamentals</span>
+            <span class="tag">Troubleshooting (ping, tracert, nslookup)</span>
           </div>
         </div>
         <div>
-          <h3>Systems</h3>
+          <h3>Systems &amp; security</h3>
           <div class="tags">
             <span class="tag">Linux (Debian)</span>
+            <span class="tag">Windows</span>
             <span class="tag">Proxmox VE</span>
             <span class="tag">Docker</span>
             <span class="tag">ZFS</span>
             <span class="tag">SSH</span>
             <span class="tag">TLS &amp; reverse proxies</span>
+            <span class="tag">Cybersecurity fundamentals</span>
+            <span class="tag">Security, privacy &amp; ethics in IT</span>
           </div>
         </div>
         <div>
-          <h3>IT, systems &amp; support</h3>
+          <h3>IT support</h3>
           <div class="tags">
-            <span class="tag">Operating systems &amp; computer hardware</span>
-            <span class="tag">Hardware &amp; OS troubleshooting</span>
-            <span class="tag">Databases &amp; data organization</span>
-            <span class="tag">Client-server &amp; enterprise systems</span>
-            <span class="tag">Systems analysis &amp; design (SDLC, requirements analysis)</span>
-            <span class="tag">IT project management</span>
-            <span class="tag">Security, privacy &amp; ethics in IT</span>
             <span class="tag">Help desk</span>
+            <span class="tag">Hardware &amp; OS troubleshooting</span>
             <span class="tag">PC hardware &amp; builds</span>
-            <span class="tag">Windows</span>
-            <span class="tag">Microsoft 365: Word, Excel, PowerPoint</span>
+            <span class="tag">Client-server &amp; enterprise systems</span>
+            <span class="tag">Databases &amp; data organization</span>
+            <span class="tag">Systems analysis &amp; design (SDLC)</span>
+            <span class="tag">IT project management</span>
+            <span class="tag">Microsoft 365</span>
           </div>
         </div>
         <div>
@@ -976,7 +977,7 @@
             <span class="tag">VS Code</span>
           </div>
         </div>
-        <div>
+        <div class="skills-wide">
           <h3>Workplace</h3>
           <div class="tags">
             <span class="tag">Team management</span>
@@ -989,16 +990,8 @@
         </div>
       </div>
 
-      <!-- Personality row: gaming, framed as what it actually demonstrates -->
+      <!-- Personality row: hardware and community side by side, then gaming across the full width -->
       <div class="personal">
-        <div class="card">
-          <h3>Community lead · Discord</h3>
-          <p>I run a Discord server of 2,000+ members with its own team of administrators and moderators: recruiting staff, setting rules, and handling conflicts.</p>
-        </div>
-        <div class="card">
-          <h3>Competitive gaming · top 1%</h3>
-          <p>Ranked in the top 1% of players in League of Legends and Pokémon Champions.</p>
-        </div>
         <div class="card">
           <h3>Hardware · custom PC builds</h3>
           <p>I've built many PCs from parts. This is my personal build:</p>
@@ -1009,6 +1002,14 @@
             <dt>Storage</dt><dd>2 TB</dd>
             <dt>System</dt><dd>64-bit OS, x64-based processor</dd>
           </dl>
+        </div>
+        <div class="card">
+          <h3>Community lead · Discord</h3>
+          <p>I run a Discord server of 2,000+ members with its own team of administrators and moderators: recruiting staff, setting rules, and handling conflicts.</p>
+        </div>
+        <div class="card card-wide">
+          <h3>Competitive gaming · top 1%</h3>
+          <p>Ranked in the top 1% of players in League of Legends and Pokémon Champions.</p>
         </div>
       </div>
     </section>
