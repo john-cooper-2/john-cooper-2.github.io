@@ -742,6 +742,7 @@
       "title": "Jellyfin and personal cloud",
       "short": "Jellyfin + cloud",
       "summary": "Media and file server on Proxmox, with Tailscale on Jellyfin so family can reach only that.",
+      "detail": "Shelved for now, behind Vaultwarden. Jellyfin is for entertainment. I can always learn something while building it, but it isn't very useful to me right now, so it's low on the totem pole. Vaultwarden has real use and benefit to me right now. It gives me a strong, unique password for every account, kept in an encrypted vault on my own hardware that's only reachable inside my network. I have a roadmap and I'm following it, and Vaultwarden is higher on it for that reason.",
       "needs": [
         "proxmox-nas",
         "tailscale"
@@ -753,7 +754,7 @@
       "status": "Planned",
       "title": "OPNsense firewall",
       "short": "OPNsense firewall",
-      "summary": "Firewall VM routing separate VLANs over one Ethernet port (router-on-a-stick).",
+      "summary": "Firewall VM routing separate VLANs over one Ethernet port (router-on-a-stick), for familiarity with enterprise firewalls like FortiGate.",
       "waitsOn": "Switch",
       "needs": [
         "switch",
@@ -766,7 +767,8 @@
       "status": "Planned",
       "title": "Wazuh SIEM",
       "short": "Wazuh SIEM",
-      "summary": "Central log collection and alerting for the whole lab.",
+      "summary": "Central log collection and alerting for the whole lab, with the ELK Stack later.",
+      "detail": "Wazuh for now, with the ELK Stack later down the line. Wazuh fits my hardware and runs alongside everything else on the host. Its agents show logins, brute-force attempts, file changes and vulnerable packages on each machine, which is the blue-team side of my red team vs. blue team plan. Triaging alerts, reading agent logs and tuning rules is day-to-day work in SOC and NOC roles. It's built on OpenSearch, so it covers concepts that carry over to ELK. ELK comes later because it teaches the engine underneath: indexing, parsers and pipelines, queries, and building dashboards from scratch. ELK teaches you how log platforms are built.",
       "needs": [
         "proxmox-nas"
       ]
@@ -815,7 +817,7 @@
       "status": "Planned",
       "title": "Red team / blue team VM",
       "short": "Red / blue team VM",
-      "summary": "A friend attacks a lab VM while I defend it, then I document what happened.",
+      "summary": "A lab VM where someone else attacks and I defend, then I document what happened.",
       "waitsOn": "Wazuh",
       "needs": [
         "wazuh"
