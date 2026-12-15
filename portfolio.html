@@ -122,15 +122,16 @@
     .era-years { font-family: var(--mono); font-size: 0.9rem; color: var(--accent); }
     .era-note { color: var(--muted); font-size: 0.92rem; margin: 10px 0 16px; }
 
-    /* About the homelab: the reasons behind the build logs */
-    .lab-intro {
-      margin: 0 0 16px; padding: 16px 18px;
-      background: var(--bg-raised); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0;
-      font-size: 0.92rem;
+    /* About the homelab: a lead line, then labelled rows like the facts tables in the build logs */
+    .lab-intro { margin: 0 0 16px; padding: 20px 22px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px; }
+    .lab-intro h3 {
+      margin: 0; font-family: var(--mono); font-size: 0.78rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); scroll-margin-top: 76px;
     }
-    .lab-intro h3 { margin: 0 0 8px; font-size: 1rem; color: var(--heading); scroll-margin-top: 76px; }
-    .lab-intro p { margin: 0 0 10px; }
-    .lab-intro p:last-child { margin-bottom: 0; }
+    .lab-intro .lead { margin: 6px 0 16px; font-size: 1.12rem; line-height: 1.45; font-weight: 500; color: var(--heading); }
+    .lab-intro dl { margin: 0; display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); font-size: 0.92rem; }
+    .lab-intro dt, .lab-intro dd { margin: 0; padding: 10px 0; border-top: 1px solid var(--border); }
+    .lab-intro dt { padding-top: 12px; font-family: var(--mono); font-size: 0.8rem; color: var(--accent); }
 
     /* Project cards */
     .projects { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
@@ -153,6 +154,10 @@
       nav ul { gap: 14px; }
       .projects { grid-template-columns: 1fr; }
       header { padding-top: 40px; }
+    }
+    @media (max-width: 600px) {
+      .lab-intro dl { grid-template-columns: minmax(0, 1fr); }
+      .lab-intro dd { border-top: 0; padding-top: 0; }
     }
   </style>
 </head>
@@ -185,10 +190,19 @@
       <p class="era-note">Tools and labs built while studying for the Computer Networking &amp; Cyber Security A.A.S.</p>
       <section class="lab-intro" id="homelab" aria-labelledby="homelab-title">
         <h3 id="homelab-title">About the homelab</h3>
-        <p>I want to understand computers and networking completely, like a puzzle I've solved. Planning how to run servers, and how I'd have to secure them, is the part I enjoy. Everything in the lab gets documented here and on my resume.</p>
-        <p>I learn best by understanding something well enough to teach it, so each build log explains every command, part by part.</p>
-        <p>I put what teaches me something or gets real use ahead of personal convenience. Services like photo storage with Immich can wait. The plan runs in phases, and Phase 1 is the core: a Docker host, a reverse proxy with certificates, Vaultwarden, a dashboard and mirrored storage.</p>
-        <p>Cloud comes later. What I've planned already covers most of what AWS would give me, without depending on a third party, and building it myself builds my own skills. AWS stays on the list for hands-on cloud experience, for example an EC2 instance joined to my tailnet.</p>
+        <p class="lead">I want to understand computers and networking completely, like a puzzle I've solved.</p>
+        <dl>
+          <dt>What I enjoy</dt>
+          <dd>Understanding how everything around me works and interacts, and how I can control, influence or secure it.</dd>
+          <dt>How I learn</dt>
+          <dd>I learn best by understanding something well enough to teach it, so each build log explains every command, part by part. Everything in the lab gets documented here and on my resume.</dd>
+          <dt>Priorities</dt>
+          <dd>What teaches me something or gets real use comes ahead of personal convenience. Less essential services sit lower on the list.</dd>
+          <dt>Phase 1</dt>
+          <dd>The core: a Docker host, a reverse proxy with certificates, Vaultwarden, a dashboard and mirrored storage.</dd>
+          <dt>Cloud, later</dt>
+          <dd>What I've planned already covers most of what AWS would give me, without depending on a third party, and building it myself builds my own skills. AWS stays on the list for hands-on cloud experience, for example an EC2 instance joined to my tailnet.</dd>
+        </dl>
       </section>
       <div class="projects">
         <div class="project" id="project-home-lab-docker-caddy">
