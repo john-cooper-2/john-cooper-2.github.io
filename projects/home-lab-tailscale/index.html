@@ -359,6 +359,14 @@
 <p>Placeholders in this log: <code>&lt;pi-tailscale-ip&gt;</code> for the Pi's Tailscale address, <code>&lt;home-subnet&gt;</code> for my home network, <code>&lt;proxmox-ip&gt;</code> for the Proxmox server.</p>
 <div class="table-wrap"><table><thead><tr><th>At a glance</th><th></th></tr></thead><tbody><tr><td><strong>Runs on</strong></td><td>The Raspberry Pi 5 that already runs Pi-hole and Unbound, plus the Tailscale app on my iPhone</td></tr><tr><td><strong>Reaches</strong></td><td>The Pi-hole dashboard, the Proxmox web UI and anything else on the home network</td></tr><tr><td><strong>Ports opened on the gateway</strong></td><td>None</td></tr><tr><td><strong>Bonus</strong></td><td>Ads blocked on my phone away from home, through Pi-hole</td></tr></tbody></table></div>
 
+<details class="tech"><summary>Technical details: how the tailnet works</summary><div class="tech-body"><ul>
+<li><strong>Control plane:</strong> Tailscale's coordination server. When a device signs in, it sends its WireGuard public key and the addresses it can be reached on. The server passes each device the keys and addresses of the others. That's all it does; my traffic never goes through it.</li>
+<li><strong>Data plane:</strong> WireGuard tunnels run directly between each pair of devices, so the tailnet is a mesh, not a hub. When my phone talks to the Pi, no other machine is in the middle if a direct path exists.</li>
+<li><strong>Getting through NAT:</strong> the phone and the Pi are both behind routers that refuse incoming connections. Each one sends UDP packets out toward the other at about the same time. Each router sees an outgoing connection and lets the other side's replies back in. This is called UDP hole punching, and it's why no port has to be opened by hand.</li>
+<li><strong>DERP relays:</strong> when hole punching fails, which happens a lot on cellular, traffic goes through one of Tailscale's DERP relay servers instead. The packets are already WireGuard-encrypted before they leave my device, so the relay passes them along without being able to read them.</li>
+<li><strong>The subnet router (stage 2):</strong> the Pi decrypts traffic from the tailnet that's addressed to the home network and passes it onto the LAN. It also rewrites the source address to its own LAN address. Proxmox sees the request coming from the Pi and replies to the Pi, which sends the reply back through the tunnel. Without that rewrite, Proxmox would try to reply to a <code>100.</code> address it has no route to.</li>
+</ul></div></details>
+
 <h2 id="the-build-in-3-stages">The build in 3 stages</h2>
 <figure class="diagram"><svg viewBox="0 0 760 152" role="img" aria-label="One roadblock in each of the first two stages">
 <defs><marker id="arrow-s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-arrow"/></marker></defs>
