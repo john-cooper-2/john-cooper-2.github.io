@@ -252,7 +252,6 @@
     .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; max-width: 60vw; }
     .dot { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 5px; background: var(--border); cursor: pointer; transition: width 0.25s, background 0.25s; }
     .dot[aria-current="true"] { width: 24px; background: var(--accent); }
-    .keys { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
 
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
@@ -283,7 +282,7 @@
       .fact-grid, .flow { grid-template-columns: minmax(0, 1fr); }
       .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .steps li::after, .flow-arrow { display: none; }
-      .keys, .tool .label, .mode-tag, .counter .title { display: none; }
+      .tool .label, .mode-tag, .counter .title { display: none; }
       .counter { margin: 0 auto; }
       .counter .num { text-align: center; }
       .topbar { padding: 8px 12px; }
@@ -339,7 +338,6 @@
     <button type="button" class="nav-btn" id="next" aria-label="Next slide" disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
     </button>
-    <span class="keys" aria-hidden="true">← → to move</span>
   </nav>
 
   <script>
