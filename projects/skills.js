@@ -12,6 +12,7 @@
     { id: 'home-lab-nas', skills: ['Virtualisation', 'Linux administration', 'Storage', 'Networking', 'Troubleshooting', 'Security', 'Hardware', 'Documentation'] },
     { id: 'home-lab-pihole-unbound', skills: ['DNS', 'DHCP', 'Linux administration', 'Networking', 'Security', 'Troubleshooting', 'Recovery planning', 'Documentation'] },
     { id: 'home-lab-tailscale', skills: ['Remote access', 'Networking', 'DNS', 'Security', 'Linux administration', 'Troubleshooting', 'Documentation'] },
+    { id: 'home-lab-docker-caddy', skills: ['Virtualisation', 'Containers', 'TLS certificates', 'DNS', 'Security', 'Linux administration', 'Troubleshooting', 'Documentation'] },
   ];
 
   const quest = document.querySelector('.quest-log[data-log]');
