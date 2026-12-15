@@ -122,6 +122,19 @@
     .era-years { font-family: var(--mono); font-size: 0.9rem; color: var(--accent); }
     .era-note { color: var(--muted); font-size: 0.92rem; margin: 10px 0 16px; }
 
+    /* About the homelab: the reasons behind the build logs, and the checklist every roadblock goes through */
+    .lab-intro {
+      display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px 28px; margin: 0 0 16px; padding: 16px 18px;
+      background: var(--bg-raised); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0;
+      font-size: 0.92rem;
+    }
+    .lab-intro h3 { margin: 0 0 8px; font-size: 1rem; color: var(--heading); scroll-margin-top: 76px; }
+    .lab-intro p { margin: 0 0 10px; }
+    .lab-intro p:last-child { margin-bottom: 0; }
+    .lab-intro ol { margin: 0 0 10px; padding-left: 22px; }
+    .lab-intro li { margin: 4px 0; }
+    .lab-intro li::marker { font-family: var(--mono); color: var(--accent); }
+
     /* Project cards */
     .projects { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
     .project {
@@ -142,6 +155,7 @@
     @media (max-width: 760px) {
       nav ul { gap: 14px; }
       .projects { grid-template-columns: 1fr; }
+      .lab-intro { grid-template-columns: minmax(0, 1fr); }
       header { padding-top: 40px; }
     }
   </style>
@@ -173,6 +187,26 @@
     <section class="era">
       <h2><span class="era-years">2026</span> Networking &amp; Cybersecurity</h2>
       <p class="era-note">Tools and labs built while studying for the Computer Networking &amp; Cyber Security A.A.S.</p>
+      <section class="lab-intro" id="homelab" aria-labelledby="homelab-title">
+        <div>
+          <h3 id="homelab-title">About the homelab</h3>
+          <p>I want to understand computers and networking completely, like a puzzle I've solved. Planning how to run servers, and how I'd have to secure them, is the part I enjoy. Everything in the lab gets documented here and on my resume.</p>
+          <p>I learn best by understanding something well enough to teach it, so each build log explains every command, part by part.</p>
+          <p>I put what teaches me something or gets real use ahead of personal convenience. Services like photo storage with Immich can wait. The plan runs in phases, and Phase 1 is the core: a Docker host, a reverse proxy with certificates, Vaultwarden, a dashboard and mirrored storage.</p>
+          <p>Cloud comes later. What I've planned already covers most of what AWS would give me, without depending on a third party, and building it myself builds my own skills. AWS stays on the list for hands-on cloud experience, for example an EC2 instance joined to my tailnet.</p>
+        </div>
+        <div>
+          <h3 id="debugger-checklist">How I work through a roadblock</h3>
+          <p>Every roadblock in these logs went through the debugger's checklist I learned at Operation Spark:</p>
+          <ol>
+            <li>What is your error?</li>
+            <li>What is your expectation?</li>
+            <li>What is your justification for your code?</li>
+            <li>How can you verify your justifications?</li>
+          </ol>
+          <p>Operation Spark also taught me that getting the same error over and over is bad, and that a new error means I'm making progress.</p>
+        </div>
+      </section>
       <div class="projects">
         <div class="project" id="project-home-lab-docker-caddy">
           <h3>Home Lab: Docker + Caddy with Trusted HTTPS</h3>
