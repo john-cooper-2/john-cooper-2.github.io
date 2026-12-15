@@ -332,9 +332,11 @@ button.topic:hover { background: var(--bg-raised); }
 }
 .osi-detail h3, .compare-detail h3 { margin: 0 0 10px; color: var(--heading); font-size: 1.05rem; }
 .osi-detail p, .compare-detail p { margin: 0; }
-.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; font-size: 0.92rem; }
+/* The label column takes what it needs, up to 45%, so a long label wraps instead of pushing the
+   values off a narrow card; a value with no spaces (a long address) breaks rather than overflowing. */
+.facts { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 0.92rem; }
 .facts dt { color: var(--muted); }
-.facts dd { margin: 0; color: var(--text); }
+.facts dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
 .breaks { margin-top: 14px; padding: 10px 12px; border-left: 3px solid var(--bad); background: color-mix(in srgb, var(--bad) 8%, transparent); border-radius: 0 6px 6px 0; font-size: 0.92rem; }
 .breaks strong { display: block; color: var(--bad); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2px; }
 
