@@ -174,6 +174,53 @@
 
     .big-number { font-size: 3em; font-weight: 700; line-height: 1; color: var(--accent); }
 
+    /* A column that spreads its parts over the slide's free height, so a slide doesn't bunch up at the top. */
+    .spread { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 1.1em; }
+
+    /* Slide 2: the facts as a 2 × 2 grid, the checklist as four numbered steps */
+    .fact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9em; }
+    .fact { padding: 0.9em 1.1em; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+    .fact-label { display: block; margin-bottom: 0.35em; font-family: var(--mono); font-size: 0.7em; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+    .fact p { font-size: 0.95em; }
+    .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.1em; margin: 0; padding: 0; list-style: none; }
+    .steps li { position: relative; padding: 0.8em 1em; font-size: 0.95em; color: var(--heading); background: var(--bg); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: 0 0 10px 10px; }
+    .steps li:not(:last-child)::after { content: "→"; position: absolute; top: 50%; right: -0.95em; transform: translateY(-50%); color: var(--muted); }
+    .step-n { display: block; margin-bottom: 0.25em; font-family: var(--mono); font-size: 1.35em; font-weight: 700; line-height: 1; color: var(--accent); }
+
+    /* Slide 5: what a level means */
+    .explain { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 1.4em; margin-bottom: 0.9em; padding: 0.6em 1em; font-size: 0.85em; background: var(--bg); border: 1px dashed var(--accent); border-radius: 10px; }
+    .explain b { color: var(--heading); }
+    .explain .key { display: inline-flex; align-items: center; gap: 0.45em; font-family: var(--mono); font-size: 0.82em; color: var(--muted); white-space: nowrap; }
+    .explain .pips i { width: 0.6em; height: 0.6em; }
+
+    /* Slide 10: Operation Spark coursework as linked chips */
+    a.chip:hover { border-color: var(--accent); color: var(--heading); text-decoration: none; }
+
+    /* Slide 11: overall progress, then Completed → Now → Up next */
+    .progress-bar { display: flex; gap: 3px; height: 0.75em; overflow: hidden; border-radius: 999px; }
+    .progress-bar span { min-width: 4px; }
+    .seg-done { background: var(--accent); }
+    .seg-doing { background: color-mix(in srgb, var(--accent) 50%, var(--bg-raised)); }
+    .seg-planned { background: var(--border); }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.3em 1.6em; margin-top: 0.55em; font-size: 0.8em; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 0.45em; }
+    .legend i { width: 0.75em; height: 0.75em; border-radius: 3px; }
+    .legend b { color: var(--heading); }
+    .flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.25fr) auto minmax(0, 1.25fr); gap: 0.7em; align-items: stretch; }
+    .flow-arrow { align-self: center; font-size: 1.4em; color: var(--accent); }
+    .lane { padding: 0.9em 1.1em; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+    .lane.now { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+    .lane .big-number { font-size: 2.6em; margin-bottom: 0.15em; }
+    .lane .section-label { margin-bottom: 0.7em; }
+    .tracks { display: grid; gap: 0.5em; margin: 0.6em 0 0; padding: 0; list-style: none; }
+    .tracks li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2em 0.6em; font-size: 0.8em; }
+    .tracks b { color: var(--heading); }
+    .tbar { grid-column: 1 / -1; height: 0.4em; overflow: hidden; border-radius: 999px; background: var(--border); }
+    .tbar span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+    .items { display: grid; gap: 0.5em; margin: 0; padding: 0; list-style: none; }
+    .items li { font-size: 0.86em; line-height: 1.3; color: var(--heading); }
+    .items .trk { display: block; font-family: var(--mono); font-size: 0.68em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
     .slide-foot {
       display: flex; align-items: baseline; justify-content: space-between; gap: 1em;
       margin-top: auto; padding-top: 1.1em; font-family: var(--mono); font-size: 0.66em; color: var(--muted);
@@ -210,6 +257,9 @@
       .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .facts { grid-template-columns: minmax(0, 1fr); }
       .facts dd { border-top: 0; padding-top: 0; }
+      .fact-grid, .flow { grid-template-columns: minmax(0, 1fr); }
+      .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .steps li::after, .flow-arrow { display: none; }
       .keys, .tool .label, .mode-tag { display: none; }
       .topbar { padding: 8px 12px; }
       .controls { padding: 6px 12px 12px; }
@@ -321,19 +371,20 @@
       });
 
       // ---------- 2. How I work: the portfolio's about card, quote and the debugger's checklist ----------
-      const facts = $$(folio, '.lab-intro dt').map((dt) => `<dt>${esc(text(dt))}</dt><dd>${esc(text(dt.nextElementSibling))}</dd>`).join('');
       const checklist = $(folio, '.era-checklist');
       slides.push({
         title: 'How I work',
         more: ['portfolio.html', 'Portfolio'],
         html: `
           <p class="kicker">How I work</p>
-          <p class="big-quote">“${esc(text($(folio, '.era-quote')))}”</p>
-          <div class="cols">
-            <dl class="facts">${facts}</dl>
-            <div class="card">
+          <div class="spread">
+            <p class="big-quote" style="margin:0">“${esc(text($(folio, '.era-quote')))}”</p>
+            <div class="fact-grid">${$$(folio, '.lab-intro dt').map((dt) => `
+              <div class="fact"><span class="fact-label">${esc(text(dt))}</span><p>${esc(text(dt.nextElementSibling))}</p></div>`).join('')}
+            </div>
+            <div>
               <p class="section-label">${esc(text($(checklist, 'h3')))}</p>
-              <ol class="checklist">${$$(checklist, 'li').map((li) => `<li>${esc(text(li))}</li>`).join('')}</ol>
+              <ol class="steps">${$$(checklist, 'li').map((li, i) => `<li><span class="step-n">${String(i + 1).padStart(2, '0')}</span>${esc(text(li))}</li>`).join('')}</ol>
             </div>
           </div>`,
       });
@@ -377,9 +428,16 @@
       });
 
       // ---------- 5. Skills: levels earned across the build logs, then the skill list ----------
-      const levels = new Map();
-      for (const log of logs) for (const s of $$(log.doc, '.ach-text strong')) levels.set(text(s), (levels.get(text(s)) || 0) + 1);
-      const ranked = [...levels].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      // A skill's level is how many build logs trained it (as on the logs' own skill cards), so Lv 4 of 4 means every log used it.
+      const shortName = (log) => (text($(log.doc, '.quest-name')).split(' · ')[1] || text($(log.card, 'h3')));
+      const oldestFirst = [...logs].reverse();
+      const trainedBy = new Map();
+      for (const log of oldestFirst) for (const s of $$(log.doc, '.ach-text strong')) {
+        const name = text(s);
+        if (!trainedBy.has(name)) trainedBy.set(name, []);
+        trainedBy.get(name).push(shortName(log));
+      }
+      const ranked = [...trainedBy].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
       const pips = (n) => `<span class="pips" aria-hidden="true">${logs.map((_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>`;
       slides.push({
         title: 'Skills',
@@ -389,8 +447,13 @@
           <h2>What I can do</h2>
           <div class="cols">
             <div>
-              <p class="section-label">Levelled up across ${logs.length} homelab build logs</p>
-              <ul class="levels">${ranked.map(([name, n]) => `<li><span class="name">${esc(name)}</span>${pips(n)}<span class="lv">Lv ${n}</span></li>`).join('')}</ul>
+              <p class="section-label">Hands-on, from the build logs</p>
+              <div class="explain">
+                <span><b>Lv = how many of my ${logs.length} homelab build logs used the skill.</b> Each log levels up the skills it trains, so Lv ${logs.length} means I've used it in every build so far (${esc(oldestFirst.map(shortName).join(', '))}).</span>
+                <span class="key">${pips(1)} Lv 1 · one log</span>
+                <span class="key">${pips(logs.length)} Lv ${logs.length} · every log</span>
+              </div>
+              <ul class="levels">${ranked.map(([name, used]) => `<li title="Used in: ${esc(used.join(', '))}"><span class="name">${esc(name)}</span>${pips(used.length)}<span class="lv">Lv ${used.length}</span></li>`).join('')}</ul>
             </div>
             <div>${$$(home, '#skills .skills > div').map((g) => `
               <div class="tag-group"><h3>${esc(text($(g, 'h3')))}</h3>${chips($$(g, '.tag').map(text))}</div>`).join('')}
@@ -428,6 +491,11 @@
       const eras = $$(folio, '.era');
       const coursework = eras.find((e) => /operation spark/i.test(text($(e, 'h2'))));
       const others = eras.filter((e) => e !== coursework).flatMap((e) => $$(e, '.project')).filter((c) => !logCards.has(c));
+      // Parts of this site that are projects in their own right, described by their roadmap entries.
+      const siteParts = [
+        { id: 'study-page', links: [['study.html', 'Open the Study page']] },
+        { id: 'site-rebuild', links: [['https://github.com/john-cooper-2/johncooper2.com', 'Code']] },
+      ].map((x) => ({ ...x, item: roadmap.items.find((i) => i.id === x.id) })).filter((x) => x.item);
       slides.push({
         title: 'More projects',
         more: ['portfolio.html', 'Full portfolio'],
@@ -441,26 +509,62 @@
               <p class="small" style="margin-top:.45em">${esc(text($(c, '.project-desc')))}</p>
               <div class="links">${$$(c, '.project-links a').map(link).join('')}</div>
             </div>`).join('')}
+          ${siteParts.map((x) => `
+            <div class="card">
+              <h3>${esc(x.item.title)}</h3>
+              <p class="meta">Built into this site</p>
+              <p class="small" style="margin-top:.45em">${esc(x.item.summary)}</p>
+              <div class="links">${x.links.map(([href, label]) => `<a href="${esc(href)}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ''}>${esc(label)}</a>`).join('')}</div>
+            </div>`).join('')}
           </div>
-          ${coursework ? `<p class="muted small" style="margin-top:1em">Plus ${$$(coursework, '.project').length} Operation Spark coursework projects (${esc(text($(coursework, '.era-years')))}) on the <a href="portfolio.html">portfolio</a>.</p>` : ''}`,
+          ${coursework ? `
+          <div class="card" style="margin-top:1em">
+            <h3>${esc(text($(coursework, 'h2 .era-years')))} · ${esc(textWithout($(coursework, 'h2'), '.era-years'))} coursework</h3>
+            <p class="small muted" style="margin:.2em 0 .6em">${esc(text($(coursework, '.era-note')))}</p>
+            <div class="chips">${$$(coursework, '.project').map((c) => {
+              const a = $(c, '.project-links a');
+              return a ? `<a class="chip" href="${esc(a.getAttribute('href'))}" target="_blank" rel="noopener">${esc(text($(c, 'h3')))}</a>` : `<span class="chip">${esc(text($(c, 'h3')))}</span>`;
+            }).join('')}</div>
+          </div>` : ''}`,
       });
 
-      // ---------- 8. Roadmap ----------
+      // ---------- 8. Roadmap: overall progress, then Completed → Now → Up next ----------
       const items = roadmap.items;
       const done = items.filter((i) => i.status === 'Completed');
       const doing = items.filter((i) => i.status === 'In progress');
       const planned = items.filter((i) => i.status === 'Planned');
-      const upNext = [...planned.filter((i) => i.track === 'Homelab').slice(0, 5), ...planned.filter((i) => i.track === 'Certifications').slice(0, 2)];
+      const upNext = [...planned.filter((i) => i.track === 'Homelab').slice(0, 4), ...planned.filter((i) => i.track === 'Certifications').slice(0, 2), ...planned.filter((i) => i.track === 'Education').slice(0, 1)];
+      const tracks = [...new Set(items.map((i) => i.track))].map((t) => ({ t, n: done.filter((i) => i.track === t).length, of: items.filter((i) => i.track === t).length })).filter((x) => x.n);
+      const itemList = (list) => `<ul class="items">${list.map((i) => `<li><span class="trk">${esc(i.track)}</span>${esc(i.title)}</li>`).join('')}</ul>`;
       slides.push({
         title: 'Roadmap',
         more: ['roadmap.html', 'Full roadmap'],
         html: `
           <p class="kicker">Roadmap</p>
           <h2>Where I'm headed</h2>
-          <div class="cols three">
-            <div class="card stack"><p class="section-label">Completed</p><div class="big-number">${done.length}</div><p class="muted small">steps done, including ${done.filter((i) => i.track === 'Homelab').length} homelab builds and ${done.filter((i) => i.track === 'Certifications').length} certifications</p></div>
-            <div class="card stack"><p class="section-label">In progress</p>${chips(doing.map((i) => i.title), 'chip hot')}</div>
-            <div class="card stack"><p class="section-label">Up next</p>${chips(upNext.map((i) => i.title))}</div>
+          <div class="spread">
+            <div>
+              <div class="progress-bar" role="img" aria-label="${done.length} completed, ${doing.length} in progress, ${planned.length} planned, of ${items.length} steps">
+                <span class="seg-done" style="flex:${done.length}"></span><span class="seg-doing" style="flex:${doing.length}"></span><span class="seg-planned" style="flex:${planned.length}"></span>
+              </div>
+              <div class="legend">
+                <span><i class="seg-done"></i><b>${done.length}</b> completed</span>
+                <span><i class="seg-doing"></i><b>${doing.length}</b> in progress</span>
+                <span><i class="seg-planned"></i><b>${planned.length}</b> planned</span>
+                <span>${items.length} steps on the roadmap</span>
+              </div>
+            </div>
+            <div class="flow">
+              <section class="lane">
+                <p class="section-label">Completed</p>
+                <div class="big-number">${done.length}</div>
+                <ul class="tracks">${tracks.map((x) => `<li><span>${esc(x.t)}</span><b>${x.n}</b><span class="tbar"><span style="width:${Math.round((x.n / Math.max(...tracks.map((y) => y.n))) * 100)}%"></span></span></li>`).join('')}</ul>
+              </section>
+              <span class="flow-arrow" aria-hidden="true">→</span>
+              <section class="lane now"><p class="section-label">Now</p>${itemList(doing)}</section>
+              <span class="flow-arrow" aria-hidden="true">→</span>
+              <section class="lane"><p class="section-label">Up next</p>${itemList(upNext)}</section>
+            </div>
           </div>`,
       });
 
