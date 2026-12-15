@@ -280,6 +280,7 @@
   const fromUrl = new URLSearchParams(location.search).get('blueprint');
   const startOn = fromUrl === 'on' || (fromUrl !== 'off' && load() === 'on');
   if (startOn) root.dataset.blueprint = 'on';  // before the page draws: no flash
+  root.dataset.bpPage = PAGE;                  // lets blueprint.css make room on pages that fill the window
 
   const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9M14 13h3M14 17h3"/></svg>';
   const pad = (n) => String(n).padStart(2, '0');
