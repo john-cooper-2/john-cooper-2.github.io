@@ -41,7 +41,7 @@ html.theme-resume[data-mode="light"][data-light-accent="mono"] .callout {
   border-radius: 0 999px 999px 0;
   box-shadow: 0 6px 24px var(--shadow);
   font-family: var(--sans); font-size: 0.78rem; font-weight: 600;
-  transform: translateX(calc(-100% + 30px));   /* tucked away: just the handle peeks out */
+  transform: translateX(calc(-100% + var(--peek, 30px)));   /* tucked away: just the handle peeks out (and the Blueprint button, where a page adds one) */
   transition: transform 0.25s ease;
 }
 /* Out when tapped open (.open) or while the hint shows (.peek). Hover only counts with a real mouse,
