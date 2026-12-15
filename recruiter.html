@@ -13,8 +13,16 @@
   <link rel="stylesheet" href="theme.css">
   <style>
     /* Recruiter view: the site's main points as slides.
-       Every slide is filled in by the script below from the pages that already exist
-       (index.html, portfolio.html, the build logs and data/roadmap.json), so there is nothing to keep in sync here. */
+       Every slide is filled in by the script below from the pages that already exist, each time the deck opens,
+       so new build logs, certifications, roles, projects and roadmap steps show up here on their own.
+       What it reads (keep these class names and ids when editing those pages):
+         index.html      .hero (h1, .role, .lede, the resume button), .stats .stat, #experience .hop (+ .next, .sub),
+                         #certifications .cert (.meta, .cert-list, .cert-links), #skills .skills > div (.tag), #contact
+         portfolio.html  .lab-intro dt/dd, .era-quote, .era-checklist, .era (h2, .era-years, .era-note), .project
+                         (h3, .meta, .project-desc, .project-links). A card with a "Build log" link becomes its own slide.
+         build logs      .quest-name, .quest-stats li, .ach-text strong (skills), .author-note (.note-label)
+         data/roadmap.json  items: track, status, title, summary
+       If a slide can't find its parts it is left out, with a warning in the browser console. */
 
     /* Fallback colours if theme.js doesn't run. The site theme below replaces them. */
     :root {
@@ -325,7 +333,7 @@
       const text = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
       const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const parse = (html) => new DOMParser().parseFromString(html, 'text/html');
-      const load = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r; });
+      const load = (url) => fetch(url, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r; });
       const page = (url) => load(url).then((r) => r.text()).then(parse);
       // The text of an element without some of its children (a label, a number badge, a link).
       const textWithout = (el, sel) => { if (!el) return ''; const c = el.cloneNode(true); $$(c, sel).forEach((x) => x.remove()); return text(c); };
@@ -337,10 +345,12 @@
         [home, folio, roadmap] = await Promise.all([page('index.html'), page('portfolio.html'), load('data/roadmap.json').then((r) => r.json())]);
         // A build log is any portfolio card with a "Build log" link, in the portfolio's order (newest first).
         const logLink = (card) => $$(card, '.project-links a').find((a) => text(a) === 'Build log');
-        logs = await Promise.all($$(folio, '.project').filter(logLink).map(async (card) => {
+        const results = await Promise.allSettled($$(folio, '.project').filter(logLink).map(async (card) => {
           const href = logLink(card).getAttribute('href');
           return { card, href, doc: await page(href) };
         }));
+        results.filter((r) => r.status === 'rejected').forEach((r) => console.warn('recruiter.html: skipped a build log that did not load:', r.reason));
+        logs = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
       } catch (err) {
         document.getElementById('loading').innerHTML =
           '<p>The slides couldn\'t load here.</p><p><a href="index.html">Open the full site instead</a></p>';
@@ -350,119 +360,134 @@
 
       const slides = [];  // { title, html, more: [href, label] }
 
+      // Each slide is built on its own. If a page changes so that one slide can't find its parts,
+      // that slide is left out (with a warning in the browser console) and the rest of the deck still works.
+      const section = (name, build) => { try { build(); } catch (err) { console.warn(`recruiter.html: left out the "${name}" slide:`, err); } };
+      const hrefOf = (el, fallback) => (el && el.getAttribute('href')) || fallback;
+      const resumeHref = hrefOf($(home, '.hero a.btn.primary'), 'pdf_container/resume.pdf');
+      const linkedinHref = hrefOf($(home, '#contact a[href*="linkedin"]'), 'https://www.linkedin.com/in/john-cooper-ii/');
+      const githubHref = hrefOf($(home, '#contact a[href*="github"]'), 'https://github.com/john-cooper-2');
+
       // ---------- 1. Intro ----------
-      const hero = $(home, '.hero');
-      const resume = $(hero, 'a.btn.primary');
-      const linkedin = $(home, '#contact a[href*="linkedin"]');
-      const github = $(home, '#contact a[href*="github"]');
-      slides.push({
-        title: 'Introduction',
-        more: ['index.html', 'Full site'],
-        html: `
-          <p class="kicker">Recruiter view</p>
-          <h1>${esc(textWithout($(hero, 'h1'), 'span'))} <span>${esc(text($(hero, 'h1 span')))}</span></h1>
-          <p class="role">${esc(text($(hero, '.role')))}</p>
-          <p class="lead">${esc(text($(hero, '.lede')))}</p>
-          <div class="stats">${$$(home, '.stats .stat').map((s) => `<div class="stat"><b>${esc(text($(s, 'b')))}</b><span>${esc(text($(s, 'span')))}</span></div>`).join('')}</div>
-          <div class="actions">
-            <a class="btn primary" href="${esc(resume.getAttribute('href'))}" target="_blank" rel="noopener">View resume</a>
-            <a class="btn" href="${esc(linkedin.getAttribute('href'))}" target="_blank" rel="noopener">LinkedIn</a>
-          </div>`,
+      section('Introduction', () => {
+        const hero = $(home, '.hero');
+        slides.push({
+          title: 'Introduction',
+          more: ['index.html', 'Full site'],
+          html: `
+            <p class="kicker">Recruiter view</p>
+            <h1>${esc(textWithout($(hero, 'h1'), 'span'))} <span>${esc(text($(hero, 'h1 span')))}</span></h1>
+            <p class="role">${esc(text($(hero, '.role')))}</p>
+            <p class="lead">${esc(text($(hero, '.lede')))}</p>
+            <div class="stats">${$$(home, '.stats .stat').map((s) => `<div class="stat"><b>${esc(text($(s, 'b')))}</b><span>${esc(text($(s, 'span')))}</span></div>`).join('')}</div>
+            <div class="actions">
+              <a class="btn primary" href="${esc(resumeHref)}" target="_blank" rel="noopener">View resume</a>
+              <a class="btn" href="${esc(linkedinHref)}" target="_blank" rel="noopener">LinkedIn</a>
+            </div>`,
+        });
       });
 
       // ---------- 2. How I work: the portfolio's about card, quote and the debugger's checklist ----------
-      const checklist = $(folio, '.era-checklist');
-      slides.push({
-        title: 'How I work',
-        more: ['portfolio.html', 'Portfolio'],
-        html: `
-          <p class="kicker">How I work</p>
-          <div class="spread">
-            <p class="big-quote" style="margin:0">“${esc(text($(folio, '.era-quote')))}”</p>
-            <div class="fact-grid">${$$(folio, '.lab-intro dt').map((dt) => `
-              <div class="fact"><span class="fact-label">${esc(text(dt))}</span><p>${esc(text(dt.nextElementSibling))}</p></div>`).join('')}
-            </div>
-            <div>
-              <p class="section-label">${esc(text($(checklist, 'h3')))}</p>
-              <ol class="steps">${$$(checklist, 'li').map((li, i) => `<li><span class="step-n">${String(i + 1).padStart(2, '0')}</span>${esc(text(li))}</li>`).join('')}</ol>
-            </div>
-          </div>`,
+      section('How I work', () => {
+        const checklist = $(folio, '.era-checklist');
+        slides.push({
+          title: 'How I work',
+          more: ['portfolio.html', 'Portfolio'],
+          html: `
+            <p class="kicker">How I work</p>
+            <div class="spread">
+              <p class="big-quote" style="margin:0">“${esc(text($(folio, '.era-quote')))}”</p>
+              <div class="fact-grid">${$$(folio, '.lab-intro dt').map((dt) => `
+                <div class="fact"><span class="fact-label">${esc(text(dt))}</span><p>${esc(text(dt.nextElementSibling))}</p></div>`).join('')}
+              </div>
+              <div>
+                <p class="section-label">${esc(text($(checklist, 'h3')))}</p>
+                <ol class="steps">${$$(checklist, 'li').map((li, i) => `<li><span class="step-n">${String(i + 1).padStart(2, '0')}</span>${esc(text(li))}</li>`).join('')}</ol>
+              </div>
+            </div>`,
+        });
       });
 
       // ---------- 3. Experience ----------
-      const hops = $$(home, '#experience .hop');
-      const next = hops.find((h) => h.classList.contains('next'));
-      const roles = [];
-      for (const hop of hops.filter((h) => h !== next)) {
-        roles.push({ title: text($(hop, ':scope > h3')), meta: textWithout($(hop, ':scope > .meta'), '.n') });
-        for (const sub of $$(hop, '.sub')) roles.push({ title: text($(sub, 'h3')), meta: text($(sub, '.meta')) });
-      }
-      slides.push({
-        title: 'Experience',
-        more: ['index.html#experience', 'Full experience'],
-        html: `
-          <p class="kicker">Experience</p>
-          <h2>Where I've been</h2>
-          ${next ? `<div class="banner"><b>Looking for</b><span>${esc(textWithout($(next, 'p'), 'a'))}</span></div>` : ''}
-          <div class="cols even">${roles.map((r) => `<div class="card"><h3>${esc(r.title)}</h3><p class="meta">${esc(r.meta)}</p></div>`).join('')}</div>
-          <div class="actions"><a class="btn primary" href="${esc(resume.getAttribute('href'))}" target="_blank" rel="noopener">View resume (PDF)</a></div>`,
+      section('Experience', () => {
+        const hops = $$(home, '#experience .hop');
+        const next = hops.find((h) => h.classList.contains('next'));
+        const roles = [];
+        for (const hop of hops.filter((h) => h !== next)) {
+          roles.push({ title: text($(hop, ':scope > h3')), meta: textWithout($(hop, ':scope > .meta'), '.n') });
+          for (const sub of $$(hop, '.sub')) roles.push({ title: text($(sub, 'h3')), meta: text($(sub, '.meta')) });
+        }
+        slides.push({
+          title: 'Experience',
+          more: ['index.html#experience', 'Full experience'],
+          html: `
+            <p class="kicker">Experience</p>
+            <h2>Where I've been</h2>
+            ${next ? `<div class="banner"><b>Looking for</b><span>${esc(textWithout($(next, 'p'), 'a'))}</span></div>` : ''}
+            <div class="cols even">${roles.map((r) => `<div class="card"><h3>${esc(r.title)}</h3><p class="meta">${esc(r.meta)}</p></div>`).join('')}</div>
+            <div class="actions"><a class="btn primary" href="${esc(resumeHref)}" target="_blank" rel="noopener">View resume (PDF)</a></div>`,
+        });
       });
 
       // ---------- 4. Certifications, with what's next from the roadmap ----------
-      const certs = $$(home, '#certifications .cert').map((c) => `
-        <div class="card">
-          <h3>${esc(text($(c, 'h3')))}</h3>
-          <p class="meta">${esc(text($(c, '.meta')))}</p>
-          ${$$(c, '.cert-list li span').length ? `<div style="margin-top:.45em">${chips($$(c, '.cert-list li span').map(text))}</div>` : ''}
-          <div class="links">${$$(c, '.cert-links a').map(link).join('')}</div>
-        </div>`).join('');
-      const certsNext = roadmap.items.filter((i) => i.track === 'Certifications' && i.status !== 'Completed');
-      slides.push({
-        title: 'Certifications',
-        more: ['index.html#certifications', 'All certificates'],
-        html: `
-          <p class="kicker">Certifications</p>
-          <h2>Certified and verifiable</h2>
-          <div class="cols even">${certs}</div>
-          ${certsNext.length ? `<div style="margin-top:1em"><p class="section-label">Up next</p>${chips(certsNext.map((i) => `${i.title}${i.status === 'In progress' ? ' · in progress' : ''}`))}</div>` : ''}`,
+      section('Certifications', () => {
+        const certs = $$(home, '#certifications .cert').map((c) => `
+          <div class="card">
+            <h3>${esc(text($(c, 'h3')))}</h3>
+            <p class="meta">${esc(text($(c, '.meta')))}</p>
+            ${$$(c, '.cert-list li span').length ? `<div style="margin-top:.45em">${chips($$(c, '.cert-list li span').map(text))}</div>` : ''}
+            <div class="links">${$$(c, '.cert-links a').map(link).join('')}</div>
+          </div>`).join('');
+        const certsNext = roadmap.items.filter((i) => i.track === 'Certifications' && i.status !== 'Completed');
+        slides.push({
+          title: 'Certifications',
+          more: ['index.html#certifications', 'All certificates'],
+          html: `
+            <p class="kicker">Certifications</p>
+            <h2>Certified and verifiable</h2>
+            <div class="cols even">${certs}</div>
+            ${certsNext.length ? `<div style="margin-top:1em"><p class="section-label">Up next</p>${chips(certsNext.map((i) => `${i.title}${i.status === 'In progress' ? ' · in progress' : ''}`))}</div>` : ''}`,
+        });
       });
 
       // ---------- 5. Skills: levels earned across the build logs, then the skill list ----------
-      // A skill's level is how many build logs trained it (as on the logs' own skill cards), so Lv 4 of 4 means every log used it.
-      const shortName = (log) => (text($(log.doc, '.quest-name')).split(' · ')[1] || text($(log.card, 'h3')));
-      const oldestFirst = [...logs].reverse();
-      const trainedBy = new Map();
-      for (const log of oldestFirst) for (const s of $$(log.doc, '.ach-text strong')) {
-        const name = text(s);
-        if (!trainedBy.has(name)) trainedBy.set(name, []);
-        trainedBy.get(name).push(shortName(log));
-      }
-      const ranked = [...trainedBy].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
-      const pips = (n) => `<span class="pips" aria-hidden="true">${logs.map((_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>`;
-      slides.push({
-        title: 'Skills',
-        more: ['index.html#skills', 'All skills'],
-        html: `
-          <p class="kicker">Skills</p>
-          <h2>What I can do</h2>
-          <div class="cols">
-            <div>
-              <p class="section-label">Hands-on, from the build logs</p>
-              <div class="explain">
-                <span><b>Lv = how many of my ${logs.length} homelab build logs used the skill.</b> Each log levels up the skills it trains, so Lv ${logs.length} means I've used it in every build so far (${esc(oldestFirst.map(shortName).join(', '))}).</span>
-                <span class="key">${pips(1)} Lv 1 · one log</span>
-                <span class="key">${pips(logs.length)} Lv ${logs.length} · every log</span>
+      section('Skills', () => {
+        // A skill's level is how many build logs trained it (as on the logs' own skill cards), so Lv 4 of 4 means every log used it.
+        const shortName = (log) => (text($(log.doc, '.quest-name')).split(' · ')[1] || text($(log.card, 'h3')));
+        const oldestFirst = [...logs].reverse();
+        const trainedBy = new Map();
+        for (const log of oldestFirst) for (const s of $$(log.doc, '.ach-text strong')) {
+          const name = text(s);
+          if (!trainedBy.has(name)) trainedBy.set(name, []);
+          trainedBy.get(name).push(shortName(log));
+        }
+        const ranked = [...trainedBy].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+        const pips = (n) => `<span class="pips" aria-hidden="true">${logs.map((_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>`;
+        slides.push({
+          title: 'Skills',
+          more: ['index.html#skills', 'All skills'],
+          html: `
+            <p class="kicker">Skills</p>
+            <h2>What I can do</h2>
+            <div class="cols">
+              <div>
+                <p class="section-label">Hands-on, from the build logs</p>
+                <div class="explain">
+                  <span><b>Lv = how many of my ${logs.length} homelab build logs used the skill.</b> Each log levels up the skills it trains, so Lv ${logs.length} means I've used it in every build so far (${esc(oldestFirst.map(shortName).join(', '))}).</span>
+                  <span class="key">${pips(1)} Lv 1 · one log</span>
+                  <span class="key">${pips(logs.length)} Lv ${logs.length} · every log</span>
+                </div>
+                <ul class="levels">${ranked.map(([name, used]) => `<li title="Used in: ${esc(used.join(', '))}"><span class="name">${esc(name)}</span>${pips(used.length)}<span class="lv">Lv ${used.length}</span></li>`).join('')}</ul>
               </div>
-              <ul class="levels">${ranked.map(([name, used]) => `<li title="Used in: ${esc(used.join(', '))}"><span class="name">${esc(name)}</span>${pips(used.length)}<span class="lv">Lv ${used.length}</span></li>`).join('')}</ul>
-            </div>
-            <div>${$$(home, '#skills .skills > div').map((g) => `
-              <div class="tag-group"><h3>${esc(text($(g, 'h3')))}</h3>${chips($$(g, '.tag').map(text))}</div>`).join('')}
-            </div>
-          </div>`,
+              <div>${$$(home, '#skills .skills > div').map((g) => `
+                <div class="tag-group"><h3>${esc(text($(g, 'h3')))}</h3>${chips($$(g, '.tag').map(text))}</div>`).join('')}
+              </div>
+            </div>`,
+        });
       });
 
       // ---------- 6. One slide per build log ----------
-      for (const { card, href, doc } of logs) {
+      for (const { card, href, doc } of logs) section(href, () => {
         const notes = $$(doc, '.author-note').map((n) => ({ label: text($(n, '.note-label')), text: textWithout(n, '.note-label') }));
         const note = notes.find((n) => /why i chose/i.test(n.label)) || notes[0];
         const stats = $$(doc, '.quest-stats li').map((li) => `<li class="chip hot"><b>${esc(text($(li, 'b')))}</b> ${esc(textWithout(li, 'b'))}</li>`).join('');
@@ -484,108 +509,118 @@
             </div>
             <div class="actions"><a class="btn primary" href="${esc(href)}">Read the full build log →</a></div>`,
         });
-      }
+      });
 
       // ---------- 7. Other projects: every portfolio card that isn't a build log or coursework ----------
-      const logCards = new Set(logs.map((l) => l.card));
-      const eras = $$(folio, '.era');
-      const coursework = eras.find((e) => /operation spark/i.test(text($(e, 'h2'))));
-      const others = eras.filter((e) => e !== coursework).flatMap((e) => $$(e, '.project')).filter((c) => !logCards.has(c));
-      // Parts of this site that are projects in their own right, described by their roadmap entries.
-      const siteParts = [
-        { id: 'study-page', links: [['study.html', 'Open the Study page']] },
-        { id: 'site-rebuild', links: [['https://github.com/john-cooper-2/johncooper2.com', 'Code']] },
-      ].map((x) => ({ ...x, item: roadmap.items.find((i) => i.id === x.id) })).filter((x) => x.item);
-      slides.push({
-        title: 'More projects',
-        more: ['portfolio.html', 'Full portfolio'],
-        html: `
-          <p class="kicker">Portfolio</p>
-          <h2>More projects</h2>
-          <div class="cols even">${others.map((c) => `
-            <div class="card">
-              <h3>${esc(text($(c, 'h3')))}</h3>
-              <p class="meta">${esc(text($(c, '.meta')))}</p>
-              <p class="small" style="margin-top:.45em">${esc(text($(c, '.project-desc')))}</p>
-              <div class="links">${$$(c, '.project-links a').map(link).join('')}</div>
-            </div>`).join('')}
-          ${siteParts.map((x) => `
-            <div class="card">
-              <h3>${esc(x.item.title)}</h3>
-              <p class="meta">Built into this site</p>
-              <p class="small" style="margin-top:.45em">${esc(x.item.summary)}</p>
-              <div class="links">${x.links.map(([href, label]) => `<a href="${esc(href)}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ''}>${esc(label)}</a>`).join('')}</div>
-            </div>`).join('')}
-          </div>
-          ${coursework ? `
-          <div class="card" style="margin-top:1em">
-            <h3>${esc(text($(coursework, 'h2 .era-years')))} · ${esc(textWithout($(coursework, 'h2'), '.era-years'))} coursework</h3>
-            <p class="small muted" style="margin:.2em 0 .6em">${esc(text($(coursework, '.era-note')))}</p>
-            <div class="chips">${$$(coursework, '.project').map((c) => {
-              const a = $(c, '.project-links a');
-              return a ? `<a class="chip" href="${esc(a.getAttribute('href'))}" target="_blank" rel="noopener">${esc(text($(c, 'h3')))}</a>` : `<span class="chip">${esc(text($(c, 'h3')))}</span>`;
-            }).join('')}</div>
-          </div>` : ''}`,
+      section('More projects', () => {
+        const logCards = new Set(logs.map((l) => l.card));
+        const eras = $$(folio, '.era');
+        const coursework = eras.find((e) => /operation spark/i.test(text($(e, 'h2'))));
+        const others = eras.filter((e) => e !== coursework).flatMap((e) => $$(e, '.project')).filter((c) => !logCards.has(c));
+        // Parts of this site that are projects in their own right, described by their roadmap entries.
+        const siteParts = [
+          { id: 'study-page', links: [['study.html', 'Open the Study page']] },
+          { id: 'site-rebuild', links: [['https://github.com/john-cooper-2/johncooper2.com', 'Code']] },
+        ].map((x) => ({ ...x, item: roadmap.items.find((i) => i.id === x.id) })).filter((x) => x.item);
+        slides.push({
+          title: 'More projects',
+          more: ['portfolio.html', 'Full portfolio'],
+          html: `
+            <p class="kicker">Portfolio</p>
+            <h2>More projects</h2>
+            <div class="cols even">${others.map((c) => `
+              <div class="card">
+                <h3>${esc(text($(c, 'h3')))}</h3>
+                <p class="meta">${esc(text($(c, '.meta')))}</p>
+                <p class="small" style="margin-top:.45em">${esc(text($(c, '.project-desc')))}</p>
+                <div class="links">${$$(c, '.project-links a').map(link).join('')}</div>
+              </div>`).join('')}
+            ${siteParts.map((x) => `
+              <div class="card">
+                <h3>${esc(x.item.title)}</h3>
+                <p class="meta">Built into this site</p>
+                <p class="small" style="margin-top:.45em">${esc(x.item.summary)}</p>
+                <div class="links">${x.links.map(([href, label]) => `<a href="${esc(href)}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ''}>${esc(label)}</a>`).join('')}</div>
+              </div>`).join('')}
+            </div>
+            ${coursework ? `
+            <div class="card" style="margin-top:1em">
+              <h3>${esc(text($(coursework, 'h2 .era-years')))} · ${esc(textWithout($(coursework, 'h2'), '.era-years'))} coursework</h3>
+              <p class="small muted" style="margin:.2em 0 .6em">${esc(text($(coursework, '.era-note')))}</p>
+              <div class="chips">${$$(coursework, '.project').map((c) => {
+                const a = $(c, '.project-links a');
+                return a ? `<a class="chip" href="${esc(a.getAttribute('href'))}" target="_blank" rel="noopener">${esc(text($(c, 'h3')))}</a>` : `<span class="chip">${esc(text($(c, 'h3')))}</span>`;
+              }).join('')}</div>
+            </div>` : ''}`,
+        });
       });
 
       // ---------- 8. Roadmap: overall progress, then Completed → Now → Up next ----------
-      const items = roadmap.items;
-      const done = items.filter((i) => i.status === 'Completed');
-      const doing = items.filter((i) => i.status === 'In progress');
-      const planned = items.filter((i) => i.status === 'Planned');
-      const upNext = [...planned.filter((i) => i.track === 'Homelab').slice(0, 4), ...planned.filter((i) => i.track === 'Certifications').slice(0, 2), ...planned.filter((i) => i.track === 'Education').slice(0, 1)];
-      const tracks = [...new Set(items.map((i) => i.track))].map((t) => ({ t, n: done.filter((i) => i.track === t).length, of: items.filter((i) => i.track === t).length })).filter((x) => x.n);
-      const itemList = (list) => `<ul class="items">${list.map((i) => `<li><span class="trk">${esc(i.track)}</span>${esc(i.title)}</li>`).join('')}</ul>`;
-      slides.push({
-        title: 'Roadmap',
-        more: ['roadmap.html', 'Full roadmap'],
-        html: `
-          <p class="kicker">Roadmap</p>
-          <h2>Where I'm headed</h2>
-          <div class="spread">
-            <div>
-              <div class="progress-bar" role="img" aria-label="${done.length} completed, ${doing.length} in progress, ${planned.length} planned, of ${items.length} steps">
-                <span class="seg-done" style="flex:${done.length}"></span><span class="seg-doing" style="flex:${doing.length}"></span><span class="seg-planned" style="flex:${planned.length}"></span>
+      section('Roadmap', () => {
+        const items = roadmap.items;
+        const done = items.filter((i) => i.status === 'Completed');
+        const doing = items.filter((i) => i.status === 'In progress');
+        const planned = items.filter((i) => i.status === 'Planned');
+        const upNext = [...planned.filter((i) => i.track === 'Homelab').slice(0, 4), ...planned.filter((i) => i.track === 'Certifications').slice(0, 2), ...planned.filter((i) => i.track === 'Education').slice(0, 1)];
+        const tracks = [...new Set(items.map((i) => i.track))].map((t) => ({ t, n: done.filter((i) => i.track === t).length, of: items.filter((i) => i.track === t).length })).filter((x) => x.n);
+        const itemList = (list) => `<ul class="items">${list.map((i) => `<li><span class="trk">${esc(i.track)}</span>${esc(i.title)}</li>`).join('')}</ul>`;
+        slides.push({
+          title: 'Roadmap',
+          more: ['roadmap.html', 'Full roadmap'],
+          html: `
+            <p class="kicker">Roadmap</p>
+            <h2>Where I'm headed</h2>
+            <div class="spread">
+              <div>
+                <div class="progress-bar" role="img" aria-label="${done.length} completed, ${doing.length} in progress, ${planned.length} planned, of ${items.length} steps">
+                  <span class="seg-done" style="flex:${done.length}"></span><span class="seg-doing" style="flex:${doing.length}"></span><span class="seg-planned" style="flex:${planned.length}"></span>
+                </div>
+                <div class="legend">
+                  <span><i class="seg-done"></i><b>${done.length}</b> completed</span>
+                  <span><i class="seg-doing"></i><b>${doing.length}</b> in progress</span>
+                  <span><i class="seg-planned"></i><b>${planned.length}</b> planned</span>
+                  <span>${items.length} steps on the roadmap</span>
+                </div>
               </div>
-              <div class="legend">
-                <span><i class="seg-done"></i><b>${done.length}</b> completed</span>
-                <span><i class="seg-doing"></i><b>${doing.length}</b> in progress</span>
-                <span><i class="seg-planned"></i><b>${planned.length}</b> planned</span>
-                <span>${items.length} steps on the roadmap</span>
+              <div class="flow">
+                <section class="lane">
+                  <p class="section-label">Completed</p>
+                  <div class="big-number">${done.length}</div>
+                  <ul class="tracks">${tracks.map((x) => `<li><span>${esc(x.t)}</span><b>${x.n}</b><span class="tbar"><span style="width:${Math.round((x.n / Math.max(...tracks.map((y) => y.n))) * 100)}%"></span></span></li>`).join('')}</ul>
+                </section>
+                <span class="flow-arrow" aria-hidden="true">→</span>
+                <section class="lane now"><p class="section-label">Now</p>${itemList(doing)}</section>
+                <span class="flow-arrow" aria-hidden="true">→</span>
+                <section class="lane"><p class="section-label">Up next</p>${itemList(upNext)}</section>
               </div>
-            </div>
-            <div class="flow">
-              <section class="lane">
-                <p class="section-label">Completed</p>
-                <div class="big-number">${done.length}</div>
-                <ul class="tracks">${tracks.map((x) => `<li><span>${esc(x.t)}</span><b>${x.n}</b><span class="tbar"><span style="width:${Math.round((x.n / Math.max(...tracks.map((y) => y.n))) * 100)}%"></span></span></li>`).join('')}</ul>
-              </section>
-              <span class="flow-arrow" aria-hidden="true">→</span>
-              <section class="lane now"><p class="section-label">Now</p>${itemList(doing)}</section>
-              <span class="flow-arrow" aria-hidden="true">→</span>
-              <section class="lane"><p class="section-label">Up next</p>${itemList(upNext)}</section>
-            </div>
-          </div>`,
+            </div>`,
+        });
       });
 
       // ---------- 9. Contact ----------
-      slides.push({
-        title: 'Contact',
-        more: ['index.html', 'Back to the full site'],
-        html: `
-          <p class="kicker">Contact</p>
-          <h2>Let's talk</h2>
-          <p class="lead">${esc(text($(home, '#contact p')))}</p>
-          <div class="actions">
-            <a class="btn primary" href="${esc(linkedin.getAttribute('href'))}" target="_blank" rel="noopener">LinkedIn</a>
-            <button type="button" class="btn" id="email-btn">Email me</button>
-            <a class="btn" href="${esc(github.getAttribute('href'))}" target="_blank" rel="noopener">GitHub</a>
-            <a class="btn" href="${esc(resume.getAttribute('href'))}" target="_blank" rel="noopener">View resume</a>
-          </div>
-          <p class="muted small" id="email-note" style="margin-top:.8em" aria-live="polite"></p>`,
+      section('Contact', () => {
+        slides.push({
+          title: 'Contact',
+          more: ['index.html', 'Back to the full site'],
+          html: `
+            <p class="kicker">Contact</p>
+            <h2>Let's talk</h2>
+            <p class="lead">${esc(text($(home, '#contact p')))}</p>
+            <div class="actions">
+              <a class="btn primary" href="${esc(linkedinHref)}" target="_blank" rel="noopener">LinkedIn</a>
+              <button type="button" class="btn" id="email-btn">Email me</button>
+              <a class="btn" href="${esc(githubHref)}" target="_blank" rel="noopener">GitHub</a>
+              <a class="btn" href="${esc(resumeHref)}" target="_blank" rel="noopener">View resume</a>
+            </div>
+            <p class="muted small" id="email-note" style="margin-top:.8em" aria-live="polite"></p>`,
+        });
       });
 
       // ---------- Draw the slides ----------
+      if (!slides.length) {
+        document.getElementById('loading').innerHTML = '<p>The slides couldn\'t load here.</p><p><a href="index.html">Open the full site instead</a></p>';
+        return;
+      }
       document.getElementById('loading').remove();
       const total = slides.length;
       const els = slides.map((s, i) => {
@@ -604,8 +639,8 @@
       const address = ['contact', ['johncooper2', 'com'].join('.')].join('@');
       const emailBtn = document.getElementById('email-btn');
       const emailNote = document.getElementById('email-note');
-      emailBtn.title = address;
-      emailBtn.addEventListener('click', () => {
+      if (emailBtn) emailBtn.title = address;
+      if (emailBtn) emailBtn.addEventListener('click', () => {
         const done = () => { emailBtn.textContent = 'Copied!'; emailNote.textContent = `${address} is on your clipboard.`; setTimeout(() => { emailBtn.textContent = 'Email me'; }, 1600); };
         if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(address).then(done, () => { location.href = `mailto:${address}`; });
         else location.href = `mailto:${address}`;
