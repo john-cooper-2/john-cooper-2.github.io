@@ -388,7 +388,9 @@
 
 <h3 id="create-the-vm">Create and install the VM</h3>
 <p>I created VM 101, named <code>docker</code>, with the <strong>QEMU Guest Agent</strong> option ticked. The agent is a small service inside the VM that lets Proxmox show the VM's IP address and shut it down cleanly instead of cutting the power. The option opens the channel; the package inside the VM is <code>qemu-guest-agent</code>.</p>
-<p>In the Debian installer I chose guided partitioning with LVM on the whole disk and no encryption. On the software screen I ticked only <strong>SSH server</strong> and <strong>standard system utilities</strong>. A server I manage over SSH doesn't need a desktop, and every extra package is something else to update.</p>
+<aside class="author-note"><span class="note-label">Why I chose this</span> I chose a VM for isolation and stability. Proxmox recommends running Docker in a VM, not in LXC. Docker inside LXC means nesting containers inside a container. That needs nesting turned on and often relaxed security settings (AppArmor, sometimes a privileged container), and a privileged container weakens the boundary between it and the host. Docker in LXC is also known to break after Proxmox or kernel updates, and its storage driver can conflict with ZFS on the host. A VM has its own kernel, so if something inside it is compromised or misbehaves, the Proxmox host stays separate from it. The tradeoff I accepted is the VM's overhead: 4 GB of RAM reserved and a full Debian install, in exchange for a clean, supported setup.</aside>
+<p>In the Debian installer I chose guided partitioning with LVM on the whole disk and no encryption. On the software screen I ticked only <strong>SSH server</strong> and <strong>standard system utilities</strong>.</p>
+<aside class="author-note"><span class="note-label">Why I chose this</span> My whole lab already runs on Debian. Proxmox is built on it and the Pi runs Debian 13, so the Docker VM uses the same package manager, file layout and networking config. I learn one system, and the skills carry over to all of it. Debian's stable releases change slowly and are heavily tested, which is what I want under services that should just keep running. The netinst image with only SSH and the standard utilities keeps the VM minimal: less RAM in use, less attack surface and fewer packages to patch. Docker officially supports Debian with its own apt repo, which is what I installed from. Debian 13 is the current stable release, so it gets years of security updates. Ubuntu is built on Debian, so these skills transfer to the servers a lot of companies run.</aside>
 <div class="roadblock"><p><strong>Roadblock:</strong> the first install came up with the GNOME desktop.</p><p><strong>Cause:</strong> the installer ticks a desktop environment by default, and I left it ticked.</p><p><strong>Fix:</strong> reinstalled, and this time unticked everything except SSH server and standard system utilities.</p></div>
 <div class="roadblock"><p><strong>Roadblock:</strong> after installing, the VM kept booting back into the installer.</p><p><strong>Cause:</strong> the ISO was still in the virtual CD drive, and the CD came before the disk in the boot order.</p><p><strong>Fix:</strong> under <strong>Hardware</strong>, set the CD/DVD drive to <strong>Do not use any media</strong>. Under <strong>Options → Boot Order</strong>, put <code>scsi0</code> (the VM's disk) first.</p></div>
 
@@ -479,6 +481,7 @@ docker run hello-world</code></pre><dl class="parts">
 
 <h2 id="stage-2-caddy">Stage 2 · Caddy with a wildcard certificate</h2>
 <p><strong>Goal:</strong> trusted HTTPS for any name under <code>lab.johncooper2.com</code>, with no ports opened on the gateway.</p>
+<aside class="author-note"><span class="note-label">Why I chose this</span> I chose writing a config file over a GUI. I'm already moving away from GUIs because I need to get familiar with the commands and everything that comes with them. I'm not doing this for my own comfort, so I don't plan to take shortcuts. That took Nginx Proxy Manager off the table. Its GUI is great for people who mainly want the services, and I want to learn what's underneath. Everything I build in the homelab benefits me, but that's secondary. My main goal is growth, knowledge and a strong portfolio.</aside>
 <p>The usual way to get a Let's Encrypt certificate is the HTTP-01 challenge: Let's Encrypt connects to your server on port 80 from the internet. My lab isn't reachable from the internet, and I want to keep it that way. The DNS-01 challenge works without any inbound connection: Let's Encrypt asks for a TXT record under the domain, Caddy creates it through Cloudflare's API, and Let's Encrypt checks public DNS for it. DNS-01 is also the only challenge that can issue a wildcard certificate, so one certificate covers every lab name.</p>
 <p>I kept these names under the <code>lab</code> subdomain, separate from the public site.</p>
 
@@ -579,9 +582,10 @@ networks:
 <p>I didn't put Proxmox behind Caddy. Caddy runs in a VM on Proxmox. If that VM is down, the Proxmox UI is exactly what I need to fix it, so the way into Proxmox can't depend on it. Proxmox has its own ACME client, which can use the same DNS-01 challenge:</p>
 <ol>
 <li><strong>Datacenter → ACME → Accounts:</strong> registered an account with Let's Encrypt V2.</li>
-<li><strong>Datacenter → ACME → Challenge Plugins:</strong> added a DNS plugin, <strong>Cloudflare Managed DNS</strong>, with <code>CF_Token</code> and <code>CF_Zone_ID</code>. It uses a second token, separate from Caddy's. If one leaks, I roll it without breaking the other.</li>
+<li><strong>Datacenter → ACME → Challenge Plugins:</strong> added a DNS plugin, <strong>Cloudflare Managed DNS</strong>, with <code>CF_Token</code> and <code>CF_Zone_ID</code>. It uses a second token, separate from Caddy's.</li>
 <li><strong>The node → System → Certificates → ACME:</strong> added <code>pve.lab.johncooper2.com</code> with that plugin and ordered the certificate.</li>
 </ol>
+<aside class="author-note"><span class="note-label">Why I chose this</span> Each service gets its own Cloudflare token, with only the permissions that service needs. If one leaks, I roll that token and the other service keeps working. Each token also lives in exactly one place, so when I roll one, I know the one file or setting I have to update.</aside>
 <p>The Pi-hole record for <code>pve.lab.johncooper2.com</code> points straight at <code>&lt;proxmox-ip&gt;</code>, and the UI is at <code>https://pve.lab.johncooper2.com:8006</code>.</p>
 <div class="roadblock"><p><strong>Roadblock:</strong> the order failed with "invalid domain".</p><p><strong>Cause:</strong> I had copied the Zone ID from a JSON response, where it came with a <code>com.cloudflare.api.account.zone.</code> prefix in front of it. The plugin wants only the ID.</p><p><strong>Fix:</strong> kept only the 32-character hex ID at the end. The plugin saved with "Added, OK", and the order finished with TASK OK.</p></div>
 <p><strong>Solved:</strong> the Proxmox UI loads with a trusted certificate, and it doesn't depend on any VM running on it.</p>
@@ -599,6 +603,7 @@ networks:
 </ol>
 
 <h2 id="roadblocks-at-a-glance">Roadblocks at a glance</h2>
+<p>I work through each one with the <a href="../../portfolio.html#debugger-checklist">debugger's checklist</a>.</p>
 <div class="table-wrap"><table><thead><tr><th>Stage</th><th>Problem</th><th>Fix</th></tr></thead><tbody>
 <tr><td>1</td><td>Looked for the ISO under CT Templates</td><td>Used ISO Images</td></tr>
 <tr><td>1</td><td>Checksum failed</td><td>Pasted the hash from <code>SHA512SUMS</code>, not a URL</td></tr>
