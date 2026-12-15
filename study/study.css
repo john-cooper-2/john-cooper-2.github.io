@@ -375,6 +375,18 @@ button.topic:hover { background: var(--bg-raised); }
 #step-play .icon-pause { display: none; stroke: currentColor; stroke-width: 3; }
 #step-play.is-playing .icon-play { display: none; }
 #step-play.is-playing .icon-pause { display: inline; }
+/* Play's countdown (app.js): a line along the bottom of the Pause button and a bar under the caption,
+   both filling over the time until the next step (--play-ms). */
+#step-play { position: relative; overflow: hidden; }
+#step-play::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: currentColor; opacity: 0.55; transform: scaleX(0); transform-origin: left;
+}
+#step-play.is-counting::after, .play-countdown.is-counting span { animation: play-fill var(--play-ms, 3000ms) linear forwards; }
+.play-countdown { height: 3px; margin-top: 10px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.play-countdown[hidden] { display: none; }
+.play-countdown span { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+@keyframes play-fill { to { transform: scaleX(1); } }
 
 /* Packet headers under the caption */
 .step-extra { margin-top: 12px; }
