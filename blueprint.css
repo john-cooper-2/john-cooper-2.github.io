@@ -150,6 +150,15 @@ html.theme-resume[data-blueprint="on"] img { filter: grayscale(1) contrast(1.1);
 }
 
 /* ---------- Title block and spec sheet ---------- */
+/* The Recruiter view fills the window, with the slide arrows at the bottom. The bar gets its own
+   strip below them instead of sitting on top of them. */
+@media screen {
+  html[data-blueprint="on"][data-bp-page="recruiter"] body { box-sizing: border-box; padding-bottom: 60px; }
+}
+/* Slides fit by height on wide screens: take the strip off the height they're allowed. */
+@media screen and (min-width: 761px) and (min-height: 521px) {
+  html[data-blueprint="on"][data-bp-page="recruiter"] .deck { width: min(100%, calc((100dvh - 210px) * 16 / 9)); }
+}
 .bp-sheet {
   position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 40;
   display: flex; align-items: center; gap: 6px; padding: 5px 5px 5px 14px;
