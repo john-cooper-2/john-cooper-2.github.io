@@ -977,6 +977,72 @@ th[aria-sort] .sort-btn { color: var(--heading); }
 .transfer-result { margin-top: 12px; padding: 10px 12px; font-size: 0.9rem; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
 .transfer-result strong { color: var(--heading); }
 
+/* ---------- Special IP addresses (views-special-ip.js) ---------- */
+/* Range colours. The tag on each result always names the range too, so colour is never the only clue. */
+.sip-amber { --cat: var(--amber); }
+.sip-green { --cat: var(--ok); }
+.sip-red { --cat: var(--bad); }
+.sip-blue { --cat: #60a5fa; }
+.sip-violet { --cat: #a78bfa; }
+.sip-grey { --cat: var(--muted); }
+.sip-panel { margin-top: 4px; }
+/* Classifier */
+.sip-result { display: grid; gap: 10px; }
+.sip-summary { margin: 4px 0 0; font-size: 0.92rem; }
+.sip-summary code { font-size: 1rem; font-weight: 700; color: var(--heading); }
+.sip-card { padding: 12px 14px; background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--cat); border-radius: 8px; }
+.sip-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 8px; }
+.sip-card h4 { margin: 0; font-size: 0.95rem; color: var(--heading); }
+.sip-tag { padding: 1px 9px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cat); border: 1px solid var(--cat); border-radius: 999px; }
+.sip-card .facts { font-size: 0.88rem; }
+/* Packet path */
+.sip-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; }
+.sip-host { fill: color-mix(in srgb, var(--accent) 4%, transparent); stroke: var(--tile-line); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.sip-box rect { fill: var(--tile); stroke: var(--tile-line); stroke-width: 1.5; transition: stroke 0.3s, fill 0.3s; }
+.sip-box-name { font-weight: 600; fill: var(--heading); }
+.sip-box-lo rect { stroke-dasharray: 5 4; } /* virtual: no hardware */
+.sip-box.is-hit rect { stroke: var(--ok); stroke-width: 2.5; fill: color-mix(in srgb, var(--ok) 12%, var(--tile)); }
+.sip-cable { fill: none; stroke: var(--tile-line); stroke-width: 4; stroke-linecap: round; }
+.sip-cut { display: none; }
+.sip-cut-x { fill: none; stroke: var(--bad); stroke-width: 3; stroke-linecap: round; }
+.sip-path.is-unplugged .sip-cable-nic { stroke-dasharray: 2 10; opacity: 0.5; }
+.sip-path.is-unplugged .sip-cut { display: inline; }
+.sip-route { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 4 6; opacity: 0.35; transition: opacity 0.3s; }
+.sip-route.is-lit { stroke-dasharray: none; opacity: 0.9; }
+.sip-route-loop, .sip-packet-loop { --pk: var(--amber); }
+.sip-route-lan, .sip-packet-lan { --pk: #60a5fa; }
+.sip-route { stroke: var(--pk); }
+.sip-packet circle { fill: var(--pk); stroke: var(--canvas); stroke-width: 2; }
+.sip-packet-label { font-size: 13px; font-weight: 700; fill: var(--pk); stroke: var(--canvas); stroke-width: 4px; stroke-linejoin: round; }
+.sip-drop { fill: var(--bad); }
+.sip-status { min-height: 2.6em; }
+/* Bind address */
+.sip-listen { margin: 0 0 10px; font-size: 0.92rem; }
+.sip-listen code { font-weight: 700; color: var(--heading); }
+.sip-who { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sip-who-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 10px; text-align: center; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; transition: border-color 0.3s, opacity 0.3s; }
+.sip-who-icon { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sip-who-name { font-weight: 600; color: var(--heading); }
+.sip-verdict { font-size: 0.85rem; }
+.sip-why { font-size: 0.8rem; color: var(--muted); }
+.sip-who-item.is-on { border-color: var(--ok); box-shadow: 0 0 14px color-mix(in srgb, var(--ok) 25%, transparent); }
+.sip-who-item.is-on :is(.sip-who-icon, .sip-verdict) { color: var(--ok); }
+.sip-who-item.is-off { opacity: 0.6; }
+.sip-who-item.is-off .sip-verdict { color: var(--bad); }
+.sip-docker { margin-top: 16px; }
+.sip-docker h4 { margin: 0 0 8px; font-size: 0.9rem; color: var(--heading); }
+.sip-docker-row {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; margin-bottom: 6px; padding: 8px 12px;
+  font: inherit; font-size: 0.85rem; text-align: left; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+}
+.sip-docker-row code { color: var(--heading); }
+.sip-docker-row:hover { border-color: var(--muted); }
+.sip-docker-row[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.sip-docker-row[aria-pressed="true"]::after { content: "Shown above"; font-size: 0.75rem; font-weight: 600; color: var(--accent); }
+@media (max-width: 640px) {
+  .sip-who { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ---------- Card view (views-cards.js) ---------- */
 .viewport[data-view="cards"] { min-height: 420px; touch-action: pan-y; }
 .viewport[data-view="cards"] .stage { padding: 64px 24px 24px 72px; }
