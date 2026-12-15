@@ -445,9 +445,10 @@ sudo sysctl -p /etc/sysctl.d/99-tailscale.conf</code></pre><dl class="parts">
 </tbody></table></div>
 <p>Tailscale is what I rely on day to day. Building WireGuard by hand is how I'll learn what Tailscale is doing for me.</p>
 <p><strong>Why Tailscale came first:</strong> my plan is to switch WireGuard on and off remotely, by connecting to the Pi over SSH through Tailscale and starting or stopping its service (<code>sudo systemctl start wg-quick@wg0</code>, or <code>stop</code>). That only works if Tailscale is already running. When the WireGuard service is stopped, nothing is listening on its port, so to an outside scan the port looks closed.</p>
-<aside class="author-note"><span class="note-label">Author's note</span> I'm keeping both. Tailscale is the convenient option, and the one I'd use if I ever share part of the lab with friends or family. WireGuard is for me: doing by hand what Tailscale automates keeps those skills sharp.</aside>
+<aside class="author-note"><span class="note-label">Why I chose this</span> Tailscale is for always-on convenience, and I may share it with friends and family. Self-hosted WireGuard will be just for me, turned on only when I need it, to keep my skills honed. Tailscale does the hard parts for me; WireGuard makes me do them.</aside>
 
 <h2 id="roadblocks-at-a-glance">Roadblocks at a glance</h2>
+<p>I work through each one with the <a href="../../portfolio.html#debugger-checklist">debugger's checklist</a>.</p>
 <div class="table-wrap"><table><thead><tr><th>Stage</th><th>Problem</th><th>Fix</th></tr></thead><tbody>
 <tr><td>1</td><td>Found the tailnet-wide key expiry first</td><td>Used the per-device switch on the Pi</td></tr>
 <tr><td>2</td><td>Could reach only the Pi</td><td>Made the Pi a subnet router</td></tr>
