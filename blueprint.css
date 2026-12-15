@@ -1,0 +1,197 @@
+/* ==========================================================================
+   blueprint.css: Blueprint mode on the home page (with blueprint.js, which sets
+   <html data-blueprint="on"> and draws the tags). The page becomes line art on blueprint paper:
+   one blue, white lines, a grid, no fills or shadows. Then the site's features get dashed
+   outlines, numbered tags and spec cards on top.
+   ========================================================================== */
+
+/* ---------- The paper (on screen only: a printed or saved PDF keeps the normal theme) ---------- */
+/* Set on every element with !important, so light mode, the charcoal band and the accent
+   colours can't override it from deeper in the page. The names cover every page's colours;
+   a page simply ignores the ones it doesn't use. */
+@media screen {
+html.theme-resume[data-blueprint="on"],
+html.theme-resume[data-blueprint="on"] * {
+  --bp-paper: #0f3a68;
+  --bp-ink: #e8f1ff;
+  --bp-line: rgba(232, 241, 255, 0.55);
+  --bp-faint: rgba(232, 241, 255, 0.12);
+  --bp-mark: #ffd166;   /* the feature tags: one warm colour, like a redline on a drawing */
+  --bg: var(--bp-paper) !important;
+  --bg-raised: #123f70 !important;      /* raised panels and pop-ups: a lighter sheet of paper */
+  --border: var(--bp-line) !important;
+  --text: var(--bp-ink) !important;
+  --heading: #ffffff !important;
+  --muted: #a9c4e6 !important;
+  --accent: #ffffff !important;
+  --accent-dim: #7fa6d6 !important;
+  --glow-1: transparent !important;
+  --glow-2: transparent !important;
+  --band: transparent !important;
+  --nav-bg: rgba(15, 58, 104, 0.94) !important;
+  --shadow: transparent !important;
+  --sans: var(--code, ui-monospace, Consolas, monospace) !important;
+  --mono: var(--code, ui-monospace, Consolas, monospace) !important;
+  /* The Study page's own surfaces */
+  --panel: transparent !important;
+  --canvas: rgba(8, 36, 66, 0.55) !important;
+  --surface: rgba(11, 47, 86, 0.96) !important;
+  --surface-solid: #0b2f56 !important;
+  --popup-bg: #0b2f56 !important;
+  --chrome: rgba(11, 47, 86, 0.92) !important;
+  --grid-dot: rgba(232, 241, 255, 0.12) !important;
+  --code-bg: rgba(8, 36, 66, 0.7) !important;   /* the build logs' code blocks */
+  color-scheme: dark;
+}
+html.theme-resume[data-blueprint="on"] body {
+  background-color: var(--bp-paper);
+  background-image:
+    linear-gradient(var(--bp-faint) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bp-faint) 1px, transparent 1px),
+    linear-gradient(rgba(232, 241, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(232, 241, 255, 0.05) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+  background-attachment: fixed;
+}
+/* Strip the finish: no shadows, no glows, and outlines instead of filled shapes. */
+html.theme-resume[data-blueprint="on"] *:not(.bp-card):not(.bp-sheet) { box-shadow: none !important; text-shadow: none !important; }
+html.theme-resume[data-blueprint="on"] :is(.stat, .cert, .personal .card, .tag, .terminal, .new-badge, .theme-control, .light-style, .project, .lab-intro, .roadblock, .cmd, .author-note, .ach, .slide) {
+  border-style: dashed !important;
+}
+/* Cards that sit on the page (not over it) let the grid show through. */
+html.theme-resume[data-blueprint="on"] :is(.stat, .cert, .personal .card, .terminal, .project, .lab-intro, .roadblock, .cmd, .author-note, .ach) {
+  background: transparent !important;
+}
+html.theme-resume[data-blueprint="on"] .btn.primary { background: transparent; color: #ffffff; border-style: solid; }
+html.theme-resume[data-blueprint="on"] .hero { clip-path: none; }
+html.theme-resume[data-blueprint="on"] .site-nav { background: var(--nav-bg); }   /* the Study page's bar has its own colour */
+html.theme-resume[data-blueprint="on"] img { filter: grayscale(1) contrast(1.1); mix-blend-mode: screen; opacity: 0.85; }
+}
+
+/* ---------- The Blueprint button, in the pill at the bottom left ----------
+   It sits just before the pill's arrow, and the tucked pill shows both. In dark mode the pill holds
+   only this button and stays out, on a bar in the theme's accent colour so it stands out. */
+.light-style.has-blueprint { --peek: 66px; }
+.light-style > .bp-toggle {
+  display: grid; place-items: center; width: 30px; height: 30px; padding: 0; margin-left: 4px;
+  border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer;
+}
+.light-style > .bp-toggle:hover { color: var(--heading); background: var(--border); }
+.light-style > .bp-toggle svg { width: 17px; height: 17px; }
+.light-style > .bp-toggle[aria-pressed="true"] { color: #ffd166; background: rgba(255, 209, 102, 0.16); }
+@media (min-width: 601px) {
+  html.theme-resume[data-mode="dark"] .light-style.has-blueprint {
+    display: flex; transform: none; padding: 4px;
+    background: var(--accent); border-color: var(--accent);
+  }
+  html.theme-resume[data-mode="dark"] .light-style.has-blueprint > :is(.label, button:not(.bp-toggle), .handle) { display: none; }
+  html.theme-resume[data-mode="dark"] .light-style > .bp-toggle { margin: 0; color: var(--bg); }
+  html.theme-resume[data-mode="dark"] .light-style > .bp-toggle:hover { background: rgba(0, 0, 0, 0.15); color: var(--bg); }
+  html.theme-resume[data-mode="dark"] .light-style > .bp-toggle[aria-pressed="true"] { background: var(--bg); color: #ffd166; }
+  /* With Blueprint on, the accent is white, so the bar takes the blueprint's own colours instead. */
+  html.theme-resume[data-blueprint="on"][data-mode="dark"] .light-style.has-blueprint { background: #0b2f56; border-color: #ffd166; }
+}
+/* Phones: the pill is two rows (theme control on top, light style below). The button takes a column
+   of its own before the arrow, so it peeks out with it. */
+@media (max-width: 600px) {
+  html.theme-resume[data-mode] .light-style.has-blueprint { grid-template-columns: auto auto auto auto auto; }
+  .light-style.has-blueprint > .bp-toggle { grid-column: 4; grid-row: 1 / 3; }
+  .light-style.has-blueprint .handle { grid-column: 5; }
+  html.theme-resume[data-mode="dark"] .light-style.has-blueprint > button.bp-toggle { display: grid; grid-row: 1; }  /* dark mode hides the other buttons */
+}
+
+/* ---------- Outlines, leaders and tags ---------- */
+.bp-layer { position: fixed; inset: 0; pointer-events: none; z-index: 9; }   /* under the menu bar (10) */
+.bp-layer.bp-pinned { z-index: 35; }                                            /* over the bar and the theme control */
+.bp-box {
+  position: absolute; border: 1px dashed var(--bp-mark); border-radius: 6px;
+  background: rgba(255, 209, 102, 0.04);
+}
+.bp-leader { position: absolute; width: 0; border-left: 1px solid var(--bp-mark); }
+.bp-tag {
+  position: absolute; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 3px 9px 3px 3px; border: 1px solid var(--bp-mark); border-radius: 999px;
+  background: var(--bp-paper); color: var(--bp-mark); cursor: pointer; pointer-events: auto;
+  font: 600 0.72rem/1.2 ui-monospace, "Cascadia Code", Consolas, monospace; letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.bp-tag b {
+  display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 3px; border-radius: 999px;
+  background: var(--bp-mark); color: var(--bp-paper); font-weight: 700;
+}
+.bp-tag:hover, .bp-tag[aria-expanded="true"] { background: var(--bp-mark); color: var(--bp-paper); }
+.bp-tag:hover b, .bp-tag[aria-expanded="true"] b { background: var(--bp-paper); color: var(--bp-mark); }
+.bp-tag:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+.bp-tag[hidden], .bp-box[hidden], .bp-leader[hidden] { display: none; }
+
+/* ---------- Spec card ---------- */
+.bp-card {
+  position: fixed; z-index: 50; width: min(360px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto;
+  padding: 14px 16px 16px; border: 1px solid var(--bp-mark); border-radius: 10px;
+  background: #0b2f56; color: #e8f1ff; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  font: 0.84rem/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+.bp-card[hidden] { display: none; }
+.bp-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px dashed rgba(255, 209, 102, 0.5); }
+.bp-card-head b {
+  display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 999px;
+  background: #ffd166; color: #0b2f56; font-size: 0.8rem;
+}
+.bp-card-head h3 { flex: 1; margin: 0; font: inherit; font-size: 0.95rem; font-weight: 700; color: #ffffff; text-transform: uppercase; letter-spacing: 0.06em; }
+.bp-close { border: 0; background: none; color: #a9c4e6; font-size: 1.4rem; line-height: 1; cursor: pointer; padding: 0 2px; }
+.bp-close:hover { color: #ffffff; }
+.bp-card dl { display: grid; grid-template-columns: 3.4rem 1fr; gap: 8px 10px; margin: 0; }
+.bp-card dt { color: #ffd166; font-weight: 700; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.08em; padding-top: 2px; }
+.bp-card dd { margin: 0; }
+.bp-card dd:last-child { color: #a9c4e6; }
+/* Phones: a sheet along the bottom of the window. */
+.bp-card.sheet {
+  left: 8px; right: 8px; bottom: 8px; top: auto; width: auto; max-height: 62vh;
+}
+
+/* ---------- Title block and spec sheet ---------- */
+.bp-sheet {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 40;
+  display: flex; align-items: center; gap: 6px; padding: 5px 5px 5px 14px;
+  border: 1px solid var(--bp-mark); border-radius: 999px; background: #0b2f56; color: #e8f1ff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  font: 0.76rem/1.2 ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+.bp-title { display: flex; align-items: baseline; gap: 10px; margin-right: 6px; white-space: nowrap; }
+.bp-title b { color: #ffd166; letter-spacing: 0.16em; }
+.bp-title span { color: #a9c4e6; }
+.bp-btn {
+  padding: 5px 12px; border: 1px solid rgba(232, 241, 255, 0.4); border-radius: 999px; cursor: pointer;
+  background: transparent; color: #e8f1ff; font: inherit; font-weight: 600; white-space: nowrap;
+}
+.bp-btn:hover, .bp-btn[aria-expanded="true"] { border-color: #ffd166; color: #ffd166; }
+.bp-list {
+  position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+  width: min(380px, calc(100vw - 16px)); max-height: min(70vh, 560px); overflow: auto;
+  margin: 0; padding: 6px; list-style: none;
+  border: 1px solid var(--bp-mark); border-radius: 10px; background: #0b2f56;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.bp-list[hidden] { display: none; }
+.bp-list button {
+  display: grid; grid-template-columns: auto 1fr; column-gap: 10px; width: 100%; padding: 7px 8px;
+  border: 0; border-radius: 6px; background: none; color: #e8f1ff; font: inherit; text-align: left; cursor: pointer;
+}
+.bp-list button:hover { background: rgba(255, 209, 102, 0.12); }
+.bp-list b { grid-row: 1 / 3; color: #ffd166; }
+.bp-list small { color: #a9c4e6; font-size: 0.68rem; }
+.bp-list li.off button { opacity: 0.45; }   /* not shown at this screen size or theme */
+
+@media (max-width: 600px) {
+  .bp-tag { padding: 2px; font-size: 0.66rem; }
+  .bp-tag span { display: none; }            /* numbers only on phones; names are in the spec sheet */
+  /* Under the pull-out tab (z 30), so the tab covers it while open instead of the other way round. */
+  .bp-sheet { left: auto; right: 8px; transform: none; padding: 4px 4px 4px 12px; z-index: 29; }
+  .bp-title span { display: none; }
+  .bp-list { left: auto; right: 0; transform: none; }
+}
+
+/* Printing (the Recruiter view's Save as PDF): no tags, bars or buttons on paper. */
+@media print {
+  .bp-layer, .bp-card, .bp-sheet, .light-style { display: none !important; }
+}
