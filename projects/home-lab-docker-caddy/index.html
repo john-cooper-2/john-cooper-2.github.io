@@ -587,7 +587,7 @@ networks:
 <p><strong>Solved:</strong> the Proxmox UI loads with a trusted certificate, and it doesn't depend on any VM running on it.</p>
 
 <h2 id="security-note">Security note: open ports and reachability</h2>
-<p>Proxmox still listens on port 8006, and the Docker VM on 80 and 443. A listening port isn't a vulnerability by itself. What matters is who can reach it. My gateway doesn't forward any ports, so nothing on the internet can reach 8006. Every device on my home network can, though, and so can every device on my tailnet through the Pi's subnet route.</p>
+<p>Proxmox still listens on port 8006, and the Docker VM on 80 and 443. A listening port isn't a vulnerability by itself. What matters is who can reach it. My gateway doesn't forward any ports, so nothing on the internet can reach 8006. Every device on my home network can, though, and so can every device on my tailnet through the Pi's <a href="../home-lab-tailscale/#stage-2-reach-the-whole-house">subnet route</a>.</p>
 <p>The mitigations, in the order I plan to add them:</p>
 <ol>
 <li>Two-factor login (TOTP) on Proxmox</li>
