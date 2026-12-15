@@ -223,7 +223,7 @@
       "title": "Proxmox host and NAS",
       "short": "Proxmox + NAS",
       "summary": "Proxmox on a Dell laptop, 8 TB ZFS pool, Samba file share, snapshots and email alerts.",
-      "detail": "An old Dell 2-in-1 laptop now runs Proxmox VE with the lid closed, managed from my desk through its web page and SSH. An 8 TB WD Red Plus drive in a USB dock holds a ZFS pool, shared to my Windows PC as two network drives by a small Debian container running Samba. Automatic snapshots and email alerts protect the data. It took nine steps and 11 roadblocks.",
+      "detail": "An old Dell 2-in-1 laptop now runs Proxmox VE with the lid closed, managed from my desk through its web page and SSH. An 8 TB WD Red Plus drive in a USB dock holds a ZFS pool, shared to my Windows PC as two network drives by a small Debian container running Samba. Automatic snapshots and email alerts protect the data. It took nine steps and 11 roadblocks, plus one after it was running: my PC lost its connection to the host until I moved the USB network adapter to another port.",
       "roadblocks": [
         "The installer USB kept failing to write from a front case port. A rear motherboard port fixed it: the front ports run through a long internal cable.",
         "The internal drive was hidden behind Intel's RAID controller. Switching the BIOS to AHCI/NVMe let Linux see it.",
@@ -280,6 +280,26 @@
         "pihole"
       ],
       "writeup": "projects/home-lab-tailscale/"
+    },
+    {
+      "id": "docker-caddy",
+      "date": "Dec 2026",
+      "track": "Homelab",
+      "status": "Completed",
+      "title": "Docker host and Caddy with trusted HTTPS",
+      "short": "Docker + Caddy",
+      "summary": "A Docker VM on Proxmox, with Caddy giving every lab service a name and a trusted Let's Encrypt certificate, and no ports opened.",
+      "detail": "A Debian 13 VM on Proxmox runs Docker CE. Caddy, built with the Cloudflare DNS module, sits in front of my lab services, and Pi-hole sends each lab name to it. A Let's Encrypt wildcard certificate for the lab subdomain is issued over the DNS-01 challenge, which only needs outgoing connections. The Proxmox web UI gets its own certificate from Proxmox's ACME client, so reaching it doesn't depend on a VM running on it.",
+      "roadblocks": [
+        "The reinstalled VM had no sudo, because I had set a root password I didn't remember. I reset it from the GRUB menu, set sudo up by hand and locked root.",
+        "Building Caddy asked for a GitHub login because of a cloudfare typo. A second copy of the typo in .env left the token variable empty.",
+        "Proxmox's ACME order failed with \"invalid domain\" until I used only the 32-character Cloudflare Zone ID, without the prefix it was copied with."
+      ],
+      "needs": [
+        "proxmox-nas",
+        "pihole"
+      ],
+      "writeup": "projects/home-lab-docker-caddy/"
     },
     {
       "id": "aas",
