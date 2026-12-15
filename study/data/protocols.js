@@ -60,7 +60,7 @@
     { id: 'dns', group: 'services', name: 'DNS', full: 'Domain Name System', port: '53', transport: 'Both', tag: 'UDP/TCP 53',
       def: 'Translates names like example.com into IP addresses. DNS filters such as Pi-hole and resolvers such as Unbound do their work at this step.',
       summary: 'Turns names into IP addresses.',
-      facts: { Port: 'UDP 53 for lookups, TCP 53 for zone transfers and large answers', Records: 'A, AAAA, CNAME, MX, TXT, PTR' },
+      facts: { Port: 'UDP 53 for lookups, TCP 53 for zone transfers and large answers', Records: 'A, AAAA, CNAME, MX, NS, PTR, TXT, SOA, SRV, NAPTR, SVCB, HTTPS' },
       text: 'A device asks its resolver, which asks the root, the TLD and the domain\'s own servers, then caches the answer for its TTL. See [DNS](#dns).',
       why: 'Lookups are one small question and answer, so they use UDP. Zone transfers and answers too big for one message use TCP.' },
     { id: 'dhcp', group: 'services', name: 'DHCP', full: 'Dynamic Host Configuration Protocol', port: '67, 68', transport: 'UDP', tag: 'UDP 67/68',
