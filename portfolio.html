@@ -122,9 +122,9 @@
     .era-years { font-family: var(--mono); font-size: 0.9rem; color: var(--accent); }
     .era-note { color: var(--muted); font-size: 0.92rem; margin: 10px 0 16px; }
 
-    /* About the homelab: a lead line, then labelled rows like the facts tables in the build logs */
+    /* About the portfolio: a lead line, then labelled rows like the facts tables in the build logs */
     .lab-intro { margin: 0 0 16px; padding: 20px 22px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 8px; }
-    .lab-intro h3 {
+    .lab-intro h2 {
       margin: 0; font-family: var(--mono); font-size: 0.78rem; font-weight: 600;
       letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); scroll-margin-top: 76px;
     }
@@ -184,24 +184,25 @@
       <h1>portfolio</h1>
     </header>
 
+    <section class="lab-intro" id="about" aria-labelledby="about-title">
+      <h2 id="about-title">About the portfolio</h2>
+      <p class="lead">I want to understand computers and networking completely, like a puzzle I've solved.</p>
+      <dl>
+        <dt>What I enjoy</dt>
+        <dd>Understanding how everything around me works and interacts, and how I can control, influence or secure it.</dd>
+        <dt>How I learn</dt>
+        <dd>I learn best by understanding something well enough to teach it, so each build log explains every command, part by part. Everything in the lab gets documented here and on my resume.</dd>
+        <dt>Priorities</dt>
+        <dd>What teaches me something or gets real use comes ahead of personal convenience. Less essential services sit lower on the list.</dd>
+        <dt>Coming soon</dt>
+        <dd>Adding AWS to the lab for hands-on experience with cloud services, connected to everything I already run at home.</dd>
+      </dl>
+    </section>
+
     <!-- To add a project, copy a card into the right era (newest first). Add a new era above the others; Personal Projects stays last. -->
     <section class="era">
       <h2><span class="era-years">2026</span> Networking &amp; Cybersecurity</h2>
       <p class="era-note">Tools and labs built while studying for the Computer Networking &amp; Cyber Security A.A.S.</p>
-      <section class="lab-intro" id="homelab" aria-labelledby="homelab-title">
-        <h3 id="homelab-title">About the homelab</h3>
-        <p class="lead">I want to understand computers and networking completely, like a puzzle I've solved.</p>
-        <dl>
-          <dt>What I enjoy</dt>
-          <dd>Understanding how everything around me works and interacts, and how I can control, influence or secure it.</dd>
-          <dt>How I learn</dt>
-          <dd>I learn best by understanding something well enough to teach it, so each build log explains every command, part by part. Everything in the lab gets documented here and on my resume.</dd>
-          <dt>Priorities</dt>
-          <dd>What teaches me something or gets real use comes ahead of personal convenience. Less essential services sit lower on the list.</dd>
-          <dt>Coming soon</dt>
-          <dd>Adding AWS to the lab for hands-on experience with cloud services, connected to everything I already run at home.</dd>
-        </dl>
-      </section>
       <div class="projects">
         <div class="project" id="project-home-lab-docker-caddy">
           <h3>Home Lab: Docker + Caddy with Trusted HTTPS</h3>
