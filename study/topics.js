@@ -157,6 +157,7 @@ window.STUDY_TOPICS = (() => {
     { id: 'linux-filesystem', name: 'The Filesystem & Navigation', section: 'linux-files', exams: [L, A], format: 'cards', obj: { 'aplus-1202': ['1.9'] } },
     { id: 'linux-file-management', name: 'Managing Files', section: 'linux-files', exams: [L, A], format: 'cards', obj: { 'aplus-1202': ['1.9'] } },
     { id: 'linux-text-tools', name: 'grep, man & Text Tools', section: 'linux-files', exams: [L, A], format: 'cards', obj: { 'aplus-1202': ['1.9'] } },
+    { id: 'linux-awk', name: 'awk', section: 'linux-files', exams: [L], format: 'cards' },
 
     // Linux: Running a System
     { id: 'linux-users-groups', name: 'Users & Groups', section: 'linux-admin', exams: [L, A], format: 'cards', obj: { 'aplus-1202': ['1.9'] } },
