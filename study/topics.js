@@ -83,17 +83,17 @@ window.STUDY_TOPICS = (() => {
     { id: 'ip-address', name: 'IP Address', section: 'addressing', exams: [A, N, C], format: 'walk', drill: true, obj: { 'aplus-1201': ['2.6'], 'aplus-1202': ['1.7'], 'netplus-009': ['1.7'] } },
     { id: 'special-ip', name: 'Special IP Addresses: Where Does This Packet Go?', section: 'addressing', exams: [A, N, C], format: 'tool', obj: { 'aplus-1201': ['2.6'], 'netplus-009': ['1.7'] } },
     { id: 'static-ip', name: 'Static IP', section: 'addressing', exams: [A, N, C], format: 'walk', obj: { 'aplus-1201': ['2.6'], 'aplus-1202': ['1.7'], 'netplus-009': ['1.7', '5.3'] } },
-    { id: 'dhcp', name: 'DHCP', section: 'addressing', exams: [A, N, C], format: 'walk', obj: { 'aplus-1201': ['2.4', '2.6'], 'aplus-1202': ['1.7'], 'netplus-009': ['3.4'] } },
+    { id: 'dhcp', name: 'DHCP', section: 'addressing', exams: [A, N, C], format: 'walk', obj: { 'cloudplus-004': ['6.2'], 'aplus-1201': ['2.4', '2.6'], 'aplus-1202': ['1.7'], 'netplus-009': ['3.4'] } },
     { id: 'arp', name: 'ARP', section: 'addressing', exams: [N, C, S], format: 'walk', obj: { 'netplus-009': ['4.2', '5.5'] } },
 
     // Getting Between Networks
     { id: 'router-gateway', name: 'Router & Default Gateway', section: 'routing', exams: [A, N, C], format: 'walk', obj: { 'aplus-1201': ['2.5', '2.6'], 'netplus-009': ['1.2', '5.3'] } },
-    { id: 'routing-table', name: 'Reading a Routing Table', section: 'routing', exams: [N, C], format: 'tool', obj: { 'netplus-009': ['2.1', '5.3'] } },
+    { id: 'routing-table', name: 'Reading a Routing Table', section: 'routing', exams: [N, C], format: 'tool', obj: { 'cloudplus-004': ['1.3', '6.2'], 'netplus-009': ['2.1', '5.3'] } },
     { id: 'longest-prefix', name: 'Route Selection: Longest Prefix Match', section: 'routing', exams: [N, C], format: 'tool', obj: { 'netplus-009': ['2.1'] } },
     { id: 'admin-distance', name: 'Administrative Distance & Metrics', section: 'routing', exams: [N, C], format: 'walk', lab: true, obj: { 'netplus-009': ['2.1'] } },
-    { id: 'static-routes', name: 'Configuring Static Routes', section: 'routing', exams: [N, C], format: 'walk', lab: true, obj: { 'netplus-009': ['2.1'] } },
+    { id: 'static-routes', name: 'Configuring Static Routes', section: 'routing', exams: [N, C], format: 'walk', lab: true, obj: { 'cloudplus-004': ['1.3'], 'netplus-009': ['2.1'] } },
     { id: 'default-routes', name: 'Default Routes & the Gateway of Last Resort', section: 'routing', exams: [N, C], format: 'walk', lab: true, obj: { 'netplus-009': ['2.1', '5.3'] } },
-    { id: 'dynamic-routing', name: 'Dynamic Routing: OSPF & BGP', section: 'routing', exams: [N, C], format: 'walk', obj: { 'netplus-009': ['2.1'] } },
+    { id: 'dynamic-routing', name: 'Dynamic Routing: OSPF & BGP', section: 'routing', exams: [N, C], format: 'walk', obj: { 'cloudplus-004': ['1.3'], 'netplus-009': ['2.1'] } },
 
     // Delivering the Data
     { id: 'tcp', name: 'TCP', section: 'transport', exams: [A, N, C], format: 'walk', obj: { 'aplus-1201': ['2.1'], 'netplus-009': ['1.4'] } },
@@ -101,15 +101,15 @@ window.STUDY_TOPICS = (() => {
     { id: 'ports', name: 'Ports', section: 'transport', exams: [A, N, C, S], format: 'walk', obj: { 'aplus-1201': ['2.1'], 'netplus-009': ['1.4'], 'secplus-801': ['2.4'], 'secplus-701': ['2.2'] } },
 
     // The Apps You Use
-    { id: 'dns', name: 'DNS', section: 'apps', exams: [A, N, C, S], format: 'walk', obj: { 'aplus-1201': ['2.4'], 'netplus-009': ['3.4', '5.5'] } },
-    { id: 'http', name: 'HTTP', section: 'apps', exams: [A, N], format: 'walk', obj: { 'aplus-1201': ['2.1'], 'netplus-009': ['1.4'] } },
+    { id: 'dns', name: 'DNS', section: 'apps', exams: [A, N, C, S], format: 'walk', obj: { 'cloudplus-004': ['6.2'], 'aplus-1201': ['2.4'], 'netplus-009': ['3.4', '5.5'] } },
+    { id: 'http', name: 'HTTP', section: 'apps', exams: [A, N], format: 'walk', obj: { 'cloudplus-004': ['6.2'], 'aplus-1201': ['2.1'], 'netplus-009': ['1.4'] } },
     { id: 'https', name: 'HTTPS', section: 'apps', exams: [A, N, S], format: 'walk', obj: { 'aplus-1201': ['2.1'], 'aplus-1202': ['2.11'], 'netplus-009': ['1.4'], 'secplus-801': ['1.3', '3.2'], 'secplus-701': ['1.4', '3.2'] } },
-    { id: 'load-balancer', name: 'Load Balancer', section: 'apps', exams: [A, N, S], format: 'walk', obj: { 'aplus-1201': ['2.3'], 'netplus-009': ['1.2'], 'secplus-801': ['3.4'], 'secplus-701': ['3.4'] } },
+    { id: 'load-balancer', name: 'Load Balancer', section: 'apps', exams: [A, N, S], format: 'walk', obj: { 'cloudplus-004': ['1.3'], 'aplus-1201': ['2.3'], 'netplus-009': ['1.2'], 'secplus-801': ['3.4'], 'secplus-701': ['3.4'] } },
 
     // Keeping Traffic Safe
-    { id: 'firewall', name: 'Firewall', section: 'security', exams: [A, N, C, S], format: 'walk', obj: { 'aplus-1201': ['2.5'], 'aplus-1202': ['1.7', '2.10'], 'netplus-009': ['1.2', '4.3'], 'secplus-801': ['3.2', '4.1'], 'secplus-701': ['3.2', '4.5'] } },
-    { id: 'tls-ssl', name: 'TLS/SSL', section: 'security', exams: [N, S], format: 'walk', obj: { 'netplus-009': ['4.1'], 'secplus-801': ['1.3', '3.2'], 'secplus-701': ['1.4', '3.2'] } },
-    { id: 'vpn', name: 'VPN', section: 'security', exams: [A, N, C, S], format: 'walk', obj: { 'aplus-1201': ['2.6'], 'aplus-1202': ['4.9'], 'netplus-009': ['1.2', '3.5'], 'secplus-801': ['3.2'], 'secplus-701': ['3.2'] } },
+    { id: 'firewall', name: 'Firewall', section: 'security', exams: [A, N, C, S], format: 'walk', obj: { 'cloudplus-004': ['4.5'], 'aplus-1201': ['2.5'], 'aplus-1202': ['1.7', '2.10'], 'netplus-009': ['1.2', '4.3'], 'secplus-801': ['3.2', '4.1'], 'secplus-701': ['3.2', '4.5'] } },
+    { id: 'tls-ssl', name: 'TLS/SSL', section: 'security', exams: [N, S], format: 'walk', obj: { 'cloudplus-004': ['6.3'], 'netplus-009': ['4.1'], 'secplus-801': ['1.3', '3.2'], 'secplus-701': ['1.4', '3.2'] } },
+    { id: 'vpn', name: 'VPN', section: 'security', exams: [A, N, C, S], format: 'walk', obj: { 'cloudplus-004': ['1.3'], 'aplus-1201': ['2.6'], 'aplus-1202': ['4.9'], 'netplus-009': ['1.2', '3.5'], 'secplus-801': ['3.2'], 'secplus-701': ['3.2'] } },
 
     // Fixing What Breaks
     { id: 'ping', name: 'Ping', section: 'troubleshooting', exams: [A, N, C], format: 'walk', obj: { 'aplus-1201': ['5.5'], 'netplus-009': ['5.5'] } },
@@ -124,29 +124,29 @@ window.STUDY_TOPICS = (() => {
     { id: 'security-controls', name: 'Security Controls', section: 'sec-foundations', exams: [S], format: 'cards', obj: { 'secplus-801': ['1.1'], 'secplus-701': ['1.1'] } },
     { id: 'cryptography', name: 'Cryptography', section: 'sec-foundations', exams: [S], format: 'cards', obj: { 'secplus-801': ['1.3'], 'secplus-701': ['1.4'] } },
     { id: 'pki-certificates', name: 'PKI & Certificates', section: 'sec-foundations', exams: [A, N, S], format: 'cards', obj: { 'aplus-1202': ['2.11'], 'netplus-009': ['4.1'], 'secplus-801': ['1.3'], 'secplus-701': ['1.4'] } },
-    { id: 'identity-access', name: 'Identity & Access Management', section: 'sec-foundations', exams: [A, S], format: 'cards', obj: { 'aplus-1202': ['2.1'], 'netplus-009': ['4.1'], 'secplus-801': ['4.5'], 'secplus-701': ['4.6'] } },
+    { id: 'identity-access', name: 'Identity & Access Management', section: 'sec-foundations', exams: [A, S], format: 'cards', obj: { 'cloudplus-004': ['4.3'], 'aplus-1202': ['2.1'], 'netplus-009': ['4.1'], 'secplus-801': ['4.5'], 'secplus-701': ['4.6'] } },
 
     // Threats & Attacks
     { id: 'threat-actors', name: 'Threat Actors & Vectors', section: 'sec-threats', exams: [S], format: 'cards', obj: { 'secplus-801': ['2.2'], 'secplus-701': ['2.1'] } },
     { id: 'social-engineering', name: 'Social Engineering', section: 'sec-threats', exams: [A, S], format: 'cards', obj: { 'aplus-1202': ['2.5'], 'netplus-009': ['4.2'], 'secplus-801': ['2.3', '2.5', '5.6'], 'secplus-701': ['2.2', '5.6'] } },
     { id: 'malware', name: 'Malware', section: 'sec-threats', exams: [A, S], format: 'cards', obj: { 'aplus-1202': ['2.4', '2.6'], 'secplus-801': ['2.5'], 'secplus-701': ['2.4'] } },
-    { id: 'network-attacks', name: 'Network Attacks', section: 'sec-threats', exams: [A, N, S], format: 'cards', obj: { 'aplus-1202': ['2.5'], 'netplus-009': ['4.2'], 'secplus-801': ['2.5'], 'secplus-701': ['2.4'] } },
+    { id: 'network-attacks', name: 'Network Attacks', section: 'sec-threats', exams: [A, N, S], format: 'cards', obj: { 'cloudplus-004': ['4.6'], 'aplus-1202': ['2.5'], 'netplus-009': ['4.2'], 'secplus-801': ['2.5'], 'secplus-701': ['2.4'] } },
     { id: 'application-attacks', name: 'Application & Password Attacks', section: 'sec-threats', exams: [A, S], format: 'cards', obj: { 'aplus-1202': ['2.5'], 'secplus-801': ['2.5'], 'secplus-701': ['2.3', '2.4'] } },
     { id: 'ai-security', name: 'AI Threats & Security', section: 'sec-threats', exams: [A, S], format: 'cards', obj: { 'aplus-1202': ['4.10'], 'secplus-801': ['2.6'] } },
 
     // Security Architecture
-    { id: 'security-architecture', name: 'Secure Architecture & Cloud', section: 'sec-architecture', exams: [N, S], format: 'cards', obj: { 'netplus-009': ['1.3', '1.8'], 'secplus-801': ['3.1', '3.2'], 'secplus-701': ['3.1', '3.2'] } },
-    { id: 'resilience-recovery', name: 'Resilience, Backups & Recovery', section: 'sec-architecture', exams: [A, N, S], format: 'cards', obj: { 'aplus-1202': ['4.3'], 'netplus-009': ['3.3'], 'secplus-801': ['3.4'], 'secplus-701': ['3.4'] } },
-    { id: 'hardening', name: 'Hardening Devices & Data', section: 'sec-architecture', exams: [A, S], format: 'cards', obj: { 'aplus-1202': ['2.7'], 'netplus-009': ['4.3'], 'secplus-801': ['3.3', '4.1', '4.2'], 'secplus-701': ['2.5', '3.3', '4.1', '4.2'] } },
+    { id: 'security-architecture', name: 'Secure Architecture & Cloud', section: 'sec-architecture', exams: [N, S], format: 'cards', obj: { 'cloudplus-004': ['1.1', '2.1'], 'netplus-009': ['1.3', '1.8'], 'secplus-801': ['3.1', '3.2'], 'secplus-701': ['3.1', '3.2'] } },
+    { id: 'resilience-recovery', name: 'Resilience, Backups & Recovery', section: 'sec-architecture', exams: [A, N, S], format: 'cards', obj: { 'cloudplus-004': ['1.2', '3.3'], 'aplus-1202': ['4.3'], 'netplus-009': ['3.3'], 'secplus-801': ['3.4'], 'secplus-701': ['3.4'] } },
+    { id: 'hardening', name: 'Hardening Devices & Data', section: 'sec-architecture', exams: [A, S], format: 'cards', obj: { 'cloudplus-004': ['4.4'], 'aplus-1202': ['2.7'], 'netplus-009': ['4.3'], 'secplus-801': ['3.3', '4.1', '4.2'], 'secplus-701': ['2.5', '3.3', '4.1', '4.2'] } },
 
     // Security Operations
-    { id: 'vulnerability-management', name: 'Vulnerability Management', section: 'sec-operations', exams: [S], format: 'cards', obj: { 'secplus-801': ['2.4', '4.3'], 'secplus-701': ['2.3', '4.3'] } },
-    { id: 'security-operations', name: 'Monitoring & Security Tools', section: 'sec-operations', exams: [N, S], format: 'cards', obj: { 'netplus-009': ['3.2'], 'secplus-801': ['4.1', '4.4', '4.6'], 'secplus-701': ['4.4', '4.5', '4.7'] } },
+    { id: 'vulnerability-management', name: 'Vulnerability Management', section: 'sec-operations', exams: [S], format: 'cards', obj: { 'cloudplus-004': ['4.1'], 'secplus-801': ['2.4', '4.3'], 'secplus-701': ['2.3', '4.3'] } },
+    { id: 'security-operations', name: 'Monitoring & Security Tools', section: 'sec-operations', exams: [N, S], format: 'cards', obj: { 'cloudplus-004': ['3.1', '4.6'], 'netplus-009': ['3.2'], 'secplus-801': ['4.1', '4.4', '4.6'], 'secplus-701': ['4.4', '4.5', '4.7'] } },
     { id: 'incident-response', name: 'Incident Response & Forensics', section: 'sec-operations', exams: [A, S], format: 'cards', obj: { 'aplus-1202': ['4.6'], 'secplus-801': ['4.7', '4.8'], 'secplus-701': ['4.8', '4.9'] } },
 
     // Governance & Risk
     { id: 'governance-risk', name: 'Governance & Risk Management', section: 'sec-governance', exams: [S], format: 'cards', obj: { 'secplus-801': ['5.1', '5.2', '5.6'], 'secplus-701': ['5.1', '5.2', '5.6'] } },
-    { id: 'compliance-privacy', name: 'Compliance, Privacy & Third Parties', section: 'sec-governance', exams: [A, S], format: 'cards', obj: { 'aplus-1202': ['4.6'], 'secplus-801': ['5.3', '5.4', '5.5'], 'secplus-701': ['5.3', '5.4', '5.5'] } },
+    { id: 'compliance-privacy', name: 'Compliance, Privacy & Third Parties', section: 'sec-governance', exams: [A, S], format: 'cards', obj: { 'cloudplus-004': ['4.2'], 'aplus-1202': ['4.6'], 'secplus-801': ['5.3', '5.4', '5.5'], 'secplus-701': ['5.3', '5.4', '5.5'] } },
 
     // Linux: The System
     { id: 'linux-architecture', name: 'Kernel, Shells & Terminals', section: 'linux-system', exams: [L, A], format: 'cards', obj: { 'aplus-1202': ['1.9'] } },
@@ -162,7 +162,7 @@ window.STUDY_TOPICS = (() => {
     { id: 'linux-users-groups', name: 'Users & Groups', section: 'linux-admin', exams: [L, A], format: 'cards', obj: { 'aplus-1202': ['1.9'] } },
     { id: 'linux-permissions', name: 'Permissions & Ownership', section: 'linux-admin', exams: [L, A, S], format: 'cards', obj: { 'aplus-1202': ['1.9'], 'secplus-801': ['4.5'], 'secplus-701': ['4.6'] } },
     { id: 'linux-networking', name: 'Networking Commands', section: 'linux-admin', exams: [L, A, N], format: 'cards', obj: { 'aplus-1202': ['1.9'], 'netplus-009': ['5.5'] } },
-    { id: 'linux-shell-scripting', name: 'Shell Scripting & Scheduling', section: 'linux-admin', exams: [L], format: 'cards' },
+    { id: 'linux-shell-scripting', name: 'Shell Scripting & Scheduling', section: 'linux-admin', exams: [L], format: 'cards', obj: { 'cloudplus-004': ['2.4'] } },
   ];
 })();
 
