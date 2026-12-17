@@ -494,6 +494,18 @@
         }
         byDomain.appendChild(ul);
         panel.append(byObj, byDomain);
+        if (track.samples) {
+          const official = el('section', 'obj-mode');
+          official.appendChild(el('h3', null, 'CompTIA\'s own samples'));
+          const p = el('p');
+          const a = el('a', null, `${track.name} ${track.code} practice questions on comptia.org`);
+          a.href = track.samples;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          p.append('Every question here is written for this site. For questions from CompTIA itself, see its official ', a, '.');
+          official.appendChild(p);
+          panel.appendChild(official);
+        }
 
         if (!course) {
           const mock = el('section', 'obj-mode');
