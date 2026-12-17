@@ -8,12 +8,14 @@
 //   exam      the STUDY_EXAMS id it belongs to, so topics tagged for the exam still match
 //   name, code, version   e.g. 'Security+', 'SY0-801', 'V8'
 //   note      optional: shown under the track's name (which version is current, and so on)
+//   samples   optional: CompTIA's official sample questions page, linked from the practice page
 //   kind      'course' for a track with no exam (Cloud Essentials): topic areas instead of weighted
 //             domains, and no mock exam
 //   domains   [{ n: '1.0', name, weight (percent of the exam), objectives: [[number, title], ...] }]
 window.STUDY_TRACKS = [
   {
     id: 'aplus-1201', exam: 'aplus', name: 'A+ Core 1', code: '220-1201', version: 'V15',
+    samples: 'https://www.comptia.org/en-us/certifications/a/core-1-v15/practice-questions/',
     domains: [
       { n: '1.0', name: 'Mobile Devices', weight: 13, objectives: [
         ['1.1', 'Given a scenario, monitor mobile device hardware and use appropriate replacement techniques'],
@@ -56,6 +58,7 @@ window.STUDY_TRACKS = [
   },
   {
     id: 'aplus-1202', exam: 'aplus', name: 'A+ Core 2', code: '220-1202', version: 'V15',
+    samples: 'https://www.comptia.org/en-us/certifications/a/core-2-v15/practice-questions/',
     domains: [
       { n: '1.0', name: 'Operating Systems', weight: 28, objectives: [
         ['1.1', 'Explain common operating system (OS) types and their purposes'],
@@ -105,6 +108,7 @@ window.STUDY_TRACKS = [
   },
   {
     id: 'netplus-009', exam: 'netplus', name: 'Network+', code: 'N10-009', version: 'V9',
+    samples: 'https://www.comptia.org/en-us/certifications/network/practice-questions/',
     domains: [
       { n: '1.0', name: 'Networking Concepts', weight: 23, objectives: [
         ['1.1', 'Explain concepts related to the Open Systems Interconnection (OSI) reference model'],
@@ -188,6 +192,7 @@ window.STUDY_TRACKS = [
   },
   {
     id: 'secplus-701', exam: 'secplus', name: 'Security+', code: 'SY0-701', version: 'V7',
+    samples: 'https://www.comptia.org/en-us/certifications/security/v7/practice-questions/',
     note: 'Retiring version',
     domains: [
       { n: '1.0', name: 'General Security Concepts', weight: 12, objectives: [
