@@ -316,6 +316,16 @@
   function drawTrackSidebar(track, active) {
     const q = filters.q.trim().toLowerCase();
     const listed = new Set();
+    // First row: the track's practice page (by domain, and the mock exam).
+    const practiceRow = el('li', 'track-practice');
+    const pa = el('a', 'objective track-practice-link');
+    pa.href = `#${track.id}/practice`;
+    pa.append(el('span', 'objective-title', 'Practice'),
+      el('span', 'track-practice-sub', track.kind === 'course' ? 'Questions by area' : 'By domain, or a weighted mock exam'));
+    if (objectiveShowing && objectiveShowing.track === track.id && /^(practice|mock)/.test(objectiveShowing.n)) pa.setAttribute('aria-current', 'page');
+    pa.addEventListener('click', closeTopicsMenu);
+    practiceRow.appendChild(pa);
+    els.list.appendChild(practiceRow);
     for (const domain of track.domains) {
       const rows = [];
       for (const [n, title] of domain.objectives) {
@@ -441,7 +451,7 @@
   }
 
   // A track's write-ups and questions (study/data/track-<id>.js), loaded the same way.
-  function loadTrack(id) {
+  function loadTrackFile(id) {
     if (window.STUDY_TRACK_DATA[id]) return Promise.resolve(window.STUDY_TRACK_DATA[id]);
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
@@ -452,6 +462,35 @@
       script.onerror = () => reject(new Error(`Couldn't load ${script.src}`));
       document.head.appendChild(script);
     });
+  }
+
+  // Loads a track's data and fills in any objective that borrows from another track's objective
+  // (see "from" in objectives.js), so callers always get complete notes and questions. Borrowed
+  // notes and questions come first, then the objective's own. Caveats are never borrowed, because
+  // they're usually about one exam version.
+  async function loadTrack(id) {
+    const data = await loadTrackFile(id);
+    if (data.resolved) return data;
+    const entries = Object.values(data.objectives || {});
+    const needed = new Set(entries.flatMap((e) => (e.from || []).map((f) => f.track)));
+    needed.delete(id);
+    await Promise.all([...needed].map(loadTrackFile));
+    for (const entry of entries) {
+      if (!entry.from) continue;
+      const notes = [], questions = [];
+      for (const f of entry.from) {
+        const src = ((window.STUDY_TRACK_DATA[f.track] || {}).objectives || {})[f.n];
+        if (!src) continue;
+        const pick = (list, want, key) => (want === false ? [] : want && want !== true
+          ? list.filter((x) => want.includes(x[key])) : list);
+        notes.push(...pick(src.notes || [], f.notes, 'title'));
+        questions.push(...pick(src.questions || [], f.questions, 'id'));
+      }
+      entry.notes = notes.concat(entry.notes || []);
+      entry.questions = questions.concat(entry.questions || []);
+    }
+    data.resolved = true;
+    return data;
   }
 
   let mode = 'learn';
@@ -1128,7 +1167,7 @@
 
   function showObjective(trackId, n) {
     const track = trackOf(trackId);
-    if (!objectives || !track || !window.StudyObjectives.locate(track, n)) return false;
+    if (!objectives || !track || !window.StudyObjectives.isPage(track, n)) return false;
     hideExam();
     if (!objectiveShowing) {
       setFocus(false);
@@ -1144,7 +1183,9 @@
       saved.set(FILTER_KEY, filters);
       showFilters();
     }
-    const title = track.kind === 'course' ? `${track.name}: area ${n}` : `${track.name} ${track.version} ${n}`;
+    const page = n === 'practice' ? 'practice' : n === 'mock' ? 'mock exam' : n.startsWith('practice/') ? `domain ${n.slice(9)} practice` : null;
+    const title = page ? `${track.name} ${track.version} ${page}`
+      : track.kind === 'course' ? `${track.name}: area ${n}` : `${track.name} ${track.version} ${n}`;
     els.topicsCurrent.textContent = title;
     document.title = `${title} · Study · John Cooper II`;
     closeTopicsMenu();
@@ -1170,11 +1211,12 @@
 
   // ---------- 11. Start ----------
   // Opens the topic named in the address (study.html#firewall), the exam (study.html#exam), an
-  // objective (study.html#secplus-801/1.1), or the first topic.
+  // objective (study.html#secplus-801/1.1), a track's practice page (study.html#secplus-801/practice,
+  // .../practice/2, .../mock), or the first topic.
   function route() {
     const id = location.hash.slice(1);
     if (id === 'exam' && exam) { showExam(); return; }
-    const obj = id.match(/^([\w-]+)\/(\d+(?:\.\d+)?)$/);
+    const obj = id.match(/^([\w-]+)\/(\d+(?:\.\d+)?|practice(?:\/\d+)?|mock)$/);
     if (obj && showObjective(obj[1], obj[2])) return;
     if (objectiveShowing && current && id === current.id) { hideObjective(); return; }
     if (!current || id !== current.id) openTopic(id);
