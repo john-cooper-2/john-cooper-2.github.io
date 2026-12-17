@@ -69,6 +69,7 @@
     gotIt: $('got-it'),
     improve: $('improve'),
     examPanel: $('exam-panel'),
+    objectivePanel: $('objective-panel'),
     examEntry: $('exam-entry'),
     examEntryStatus: $('exam-entry-status'),
     examReturn: $('exam-return'),
@@ -135,6 +136,7 @@
   let current = null; // the topic entry being shown
   let data = null;    // its loaded data
   let examShowing = false; // the practice exam is on screen in place of the window (section 11)
+  let objectiveShowing = null; // { track, n }: an objective page is on screen in place of the window (section 10b)
 
   // Which sections are open. The section holding the chosen topic is opened when the topic is
   // opened; the visitor can open and close any section after that.
@@ -176,11 +178,23 @@
   const filters = Object.assign({}, NO_FILTER, saved.get(FILTER_KEY, {}));
   const EXAMS = window.STUDY_EXAMS || [];
   const FORMATS = window.STUDY_FORMATS || [];
-  const filtering = () => !!(filters.q.trim() || filters.exam || filters.section || filters.format || filters.hideKnown || filters.onlyImprove);
+  // The exam filter lists the CompTIA tracks (tracks.js), then the other exams topics are tagged with
+  // (CCNA, Linux). Picking a track shows the sidebar as that track's domains and objectives.
+  const TRACKS = window.STUDY_TRACKS || [];
+  const trackOf = (id) => TRACKS.find((t) => t.id === id) || null;
+  const objOf = (topic, track) => (topic.obj || {})[track.id] || [];
+  // Filters saved before the tracks existed named the exam alone; they open its current version.
+  const LEGACY_EXAM = { aplus: 'aplus-1201', netplus: 'netplus-009', secplus: 'secplus-801' };
+  if (LEGACY_EXAM[filters.exam]) filters.exam = LEGACY_EXAM[filters.exam];
+  // In a track, the section filter doesn't apply: domains take the sections' place.
+  const filtering = () => !!(filters.q.trim() || (filters.exam && !trackOf(filters.exam)) || (filters.section && !trackOf(filters.exam))
+    || filters.format || filters.hideKnown || filters.onlyImprove);
 
   function matches(topic) {
-    if (filters.exam && !(topic.exams || []).includes(filters.exam)) return false;
-    if (filters.section && topic.section !== filters.section) return false;
+    const track = trackOf(filters.exam);
+    if (track) { if (!objOf(topic, track).length) return false; }
+    else if (filters.exam && !(topic.exams || []).includes(filters.exam)) return false;
+    if (filters.section && !track && topic.section !== filters.section) return false;
     if (filters.format === 'lab' ? !topic.lab : filters.format === 'drill' ? !topic.drill
       : filters.format && topic.format !== filters.format) return false;
     if (filters.hideKnown && known.has(topic.id)) return false;
@@ -204,7 +218,24 @@
       select.appendChild(opt);
     }
   }
-  fillSelect(els.filterExam, 'All exams', EXAMS.map((x) => ({ id: x.id, name: x.short })));
+  // The exam list: All topics, the CompTIA tracks, then the other exams.
+  els.filterExam.replaceChildren(el('option', null, 'All topics'));
+  els.filterExam.firstChild.value = '';
+  const comptia = el('optgroup');
+  comptia.label = 'CompTIA, by objective';
+  for (const t of TRACKS) {
+    const o = el('option', null, t.kind === 'course' ? `${t.name} (${t.version})` : `${t.name} ${t.version} (${t.code})`);
+    o.value = t.id;
+    comptia.appendChild(o);
+  }
+  const others = el('optgroup');
+  others.label = 'Other';
+  for (const x of EXAMS.filter((x) => !TRACKS.some((t) => t.exam === x.id))) {
+    const o = el('option', null, x.short);
+    o.value = x.id;
+    others.appendChild(o);
+  }
+  els.filterExam.append(comptia, others);
   fillSelect(els.filterSection, 'All sections', SECTIONS);
   fillSelect(els.filterFormat, 'Any format', FORMATS);
 
@@ -212,6 +243,7 @@
     els.filterQ.value = filters.q;
     els.filterExam.value = filters.exam;
     els.filterSection.value = filters.section;
+    els.filterSection.disabled = !!trackOf(filters.exam);
     els.filterFormat.value = filters.format;
     els.filterHideKnown.checked = filters.hideKnown;
     els.filterOnlyImprove.checked = filters.onlyImprove;
@@ -223,6 +255,7 @@
     filters.format = els.filterFormat.value;
     filters.hideKnown = els.filterHideKnown.checked;
     filters.onlyImprove = els.filterOnlyImprove.checked;
+    els.filterSection.disabled = !!trackOf(filters.exam);
     saved.set(FILTER_KEY, filters);
     drawSidebar();
   }
@@ -243,82 +276,131 @@
   function drawSidebar() {
     els.list.replaceChildren();
     const active = filtering();
+    const track = trackOf(filters.exam);
+    const shown = track ? drawTrackSidebar(track, active) : drawSectionSidebar(active);
+    const total = TOPICS.filter(isReady).length;
+    els.count.textContent = track ? `${track.domains.reduce((n, d) => n + d.objectives.length, 0)} ${track.kind === 'course' ? 'areas' : 'objectives'}` : `${total} topics`;
+    els.filterCount.textContent = !active ? '' : shown ? `Showing ${shown} of ${total} topics` : 'No topics match these filters';
+    els.filterClear.hidden = !active && !filters.exam;
+    drawExamEntry();
+  }
+
+  // A collapsible group in the sidebar (a section, or a track's domain), with its header button.
+  function sidebarGroup(key, title, countText, open) {
+    const group = el('li', 'section');
+    const heading = el('h3', 'section-heading');
+    const toggle = el('button', 'section-toggle');
+    toggle.type = 'button';
+    const listId = `group-${key.replace(/[^\w-]/g, '-')}`;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-controls', listId);
+    toggle.append(el('span', 'section-name', title), el('span', 'section-count', countText), chevron());
+    heading.appendChild(toggle);
+    const list = el('ul', 'section-topics');
+    list.id = listId;
+    list.hidden = !open;
+    toggle.addEventListener('click', () => {
+      const nowOpen = toggle.getAttribute('aria-expanded') !== 'true';
+      if (nowOpen) openSections.add(key); else openSections.delete(key);
+      toggle.setAttribute('aria-expanded', String(nowOpen));
+      list.hidden = !nowOpen;
+    });
+    group.append(heading, list);
+    els.list.appendChild(group);
+    return list;
+  }
+
+  // A track: one group per domain (with its weight), listing its objectives, each with the topics
+  // tagged to it. An objective shows while filtering if its title matches the search or a topic under
+  // it matches the filters. Returns how many topics are listed (a shared topic counts once).
+  function drawTrackSidebar(track, active) {
+    const q = filters.q.trim().toLowerCase();
+    const listed = new Set();
+    for (const domain of track.domains) {
+      const rows = [];
+      for (const [n, title] of domain.objectives) {
+        const topics = TOPICS.filter((t) => objOf(t, track).includes(n) && matches(t));
+        const titleHit = q && q.split(/\s+/).every((w) => `${n} ${title}`.toLowerCase().includes(w));
+        if (active && !topics.length && !titleHit) continue;
+        rows.push({ n, title, topics });
+      }
+      if (!rows.length) continue;
+      const key = `${track.id}/${domain.n}`;
+      const here = objectiveShowing && objectiveShowing.track === track.id
+        && domain.objectives.some(([n]) => n === objectiveShowing.n);
+      if (here) openSections.add(key);
+      const name = track.kind === 'course' ? `${domain.n}. ${domain.name}` : `${domain.n} ${domain.name}`;
+      const count = domain.weight ? `${domain.weight}% · ${domain.objectives.length} objectives` : 'Topic area';
+      const list = sidebarGroup(key, name, count, active || openSections.has(key));
+      for (const row of rows) {
+        const li = el('li', 'objective-row');
+        const a = el('a', 'objective');
+        a.href = `#${track.id}/${row.n}`;
+        if (track.kind !== 'course') a.appendChild(el('span', 'objective-num', row.n));
+        a.appendChild(el('span', 'objective-title', track.kind === 'course' ? 'Overview and practice' : row.title));
+        if (objectiveShowing && objectiveShowing.track === track.id && objectiveShowing.n === row.n) a.setAttribute('aria-current', 'page');
+        a.addEventListener('click', closeTopicsMenu);
+        li.appendChild(a);
+        if (row.topics.length) {
+          const sub = el('ul', 'objective-topics');
+          for (const t of row.topics) { sub.appendChild(topicRow(t)); listed.add(t.id); }
+          li.appendChild(sub);
+        }
+        list.appendChild(li);
+      }
+    }
+    return listed.size;
+  }
+
+  // All topics: one group per section.
+  function drawSectionSidebar(active) {
     let shown = 0;
     for (const sec of SECTIONS) {
       const topics = TOPICS.filter((t) => t.section === sec.id && matches(t));
       if (!topics.length) continue;
       shown += topics.length;
-      const open = active || openSections.has(sec.id);
-      const listId = `section-${sec.id}-topics`;
-
-      // The section header: a button that opens and closes it.
-      const group = el('li', 'section');
-      const heading = el('h3', 'section-heading');
-      const toggle = el('button', 'section-toggle');
-      toggle.type = 'button';
-      toggle.setAttribute('aria-expanded', String(open));
-      toggle.setAttribute('aria-controls', listId);
       const all = TOPICS.filter((t) => t.section === sec.id).length;
       const count = active && topics.length < all ? `${topics.length} of ${all} topics` : `${all} topic${all === 1 ? '' : 's'}`;
-      toggle.append(
-        el('span', 'section-name', sec.name),
-        el('span', 'section-count', count),
-        chevron(),
-      );
-      heading.appendChild(toggle);
-
-      const list = el('ul', 'section-topics');
-      list.id = listId;
-      list.hidden = !open;
-      toggle.addEventListener('click', () => {
-        const nowOpen = toggle.getAttribute('aria-expanded') !== 'true';
-        if (nowOpen) openSections.add(sec.id); else openSections.delete(sec.id);
-        toggle.setAttribute('aria-expanded', String(nowOpen));
-        list.hidden = !nowOpen;
-      });
-
-      for (const topic of topics) {
-        const li = el('li', 'topic-row' + (known.has(topic.id) ? ' is-known' : ''));
-        const name = el('span', 'topic-name', topic.name);
-        let item;
-        if (isReady(topic)) {
-          item = el('button', 'topic');
-          item.type = 'button';
-          item.appendChild(name);
-          if (flagged.has(topic.id)) {
-            const flag = el('span', 'topic-flag', '⚑');
-            flag.title = 'Flagged "Improve"';
-            flag.setAttribute('aria-label', 'flagged to improve');
-            item.appendChild(flag);
-          }
-          if (current && current.id === topic.id && !examShowing) item.setAttribute('aria-current', 'true');
-          item.addEventListener('click', () => { openTopic(topic.id); closeTopicsMenu(); });
-        } else {
-          item = el('div', 'topic is-soon');
-          item.setAttribute('aria-disabled', 'true');
-          item.append(name, el('span', 'topic-tag', 'Coming soon'));
-        }
-        li.appendChild(item);
-        if (isReady(topic)) {
-          // The visitor's own "Got it" tick, beside the topic (not inside its button).
-          const box = el('input', 'topic-known');
-          box.type = 'checkbox';
-          box.checked = known.has(topic.id);
-          box.title = box.checked ? 'Marked "Got it". Untick to clear.' : 'Mark "Got it"';
-          box.setAttribute('aria-label', `Got it: ${topic.name}`);
-          box.addEventListener('change', () => setKnown(topic.id, box.checked));
-          li.appendChild(box);
-        }
-        list.appendChild(li);
-      }
-      group.append(heading, list);
-      els.list.appendChild(group);
+      const list = sidebarGroup(sec.id, sec.name, count, active || openSections.has(sec.id));
+      for (const topic of topics) list.appendChild(topicRow(topic));
     }
-    const total = TOPICS.filter(isReady).length;
-    els.count.textContent = `${total} topics`;
-    els.filterCount.textContent = !active ? '' : shown ? `Showing ${shown} of ${total} topics` : 'No topics match these filters';
-    els.filterClear.hidden = !active;
-    drawExamEntry();
+    return shown;
+  }
+
+  // One topic in the sidebar: its button (or "Coming soon"), and the visitor's "Got it" tick.
+  function topicRow(topic) {
+    const li = el('li', 'topic-row' + (known.has(topic.id) ? ' is-known' : ''));
+    const name = el('span', 'topic-name', topic.name);
+    let item;
+    if (isReady(topic)) {
+      item = el('button', 'topic');
+      item.type = 'button';
+      item.appendChild(name);
+      if (flagged.has(topic.id)) {
+        const flag = el('span', 'topic-flag', '⚑');
+        flag.title = 'Flagged "Improve"';
+        flag.setAttribute('aria-label', 'flagged to improve');
+        item.appendChild(flag);
+      }
+      if (current && current.id === topic.id && !examShowing && !objectiveShowing) item.setAttribute('aria-current', 'true');
+      item.addEventListener('click', () => { openTopic(topic.id); closeTopicsMenu(); });
+    } else {
+      item = el('div', 'topic is-soon');
+      item.setAttribute('aria-disabled', 'true');
+      item.append(name, el('span', 'topic-tag', 'Coming soon'));
+    }
+    li.appendChild(item);
+    if (isReady(topic)) {
+      // The visitor's own "Got it" tick, beside the topic (not inside its button).
+      const box = el('input', 'topic-known');
+      box.type = 'checkbox';
+      box.checked = known.has(topic.id);
+      box.title = box.checked ? 'Marked "Got it". Untick to clear.' : 'Mark "Got it"';
+      box.setAttribute('aria-label', `Got it: ${topic.name}`);
+      box.addEventListener('change', () => setKnown(topic.id, box.checked));
+      li.appendChild(box);
+    }
+    return li;
   }
 
   // The small arrow on a section header; it turns when the section opens.
@@ -358,11 +440,26 @@
     });
   }
 
+  // A track's write-ups and questions (study/data/track-<id>.js), loaded the same way.
+  function loadTrack(id) {
+    if (window.STUDY_TRACK_DATA[id]) return Promise.resolve(window.STUDY_TRACK_DATA[id]);
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = `study/data/track-${id}.js`;
+      script.onload = () => (window.STUDY_TRACK_DATA[id]
+        ? resolve(window.STUDY_TRACK_DATA[id])
+        : reject(new Error(`${script.src} loaded but didn't call StudyData.addTrack with id "${id}"`)));
+      script.onerror = () => reject(new Error(`Couldn't load ${script.src}`));
+      document.head.appendChild(script);
+    });
+  }
+
   let mode = 'learn';
 
   async function openTopic(id) {
     const topic = TOPICS.find((t) => t.id === id && isReady(t)) || TOPICS.find(isReady);
     hideExam();
+    hideObjective();
     if (!current || current.id !== topic.id) setLock(lockAll ? 'all' : 'off'); // a topic lock ends with the topic
     current = topic;
     openSections.add(topic.section); // make sure the chosen topic's section is open
@@ -931,9 +1028,12 @@
   //   kind  'tips' styles it as memory aids, so it isn't mistaken for facts
   // learn.caveats: ['...'], shown as "Good to know" notes: simplifications and places where sources differ.
   function drawLesson() {
-    els.lesson.replaceChildren();
-    const learn = data.learn;
-    for (const note of learn.notes || []) {
+    renderNotes(els.lesson, data.learn.notes || [], data.learn.caveats || []);
+  }
+  // Fills a container with notes and "Good to know" caveats. Also used by objective pages.
+  function renderNotes(container, notes, caveats) {
+    container.replaceChildren();
+    for (const note of notes) {
       const section = el('section', 'note' + (note.block || note.wide ? ' note-wide' : '') + (note.kind ? ` note-${note.kind}` : ''));
       section.appendChild(el('h3', null, note.title));
       for (const p of [].concat(note.text || [])) section.appendChild(el('p')).appendChild(rich(p));
@@ -943,15 +1043,15 @@
         section.appendChild(ul);
       }
       if (note.block) section.appendChild(window.StudyBlocks.render(note.block));
-      els.lesson.appendChild(section);
+      container.appendChild(section);
     }
-    if (learn.caveats && learn.caveats.length) {
+    if (caveats.length) {
       const section = el('section', 'note note-caveat');
       section.appendChild(el('h3', null, 'Good to know'));
       const ul = el('ul');
-      for (const item of learn.caveats) ul.appendChild(el('li')).appendChild(rich(item));
+      for (const item of caveats) ul.appendChild(el('li')).appendChild(rich(item));
       section.appendChild(ul);
-      els.lesson.appendChild(section);
+      container.appendChild(section);
     }
   }
 
@@ -981,6 +1081,7 @@
 
   function showExam() {
     if (!exam) return;
+    hideObjective();
     if (!examShowing) {
       examShowing = true;
       setFocus(false);
@@ -1013,11 +1114,69 @@
     window.dispatchEvent(new Event('resize'));
   }
 
+  // ---------- 10b. Objective pages ----------
+  // study.html#secplus-801/1.1 shows one CompTIA objective (objectives.js) in place of the window.
+  // Opening one also picks its track in the exam filter, so the sidebar shows where it sits.
+  const objectives = window.StudyObjectives ? window.StudyObjectives.create(els.objectivePanel, {
+    tracks: TRACKS,
+    topics: TOPICS.filter(isReady),
+    loadTrack,
+    rich,
+    renderNotes,
+    goTopic: (id) => { location.hash = id; },
+  }) : null;
+
+  function showObjective(trackId, n) {
+    const track = trackOf(trackId);
+    if (!objectives || !track || !window.StudyObjectives.locate(track, n)) return false;
+    hideExam();
+    if (!objectiveShowing) {
+      setFocus(false);
+      stopPlay();
+      hidePopup();
+      closeDrawer();
+      els.window.hidden = true;
+      els.objectivePanel.hidden = false;
+    }
+    objectiveShowing = { track: trackId, n };
+    if (filters.exam !== trackId) {
+      filters.exam = trackId;
+      saved.set(FILTER_KEY, filters);
+      showFilters();
+    }
+    const title = track.kind === 'course' ? `${track.name}: area ${n}` : `${track.name} ${track.version} ${n}`;
+    els.topicsCurrent.textContent = title;
+    document.title = `${title} · Study · John Cooper II`;
+    closeTopicsMenu();
+    drawSidebar();
+    objectives.show(trackId, n);
+    els.objectivePanel.scrollIntoView({ block: 'start' });
+    return true;
+  }
+
+  function hideObjective() {
+    if (!objectiveShowing) return;
+    objectiveShowing = null;
+    objectives.hide();
+    els.objectivePanel.hidden = true;
+    els.window.hidden = false;
+    if (current) {
+      els.topicsCurrent.textContent = current.name;
+      document.title = `${current.name} · Study · John Cooper II`;
+    }
+    drawSidebar();
+    window.dispatchEvent(new Event('resize'));
+  }
+
   // ---------- 11. Start ----------
-  // Opens the topic named in the address (study.html#firewall), the exam (study.html#exam), or the first topic.
+  // Opens the topic named in the address (study.html#firewall), the exam (study.html#exam), an
+  // objective (study.html#secplus-801/1.1), or the first topic.
   function route() {
     const id = location.hash.slice(1);
     if (id === 'exam' && exam) { showExam(); return; }
+    const obj = id.match(/^([\w-]+)\/(\d+(?:\.\d+)?)$/);
+    if (obj && showObjective(obj[1], obj[2])) return;
+    if (objectiveShowing && current && id === current.id) { hideObjective(); return; }
     if (!current || id !== current.id) openTopic(id);
     else hideExam(); // back from the exam to the topic that was already open
   }
