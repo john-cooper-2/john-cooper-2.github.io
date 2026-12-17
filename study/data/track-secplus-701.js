@@ -299,7 +299,7 @@
       },
 
       '2.5': {
-        from: [from('4.1', ['Reduce and contain'])],
+        from: [from('4.1', ['Reduce and contain'], false)],
         notes: [
           {
             title: 'Mitigation techniques',
@@ -380,7 +380,7 @@
       // ---------- 3.0 Security Architecture ----------
 
       '3.1': {
-        from: [from('3.1')],
+        from: [from('3.1', true, ['801-3.1-a', '801-3.1-c', '801-3.1-d', '801-3.1-e', '801-3.1-f'])],
         notes: [
           {
             title: 'More architecture in V7',
@@ -616,7 +616,7 @@
       },
 
       '4.5': {
-        from: [from('4.1', ['Detect and block', 'Network access control', 'Code, email and OS'], ['801-4.1-a', '801-4.1-c', '801-4.1-d'])],
+        from: [from('4.1', ['Detect and block', 'Network access control', 'Code, email and OS'], ['801-4.1-a'])],
         notes: [
           {
             title: 'Firewalls, IDS/IPS and filters',
@@ -660,6 +660,18 @@
               A: 'DNS filtering blocks domains.',
               B: 'A web filter controls which sites users can visit.',
               D: 'NetFlow records traffic, not file changes.',
+            },
+          },
+          {
+            id: '701-4.5-d', type: 'single',
+            stem: 'A company wants its web filter to block whole groups of sites, such as gambling and malware hosting, without listing every address. Which feature does this?',
+            options: ['URL scanning of one address', 'File integrity monitoring', 'Content categorization', 'Port security'],
+            answer: 'C',
+            explanation: 'Content categorization groups sites into categories that can be blocked together.',
+            whyWrong: {
+              A: 'Scanning one URL at a time doesn\'t block whole categories.',
+              B: 'FIM watches files for changes.',
+              D: 'Port security limits devices on switch ports.',
             },
           },
           {
@@ -795,7 +807,6 @@
       '5.2': {
         from: [
           from('5.2'),
-          from('3.4', false, ['801-3.4-a']),
         ],
         notes: [
           {
