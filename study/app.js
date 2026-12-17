@@ -1217,6 +1217,11 @@
     const id = location.hash.slice(1);
     if (id === 'exam' && exam) { showExam(); return; }
     const obj = id.match(/^([\w-]+)\/(\d+(?:\.\d+)?|practice(?:\/\d+)?|mock)$/);
+    // A course (Cloud Essentials) has no exam to simulate, so its mock address opens its practice page.
+    if (obj && obj[2] === 'mock' && (trackOf(obj[1]) || {}).kind === 'course') {
+      location.replace(`#${obj[1]}/practice`);
+      return;
+    }
     if (obj && showObjective(obj[1], obj[2])) return;
     if (objectiveShowing && current && id === current.id) { hideObjective(); return; }
     if (!current || id !== current.id) openTopic(id);
