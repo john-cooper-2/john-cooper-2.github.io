@@ -15,11 +15,22 @@
 //       'order'  items: ['...'] listed in the correct order; they're shown shuffled
 //     explanation    why the right answer is right
 //     whyWrong       { A: '...', C: '...' }: one line per wrong option (single and multi only)
+//   from             optional: borrow another track's write-up for the same material, as a list of
+//                    { track, n, notes, questions }. notes and questions are true (all, the
+//                    default), false (none), or a list of note titles / question ids to take.
+//                    app.js's loadTrack merges them in before this page sees the entry.
 //   In stems and explanations, **double asterisks** make bold (used for FIRST, BEST and so on) and
 //   `backticks` make code, as in lesson text.
 //
+// Each track also has practice pages, drawn the same way:
+//   #<track>/practice      the choices: by objective, by domain, or the mock exam
+//   #<track>/practice/<d>  every question in domain d (2 for 2.0), shuffled
+//   #<track>/mock          a mock exam: questions drawn in proportion to the domain weights, PBQs
+//                          first, with a countdown. Nothing is saved; reloading starts a new one.
+//
 // StudyObjectives.create(panel, { tracks, topics, loadTrack, rich, renderNotes, goTopic })
-//   returns { show(trackId, n), hide() }
+//   returns { show(trackId, n), hide() }, where n is an objective number or one of the pages above
+// StudyObjectives.isPage(track, n) says whether show() can draw n for that track.
 (function () {
   'use strict';
 
@@ -53,6 +64,16 @@
     }
     return null;
   }
+  // The practice pages, and whether a track has the one asked for.
+  const PAGE = /^(?:practice(?:\/(\d+))?|mock)$/;
+  const domainNum = (d) => d.n.split('.')[0];
+  function isPage(track, n) {
+    const m = PAGE.exec(n);
+    if (!m) return !!locate(track, n);
+    return !m[1] || track.domains.some((d) => domainNum(d) === m[1]);
+  }
+  const MOCK = { questions: 90, minutes: 90 };
+
   // Every objective of a track in order, for Previous / Next.
   const allObjectives = (track) => track.domains.flatMap((d) => d.objectives.map(([n]) => n));
 
@@ -286,17 +307,28 @@
     }
 
     // Practice questions, numbered, then Check answers shows the answer key after them.
-    function practice(questions) {
+    // opts.title     the heading (default "Practice questions (n)")
+    // opts.tags      an objective number per question, shown in the answer key
+    // opts.minutes   a countdown; when it runs out the answers are checked
+    // opts.checkText the button's label
+    let timer = 0;
+    function practice(questions, opts = {}) {
       const section = el('section', 'obj-practice');
-      const h3 = el('h3', null, `Practice questions (${questions.length})`);
+      const h3 = el('h3', null, opts.title || `Practice questions (${questions.length})`);
       section.appendChild(h3);
+      let clock = null;
+      if (opts.minutes) {
+        clock = el('p', 'obj-timer');
+        clock.setAttribute('role', 'timer');
+        section.appendChild(clock);
+      }
       const list = el('ol', 'oq-list');
       const forms = questions.map((q, i) => questionForm(q, i + 1, rich));
       forms.forEach((f) => list.appendChild(f.node));
       section.appendChild(list);
 
       const actions = el('div', 'obj-actions');
-      const check = button('Check answers', 'btn btn-primary');
+      const check = button(opts.checkText || 'Check answers', 'btn btn-primary');
       const reset = button('Start over');
       reset.hidden = true;
       actions.append(check, reset);
@@ -306,7 +338,24 @@
       key.hidden = true;
       section.appendChild(key);
 
+      const endsAt = opts.minutes ? Date.now() + opts.minutes * 60000 : 0;
+      const tickClock = () => {
+        const left = Math.max(0, endsAt - Date.now());
+        const m = Math.floor(left / 60000), sec = Math.floor((left % 60000) / 1000);
+        clock.textContent = `Time left ${m}:${String(sec).padStart(2, '0')}`;
+        clock.classList.toggle('is-low', left < 10 * 60000);
+        if (!left) { clearInterval(timer); check.click(); }
+      };
+      if (clock) { clearInterval(timer); tickClock(); timer = setInterval(tickClock, 1000); }
+
       check.addEventListener('click', () => {
+        if (clock) {
+          clearInterval(timer);
+          const used = Math.round((Date.now() - (endsAt - opts.minutes * 60000)) / 60000);
+          clock.textContent = `Finished in ${Math.min(used, opts.minutes)} of ${opts.minutes} minutes`;
+          clock.classList.remove('is-low');
+          check.disabled = true;
+        }
         const results = forms.map((f) => f.check());
         const right = results.filter(Boolean).length;
         key.replaceChildren();
@@ -314,7 +363,11 @@
         kh.tabIndex = -1;
         key.appendChild(kh);
         const ol = el('ol', 'oq-key-list');
-        questions.forEach((q, i) => ol.appendChild(keyEntry(q, results[i], rich)));
+        questions.forEach((q, i) => {
+          const entry = keyEntry(q, results[i], rich);
+          if (opts.tags) entry.querySelector('.oq-key-answer').prepend(el('span', 'oq-key-obj', `Objective ${opts.tags[i]}`));
+          ol.appendChild(entry);
+        });
         key.appendChild(ol);
         key.hidden = false;
         reset.hidden = false;
@@ -346,8 +399,160 @@
       return nav;
     }
 
-    return { show, hide() { token++; } };
+    // ---------- Practice pages ----------
+    // Every question in a track, each with the objective it sits under. A question shared by two
+    // objectives (V7 borrows from V8) is only counted once.
+    function trackQuestions(track, data, domains) {
+      const seen = new Set();
+      const out = [];
+      for (const d of domains || track.domains) {
+        for (const [n] of d.objectives) {
+          for (const q of ((data.objectives || {})[n] || {}).questions || []) {
+            if (seen.has(q.id)) continue;
+            seen.add(q.id);
+            out.push({ q, n, domain: d });
+          }
+        }
+      }
+      return out;
+    }
+
+    // How many mock exam questions each domain gets: its weight's share of the total, rounded so
+    // they add up exactly (largest remainders get the leftover places), but never more than exist.
+    function mockPlan(track, pool, total) {
+      const per = track.domains.map((d) => {
+        const have = pool.filter((x) => x.domain === d).length;
+        const exact = (total * (d.weight || 0)) / 100;
+        return { d, have, want: Math.floor(exact), rest: exact % 1 };
+      });
+      let left = total - per.reduce((n, x) => n + x.want, 0);
+      for (const x of per.slice().sort((a, b) => b.rest - a.rest)) { if (left <= 0) break; x.want++; left--; }
+      for (const x of per) x.want = Math.min(x.want, x.have);
+      return per;
+    }
+
+    function pageHead(track, crumbText, title) {
+      const head = el('header', 'obj-head');
+      const crumb = el('p', 'obj-crumb');
+      const home = el('a', null, trackLabel(track));
+      home.href = `#${track.id}/practice`;
+      crumb.appendChild(home);
+      if (crumbText) { crumb.appendChild(el('span', 'obj-crumb-sep', '›')); crumb.appendChild(el('span', null, crumbText)); }
+      const h2 = el('h2', null, title);
+      h2.tabIndex = -1;
+      head.append(crumb, h2);
+      panel.appendChild(head);
+      return h2;
+    }
+
+    async function showPage(track, n) {
+      const mine = ++token;
+      clearInterval(timer);
+      panel.replaceChildren();
+      const loading = el('p', 'muted', 'Loading…');
+      panel.appendChild(loading);
+      let data = { objectives: {} };
+      try { data = await loadTrack(track.id); } catch (err) { /* nothing written yet */ }
+      if (mine !== token) return;
+      panel.replaceChildren();
+      const dn = (PAGE.exec(n) || [])[1];
+      const course = track.kind === 'course';
+
+      if (n === 'practice') {
+        const h2 = pageHead(track, null, 'Practice');
+        const pool = trackQuestions(track, data);
+        if (!pool.length) {
+          panel.appendChild(el('p', 'obj-pending', 'The practice questions for this track are still being written.'));
+          h2.focus({ preventScroll: true });
+          return;
+        }
+
+        const byObj = el('section', 'obj-mode');
+        byObj.appendChild(el('h3', null, course ? 'By topic area' : 'By objective'));
+        const first = allObjectives(track)[0];
+        const p1 = el('p');
+        p1.append(`Each ${course ? 'area' : 'objective'} page ends with its own questions and answer key. Start at `);
+        const a1 = el('a', null, course ? 'area 1' : first);
+        a1.href = `#${track.id}/${first}`;
+        p1.append(a1, ' and use Next to work through them in order.');
+        byObj.appendChild(p1);
+
+        const byDomain = el('section', 'obj-mode');
+        byDomain.appendChild(el('h3', null, course ? 'By area, mixed' : 'By domain'));
+        byDomain.appendChild(el('p', 'muted', 'Every question in one domain, shuffled, so you have to recognise which objective each one is testing.'));
+        const ul = el('ul', 'obj-domain-list');
+        for (const d of track.domains) {
+          const count = pool.filter((x) => x.domain === d).length;
+          if (!count) continue;
+          const li = el('li');
+          const a = el('a', 'obj-domain');
+          a.href = `#${track.id}/practice/${domainNum(d)}`;
+          a.append(el('span', 'objective-num', d.n), el('span', 'obj-domain-name', d.name));
+          a.appendChild(el('span', 'obj-domain-count', `${d.weight ? d.weight + '% · ' : ''}${count} questions`));
+          li.appendChild(a);
+          ul.appendChild(li);
+        }
+        byDomain.appendChild(ul);
+        panel.append(byObj, byDomain);
+
+        if (!course) {
+          const mock = el('section', 'obj-mode');
+          mock.appendChild(el('h3', null, 'Mock exam'));
+          const plan = mockPlan(track, pool, MOCK.questions);
+          const total = plan.reduce((x, p) => x + p.want, 0);
+          mock.appendChild(el('p', null, `${total} questions in ${MOCK.minutes} minutes, drawn from each domain in proportion to its weight on the real exam: ${plan.map((p) => `${p.want} from ${p.d.n}`).join(', ')}. Performance-based questions come first, as they usually do on the real exam. Your score is a plain percentage; CompTIA reports a scaled score instead, so the two don't line up exactly.`));
+          if (total < MOCK.questions) mock.appendChild(el('p', 'muted', `There aren't enough questions yet for a full ${MOCK.questions}, so this uses every one available for the smaller domains.`));
+          const go = el('a', 'btn btn-primary', 'Start the mock exam');
+          go.href = `#${track.id}/mock`;
+          mock.appendChild(go);
+          panel.appendChild(mock);
+        }
+        h2.focus({ preventScroll: true });
+        return;
+      }
+
+      if (dn) {
+        const d = track.domains.find((x) => domainNum(x) === dn);
+        const set = shuffle(trackQuestions(track, data, [d]));
+        const h2 = pageHead(track, 'Practice', course ? `${d.n}. ${d.name}` : `${d.n} ${d.name}`);
+        if (d.weight) panel.querySelector('.obj-crumb').appendChild(el('span', 'obj-weight', `${d.weight}% of the exam`));
+        if (!set.length) panel.appendChild(el('p', 'obj-pending', 'The questions for this domain are still being written.'));
+        else panel.appendChild(practice(set.map((x) => x.q), { title: `${set.length} questions, shuffled`, tags: set.map((x) => x.n) }));
+        h2.focus({ preventScroll: true });
+        return;
+      }
+
+      // The mock exam.
+      const pool = trackQuestions(track, data);
+      const plan = mockPlan(track, pool, MOCK.questions);
+      let set = [];
+      for (const p of plan) set = set.concat(shuffle(pool.filter((x) => x.domain === p.d)).slice(0, p.want));
+      set = shuffle(set);
+      set = set.filter((x) => x.q.type === 'pbq').concat(set.filter((x) => x.q.type !== 'pbq'));
+      const h2 = pageHead(track, 'Practice', 'Mock exam');
+      if (!set.length) {
+        panel.appendChild(el('p', 'obj-pending', 'The practice questions for this track are still being written.'));
+      } else {
+        panel.appendChild(el('p', 'muted obj-mock-note', 'Answer what you can, then press End exam to see your score and the answer key. Leaving this page or reloading starts a new exam.'));
+        panel.appendChild(practice(set.map((x) => x.q), {
+          title: `${set.length} questions`,
+          tags: set.map((x) => x.n),
+          minutes: MOCK.minutes,
+          checkText: 'End exam',
+        }));
+      }
+      h2.focus({ preventScroll: true });
+    }
+
+    function showAny(trackId, n) {
+      const track = tracks.find((t) => t.id === trackId);
+      if (track && PAGE.test(n)) return showPage(track, n);
+      clearInterval(timer);
+      return show(trackId, n);
+    }
+
+    return { show: showAny, hide() { token++; clearInterval(timer); } };
   }
 
-  window.StudyObjectives = { create, locate, trackLabel };
+  window.StudyObjectives = { create, locate, isPage, trackLabel };
 })();
