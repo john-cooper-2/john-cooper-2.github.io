@@ -179,7 +179,7 @@ window.STUDY_TRACKS = [
       { n: '5.0', name: 'Security Program Management and Oversight', weight: 14, objectives: [
         ['5.1', 'Explain the importance of governance, risk, and compliance artifacts'],
         ['5.2', 'Explain the impact of risk management processes on the security of the organization'],
-        ['5.3', 'Explain the assessment and management processes associated with third- party risk'],
+        ['5.3', 'Explain the assessment and management processes associated with third-party risk'],
         ['5.4', 'Summarize elements of effective security compliance'],
         ['5.5', 'Explain concepts associated with audit and assessment activities'],
         ['5.6', 'Given a scenario, apply security awareness concepts to improve organizational security'],
