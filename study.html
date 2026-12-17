@@ -182,6 +182,9 @@
 
       <!-- The practice exam (study.html#exam), drawn by exam.js in place of the window. -->
       <section class="exam-panel" id="exam-panel" aria-label="Practice exam" hidden></section>
+
+      <!-- One CompTIA objective (study.html#secplus-801/1.1), drawn by objectives.js in place of the window. -->
+      <section class="exam-panel objective-panel" id="objective-panel" aria-label="Exam objective" hidden></section>
     </div>
   </main>
 
@@ -191,6 +194,7 @@
 
   <!-- Order matters: the topic list, then the engine and views, then the app that uses them. -->
   <script src="study/topics.js"></script>
+  <script src="study/tracks.js"></script>
   <script src="study/scene.js"></script>
   <script src="study/views.js"></script>
   <!-- The subnet visualizer's IP maths, reused by the routing engine. -->
@@ -208,6 +212,7 @@
   <script src="study/terminal.js"></script>
   <script src="study/practice.js"></script>
   <script src="study/exam.js"></script>
+  <script src="study/objectives.js"></script>
   <script src="callout.js"></script>
   <script src="study/app.js"></script>
   <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
