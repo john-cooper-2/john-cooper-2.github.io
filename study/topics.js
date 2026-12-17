@@ -101,15 +101,15 @@ window.STUDY_TOPICS = (() => {
     { id: 'ports', name: 'Ports', section: 'transport', exams: [A, N, C, S], format: 'walk', obj: { 'aplus-1201': ['2.1'], 'netplus-009': ['1.4'], 'secplus-801': ['2.4'], 'secplus-701': ['2.2'] } },
 
     // The Apps You Use
-    { id: 'dns', name: 'DNS', section: 'apps', exams: [A, N, C, S], format: 'walk', obj: { 'cloudplus-004': ['6.2'], 'aplus-1201': ['2.4'], 'netplus-009': ['3.4', '5.5'] } },
+    { id: 'dns', name: 'DNS', section: 'apps', exams: [A, N, C, S], format: 'walk', obj: { 'cloud-essentials': ['1'], 'cloudplus-004': ['6.2'], 'aplus-1201': ['2.4'], 'netplus-009': ['3.4', '5.5'] } },
     { id: 'http', name: 'HTTP', section: 'apps', exams: [A, N], format: 'walk', obj: { 'cloudplus-004': ['6.2'], 'aplus-1201': ['2.1'], 'netplus-009': ['1.4'] } },
     { id: 'https', name: 'HTTPS', section: 'apps', exams: [A, N, S], format: 'walk', obj: { 'aplus-1201': ['2.1'], 'aplus-1202': ['2.11'], 'netplus-009': ['1.4'], 'secplus-801': ['1.3', '3.2'], 'secplus-701': ['1.4', '3.2'] } },
-    { id: 'load-balancer', name: 'Load Balancer', section: 'apps', exams: [A, N, S], format: 'walk', obj: { 'cloudplus-004': ['1.3'], 'aplus-1201': ['2.3'], 'netplus-009': ['1.2'], 'secplus-801': ['3.4'], 'secplus-701': ['3.4'] } },
+    { id: 'load-balancer', name: 'Load Balancer', section: 'apps', exams: [A, N, S], format: 'walk', obj: { 'cloud-essentials': ['1'], 'cloudplus-004': ['1.3'], 'aplus-1201': ['2.3'], 'netplus-009': ['1.2'], 'secplus-801': ['3.4'], 'secplus-701': ['3.4'] } },
 
     // Keeping Traffic Safe
-    { id: 'firewall', name: 'Firewall', section: 'security', exams: [A, N, C, S], format: 'walk', obj: { 'cloudplus-004': ['4.5'], 'aplus-1201': ['2.5'], 'aplus-1202': ['1.7', '2.10'], 'netplus-009': ['1.2', '4.3'], 'secplus-801': ['3.2', '4.1'], 'secplus-701': ['3.2', '4.5'] } },
+    { id: 'firewall', name: 'Firewall', section: 'security', exams: [A, N, C, S], format: 'walk', obj: { 'cloud-essentials': ['1'], 'cloudplus-004': ['4.5'], 'aplus-1201': ['2.5'], 'aplus-1202': ['1.7', '2.10'], 'netplus-009': ['1.2', '4.3'], 'secplus-801': ['3.2', '4.1'], 'secplus-701': ['3.2', '4.5'] } },
     { id: 'tls-ssl', name: 'TLS/SSL', section: 'security', exams: [N, S], format: 'walk', obj: { 'cloudplus-004': ['6.3'], 'netplus-009': ['4.1'], 'secplus-801': ['1.3', '3.2'], 'secplus-701': ['1.4', '3.2'] } },
-    { id: 'vpn', name: 'VPN', section: 'security', exams: [A, N, C, S], format: 'walk', obj: { 'cloudplus-004': ['1.3'], 'aplus-1201': ['2.6'], 'aplus-1202': ['4.9'], 'netplus-009': ['1.2', '3.5'], 'secplus-801': ['3.2'], 'secplus-701': ['3.2'] } },
+    { id: 'vpn', name: 'VPN', section: 'security', exams: [A, N, C, S], format: 'walk', obj: { 'cloud-essentials': ['1'], 'cloudplus-004': ['1.3'], 'aplus-1201': ['2.6'], 'aplus-1202': ['4.9'], 'netplus-009': ['1.2', '3.5'], 'secplus-801': ['3.2'], 'secplus-701': ['3.2'] } },
 
     // Fixing What Breaks
     { id: 'ping', name: 'Ping', section: 'troubleshooting', exams: [A, N, C], format: 'walk', obj: { 'aplus-1201': ['5.5'], 'netplus-009': ['5.5'] } },
@@ -120,11 +120,11 @@ window.STUDY_TOPICS = (() => {
     { id: 'protocols', name: 'Common Protocols & Ports', section: 'protocols', exams: [A, N, C, S], format: 'cards', obj: { 'aplus-1201': ['2.1'] } },
 
     // Security Foundations
-    { id: 'security-concepts', name: 'CIA, AAA & Zero Trust', section: 'sec-foundations', exams: [A, S], format: 'cards', obj: { 'aplus-1202': ['2.1'], 'netplus-009': ['4.1'], 'secplus-801': ['1.1', '3.2'], 'secplus-701': ['1.2'] } },
+    { id: 'security-concepts', name: 'CIA, AAA & Zero Trust', section: 'sec-foundations', exams: [A, S], format: 'cards', obj: { 'cloud-essentials': ['5'], 'aplus-1202': ['2.1'], 'netplus-009': ['4.1'], 'secplus-801': ['1.1', '3.2'], 'secplus-701': ['1.2'] } },
     { id: 'security-controls', name: 'Security Controls', section: 'sec-foundations', exams: [S], format: 'cards', obj: { 'secplus-801': ['1.1'], 'secplus-701': ['1.1'] } },
     { id: 'cryptography', name: 'Cryptography', section: 'sec-foundations', exams: [S], format: 'cards', obj: { 'secplus-801': ['1.3'], 'secplus-701': ['1.4'] } },
     { id: 'pki-certificates', name: 'PKI & Certificates', section: 'sec-foundations', exams: [A, N, S], format: 'cards', obj: { 'aplus-1202': ['2.11'], 'netplus-009': ['4.1'], 'secplus-801': ['1.3'], 'secplus-701': ['1.4'] } },
-    { id: 'identity-access', name: 'Identity & Access Management', section: 'sec-foundations', exams: [A, S], format: 'cards', obj: { 'cloudplus-004': ['4.3'], 'aplus-1202': ['2.1'], 'netplus-009': ['4.1'], 'secplus-801': ['4.5'], 'secplus-701': ['4.6'] } },
+    { id: 'identity-access', name: 'Identity & Access Management', section: 'sec-foundations', exams: [A, S], format: 'cards', obj: { 'cloud-essentials': ['2'], 'cloudplus-004': ['4.3'], 'aplus-1202': ['2.1'], 'netplus-009': ['4.1'], 'secplus-801': ['4.5'], 'secplus-701': ['4.6'] } },
 
     // Threats & Attacks
     { id: 'threat-actors', name: 'Threat Actors & Vectors', section: 'sec-threats', exams: [S], format: 'cards', obj: { 'secplus-801': ['2.2'], 'secplus-701': ['2.1'] } },
@@ -135,18 +135,18 @@ window.STUDY_TOPICS = (() => {
     { id: 'ai-security', name: 'AI Threats & Security', section: 'sec-threats', exams: [A, S], format: 'cards', obj: { 'aplus-1202': ['4.10'], 'secplus-801': ['2.6'] } },
 
     // Security Architecture
-    { id: 'security-architecture', name: 'Secure Architecture & Cloud', section: 'sec-architecture', exams: [N, S], format: 'cards', obj: { 'cloudplus-004': ['1.1', '2.1'], 'netplus-009': ['1.3', '1.8'], 'secplus-801': ['3.1', '3.2'], 'secplus-701': ['3.1', '3.2'] } },
-    { id: 'resilience-recovery', name: 'Resilience, Backups & Recovery', section: 'sec-architecture', exams: [A, N, S], format: 'cards', obj: { 'cloudplus-004': ['1.2', '3.3'], 'aplus-1202': ['4.3'], 'netplus-009': ['3.3'], 'secplus-801': ['3.4'], 'secplus-701': ['3.4'] } },
+    { id: 'security-architecture', name: 'Secure Architecture & Cloud', section: 'sec-architecture', exams: [N, S], format: 'cards', obj: { 'cloud-essentials': ['1', '3'], 'cloudplus-004': ['1.1', '2.1'], 'netplus-009': ['1.3', '1.8'], 'secplus-801': ['3.1', '3.2'], 'secplus-701': ['3.1', '3.2'] } },
+    { id: 'resilience-recovery', name: 'Resilience, Backups & Recovery', section: 'sec-architecture', exams: [A, N, S], format: 'cards', obj: { 'cloud-essentials': ['3'], 'cloudplus-004': ['1.2', '3.3'], 'aplus-1202': ['4.3'], 'netplus-009': ['3.3'], 'secplus-801': ['3.4'], 'secplus-701': ['3.4'] } },
     { id: 'hardening', name: 'Hardening Devices & Data', section: 'sec-architecture', exams: [A, S], format: 'cards', obj: { 'cloudplus-004': ['4.4'], 'aplus-1202': ['2.7'], 'netplus-009': ['4.3'], 'secplus-801': ['3.3', '4.1', '4.2'], 'secplus-701': ['2.5', '3.3', '4.1', '4.2'] } },
 
     // Security Operations
-    { id: 'vulnerability-management', name: 'Vulnerability Management', section: 'sec-operations', exams: [S], format: 'cards', obj: { 'cloudplus-004': ['4.1'], 'secplus-801': ['2.4', '4.3'], 'secplus-701': ['2.3', '4.3'] } },
+    { id: 'vulnerability-management', name: 'Vulnerability Management', section: 'sec-operations', exams: [S], format: 'cards', obj: { 'cloud-essentials': ['5'], 'cloudplus-004': ['4.1'], 'secplus-801': ['2.4', '4.3'], 'secplus-701': ['2.3', '4.3'] } },
     { id: 'security-operations', name: 'Monitoring & Security Tools', section: 'sec-operations', exams: [N, S], format: 'cards', obj: { 'cloudplus-004': ['3.1', '4.6'], 'netplus-009': ['3.2'], 'secplus-801': ['4.1', '4.4', '4.6'], 'secplus-701': ['4.4', '4.5', '4.7'] } },
     { id: 'incident-response', name: 'Incident Response & Forensics', section: 'sec-operations', exams: [A, S], format: 'cards', obj: { 'aplus-1202': ['4.6'], 'secplus-801': ['4.7', '4.8'], 'secplus-701': ['4.8', '4.9'] } },
 
     // Governance & Risk
-    { id: 'governance-risk', name: 'Governance & Risk Management', section: 'sec-governance', exams: [S], format: 'cards', obj: { 'secplus-801': ['5.1', '5.2', '5.6'], 'secplus-701': ['5.1', '5.2', '5.6'] } },
-    { id: 'compliance-privacy', name: 'Compliance, Privacy & Third Parties', section: 'sec-governance', exams: [A, S], format: 'cards', obj: { 'cloudplus-004': ['4.2'], 'aplus-1202': ['4.6'], 'secplus-801': ['5.3', '5.4', '5.5'], 'secplus-701': ['5.3', '5.4', '5.5'] } },
+    { id: 'governance-risk', name: 'Governance & Risk Management', section: 'sec-governance', exams: [S], format: 'cards', obj: { 'cloud-essentials': ['5'], 'secplus-801': ['5.1', '5.2', '5.6'], 'secplus-701': ['5.1', '5.2', '5.6'] } },
+    { id: 'compliance-privacy', name: 'Compliance, Privacy & Third Parties', section: 'sec-governance', exams: [A, S], format: 'cards', obj: { 'cloud-essentials': ['5'], 'cloudplus-004': ['4.2'], 'aplus-1202': ['4.6'], 'secplus-801': ['5.3', '5.4', '5.5'], 'secplus-701': ['5.3', '5.4', '5.5'] } },
 
     // Linux: The System
     { id: 'linux-architecture', name: 'Kernel, Shells & Terminals', section: 'linux-system', exams: [L, A], format: 'cards', obj: { 'aplus-1202': ['1.9'] } },
