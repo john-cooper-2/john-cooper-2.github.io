@@ -166,9 +166,15 @@ window.STUDY_TOPICS = (() => {
 
 // Topic data files call StudyData.add({ id: '...', ... }) when they load.
 // The page loads a topic's file the first time it's opened (see loadTopic in app.js).
+// Track data files (study/data/track-<id>.js, the objectives' write-ups and questions) call
+// StudyData.addTrack({ id: '...', objectives: { ... } }) the same way (see objectives.js).
 window.STUDY_DATA = {};
+window.STUDY_TRACK_DATA = {};
 window.StudyData = {
   add(topic) {
     window.STUDY_DATA[topic.id] = topic;
+  },
+  addTrack(track) {
+    window.STUDY_TRACK_DATA[track.id] = track;
   },
 };
