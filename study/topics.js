@@ -51,6 +51,8 @@ window.STUDY_FORMATS = [
 //   lab      true if Practice has terminal challenges.  drill: true if it has generated number drills.
 //   file     optional: load study/data/<file>.js instead, when one file holds several topics.
 //   soon     true while study/data/<id>.js doesn't exist yet: the topic shows as "Coming soon".
+//   obj      optional: the CompTIA objectives it covers, per track (ids from tracks.js), for example
+//            { 'secplus-801': ['1.1'] }. Picking that track lists the topic under those objectives.
 window.STUDY_TOPICS = (() => {
   const A = 'aplus', N = 'netplus', S = 'secplus', C = 'ccna', L = 'linux'; // short names for the exam ids
   return [
@@ -96,18 +98,18 @@ window.STUDY_TOPICS = (() => {
     // Delivering the Data
     { id: 'tcp', name: 'TCP', section: 'transport', exams: [A, N, C], format: 'walk' },
     { id: 'udp', name: 'UDP', section: 'transport', exams: [A, N, C], format: 'walk' },
-    { id: 'ports', name: 'Ports', section: 'transport', exams: [A, N, C, S], format: 'walk' },
+    { id: 'ports', name: 'Ports', section: 'transport', exams: [A, N, C, S], format: 'walk', obj: { 'secplus-801': ['2.4'], 'secplus-701': ['2.2'] } },
 
     // The Apps You Use
     { id: 'dns', name: 'DNS', section: 'apps', exams: [A, N, C, S], format: 'walk' },
     { id: 'http', name: 'HTTP', section: 'apps', exams: [A, N], format: 'walk' },
-    { id: 'https', name: 'HTTPS', section: 'apps', exams: [A, N, S], format: 'walk' },
-    { id: 'load-balancer', name: 'Load Balancer', section: 'apps', exams: [N, S], format: 'walk' },
+    { id: 'https', name: 'HTTPS', section: 'apps', exams: [A, N, S], format: 'walk', obj: { 'secplus-801': ['1.3', '3.2'], 'secplus-701': ['1.4', '3.2'] } },
+    { id: 'load-balancer', name: 'Load Balancer', section: 'apps', exams: [N, S], format: 'walk', obj: { 'secplus-801': ['3.4'], 'secplus-701': ['3.4'] } },
 
     // Keeping Traffic Safe
-    { id: 'firewall', name: 'Firewall', section: 'security', exams: [A, N, C, S], format: 'walk' },
-    { id: 'tls-ssl', name: 'TLS/SSL', section: 'security', exams: [N, S], format: 'walk' },
-    { id: 'vpn', name: 'VPN', section: 'security', exams: [A, N, C, S], format: 'walk' },
+    { id: 'firewall', name: 'Firewall', section: 'security', exams: [A, N, C, S], format: 'walk', obj: { 'secplus-801': ['3.2', '4.1'], 'secplus-701': ['3.2', '4.5'] } },
+    { id: 'tls-ssl', name: 'TLS/SSL', section: 'security', exams: [N, S], format: 'walk', obj: { 'secplus-801': ['1.3', '3.2'], 'secplus-701': ['1.4', '3.2'] } },
+    { id: 'vpn', name: 'VPN', section: 'security', exams: [A, N, C, S], format: 'walk', obj: { 'secplus-801': ['3.2'], 'secplus-701': ['3.2'] } },
 
     // Fixing What Breaks
     { id: 'ping', name: 'Ping', section: 'troubleshooting', exams: [A, N, C], format: 'walk' },
@@ -118,33 +120,33 @@ window.STUDY_TOPICS = (() => {
     { id: 'protocols', name: 'Common Protocols & Ports', section: 'protocols', exams: [A, N, C, S], format: 'cards' },
 
     // Security Foundations
-    { id: 'security-concepts', name: 'CIA, AAA & Zero Trust', section: 'sec-foundations', exams: [A, S], format: 'cards' },
-    { id: 'security-controls', name: 'Security Controls', section: 'sec-foundations', exams: [S], format: 'cards' },
-    { id: 'cryptography', name: 'Cryptography', section: 'sec-foundations', exams: [S], format: 'cards' },
-    { id: 'pki-certificates', name: 'PKI & Certificates', section: 'sec-foundations', exams: [N, S], format: 'cards' },
-    { id: 'identity-access', name: 'Identity & Access Management', section: 'sec-foundations', exams: [A, S], format: 'cards' },
+    { id: 'security-concepts', name: 'CIA, AAA & Zero Trust', section: 'sec-foundations', exams: [A, S], format: 'cards', obj: { 'secplus-801': ['1.1', '3.2'], 'secplus-701': ['1.2'] } },
+    { id: 'security-controls', name: 'Security Controls', section: 'sec-foundations', exams: [S], format: 'cards', obj: { 'secplus-801': ['1.1'], 'secplus-701': ['1.1'] } },
+    { id: 'cryptography', name: 'Cryptography', section: 'sec-foundations', exams: [S], format: 'cards', obj: { 'secplus-801': ['1.3'], 'secplus-701': ['1.4'] } },
+    { id: 'pki-certificates', name: 'PKI & Certificates', section: 'sec-foundations', exams: [N, S], format: 'cards', obj: { 'secplus-801': ['1.3'], 'secplus-701': ['1.4'] } },
+    { id: 'identity-access', name: 'Identity & Access Management', section: 'sec-foundations', exams: [A, S], format: 'cards', obj: { 'secplus-801': ['4.5'], 'secplus-701': ['4.6'] } },
 
     // Threats & Attacks
-    { id: 'threat-actors', name: 'Threat Actors & Vectors', section: 'sec-threats', exams: [S], format: 'cards' },
-    { id: 'social-engineering', name: 'Social Engineering', section: 'sec-threats', exams: [A, S], format: 'cards' },
-    { id: 'malware', name: 'Malware', section: 'sec-threats', exams: [A, S], format: 'cards' },
-    { id: 'network-attacks', name: 'Network Attacks', section: 'sec-threats', exams: [N, S], format: 'cards' },
-    { id: 'application-attacks', name: 'Application & Password Attacks', section: 'sec-threats', exams: [S], format: 'cards' },
-    { id: 'ai-security', name: 'AI Threats & Security', section: 'sec-threats', exams: [S], format: 'cards' },
+    { id: 'threat-actors', name: 'Threat Actors & Vectors', section: 'sec-threats', exams: [S], format: 'cards', obj: { 'secplus-801': ['2.2'], 'secplus-701': ['2.1'] } },
+    { id: 'social-engineering', name: 'Social Engineering', section: 'sec-threats', exams: [A, S], format: 'cards', obj: { 'secplus-801': ['2.3', '2.5', '5.6'], 'secplus-701': ['2.2', '5.6'] } },
+    { id: 'malware', name: 'Malware', section: 'sec-threats', exams: [A, S], format: 'cards', obj: { 'secplus-801': ['2.5'], 'secplus-701': ['2.4'] } },
+    { id: 'network-attacks', name: 'Network Attacks', section: 'sec-threats', exams: [N, S], format: 'cards', obj: { 'secplus-801': ['2.5'], 'secplus-701': ['2.4'] } },
+    { id: 'application-attacks', name: 'Application & Password Attacks', section: 'sec-threats', exams: [S], format: 'cards', obj: { 'secplus-801': ['2.5'], 'secplus-701': ['2.3', '2.4'] } },
+    { id: 'ai-security', name: 'AI Threats & Security', section: 'sec-threats', exams: [S], format: 'cards', obj: { 'secplus-801': ['2.6'] } },
 
     // Security Architecture
-    { id: 'security-architecture', name: 'Secure Architecture & Cloud', section: 'sec-architecture', exams: [N, S], format: 'cards' },
-    { id: 'resilience-recovery', name: 'Resilience, Backups & Recovery', section: 'sec-architecture', exams: [A, N, S], format: 'cards' },
-    { id: 'hardening', name: 'Hardening Devices & Data', section: 'sec-architecture', exams: [A, S], format: 'cards' },
+    { id: 'security-architecture', name: 'Secure Architecture & Cloud', section: 'sec-architecture', exams: [N, S], format: 'cards', obj: { 'secplus-801': ['3.1', '3.2'], 'secplus-701': ['3.1', '3.2'] } },
+    { id: 'resilience-recovery', name: 'Resilience, Backups & Recovery', section: 'sec-architecture', exams: [A, N, S], format: 'cards', obj: { 'secplus-801': ['3.4'], 'secplus-701': ['3.4'] } },
+    { id: 'hardening', name: 'Hardening Devices & Data', section: 'sec-architecture', exams: [A, S], format: 'cards', obj: { 'secplus-801': ['3.3', '4.1', '4.2'], 'secplus-701': ['2.5', '3.3', '4.1', '4.2'] } },
 
     // Security Operations
-    { id: 'vulnerability-management', name: 'Vulnerability Management', section: 'sec-operations', exams: [S], format: 'cards' },
-    { id: 'security-operations', name: 'Monitoring & Security Tools', section: 'sec-operations', exams: [N, S], format: 'cards' },
-    { id: 'incident-response', name: 'Incident Response & Forensics', section: 'sec-operations', exams: [A, S], format: 'cards' },
+    { id: 'vulnerability-management', name: 'Vulnerability Management', section: 'sec-operations', exams: [S], format: 'cards', obj: { 'secplus-801': ['2.4', '4.3'], 'secplus-701': ['2.3', '4.3'] } },
+    { id: 'security-operations', name: 'Monitoring & Security Tools', section: 'sec-operations', exams: [N, S], format: 'cards', obj: { 'secplus-801': ['4.1', '4.4', '4.6'], 'secplus-701': ['4.4', '4.5', '4.7'] } },
+    { id: 'incident-response', name: 'Incident Response & Forensics', section: 'sec-operations', exams: [A, S], format: 'cards', obj: { 'secplus-801': ['4.7', '4.8'], 'secplus-701': ['4.8', '4.9'] } },
 
     // Governance & Risk
-    { id: 'governance-risk', name: 'Governance & Risk Management', section: 'sec-governance', exams: [S], format: 'cards' },
-    { id: 'compliance-privacy', name: 'Compliance, Privacy & Third Parties', section: 'sec-governance', exams: [A, S], format: 'cards' },
+    { id: 'governance-risk', name: 'Governance & Risk Management', section: 'sec-governance', exams: [S], format: 'cards', obj: { 'secplus-801': ['5.1', '5.2', '5.6'], 'secplus-701': ['5.1', '5.2', '5.6'] } },
+    { id: 'compliance-privacy', name: 'Compliance, Privacy & Third Parties', section: 'sec-governance', exams: [A, S], format: 'cards', obj: { 'secplus-801': ['5.3', '5.4', '5.5'], 'secplus-701': ['5.3', '5.4', '5.5'] } },
 
     // Linux: The System
     { id: 'linux-architecture', name: 'Kernel, Shells & Terminals', section: 'linux-system', exams: [L, A], format: 'cards' },
@@ -158,7 +160,7 @@ window.STUDY_TOPICS = (() => {
 
     // Linux: Running a System
     { id: 'linux-users-groups', name: 'Users & Groups', section: 'linux-admin', exams: [L, A], format: 'cards' },
-    { id: 'linux-permissions', name: 'Permissions & Ownership', section: 'linux-admin', exams: [L, A, S], format: 'cards' },
+    { id: 'linux-permissions', name: 'Permissions & Ownership', section: 'linux-admin', exams: [L, A, S], format: 'cards', obj: { 'secplus-801': ['4.5'], 'secplus-701': ['4.6'] } },
     { id: 'linux-networking', name: 'Networking Commands', section: 'linux-admin', exams: [L, A, N], format: 'cards' },
     { id: 'linux-shell-scripting', name: 'Shell Scripting & Scheduling', section: 'linux-admin', exams: [L], format: 'cards' },
   ];
