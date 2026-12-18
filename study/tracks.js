@@ -1,6 +1,6 @@
 // study/tracks.js
-// The exam tracks: each CompTIA exam laid out the way CompTIA lays it out, as domains (with their share
-// of the exam) holding numbered objectives. The titles are CompTIA's own objective titles; what each
+// The exam tracks: each exam laid out the way its vendor lays it out, as domains (with their share
+// of the exam) holding numbered objectives. The titles are the vendor's own objective titles; what each
 // objective covers is written up in study/data/track-<id>.js, loaded the first time it's opened.
 //
 // Each track:
@@ -9,6 +9,9 @@
 //   name, code, version   e.g. 'Security+', 'SY0-801', 'V8'
 //   note      optional: shown under the track's name (which version is current, and so on)
 //   samples   optional: CompTIA's official sample questions page, linked from the practice page
+//   vendor    optional: who sets the exam, 'CompTIA' when left out. Groups the exam filter and words
+//             the practice page (Cisco tracks: CCNA)
+//   mock      optional: { questions, minutes } for the mock exam, when the exam isn't 90 in 90
 //   kind      'course' for a track with no exam (Cloud Essentials): topic areas instead of weighted
 //             domains, and no mock exam
 //   domains   [{ n: '1.0', name, weight (percent of the exam), objectives: [[number, title], ...] }]
@@ -295,6 +298,124 @@ window.STUDY_TRACKS = [
       { n: '4', name: 'Operating in the cloud', objectives: [['4', 'Operating in the cloud']] },
       { n: '5', name: 'Cloud governance and compliance', objectives: [['5', 'Cloud governance and compliance']] },
       { n: '6', name: 'Future trends and innovations', objectives: [['6', 'Future trends and innovations']] },
+    ],
+  },
+  {
+    id: 'ccna-v2', exam: 'ccna', vendor: 'Cisco', name: 'CCNA', code: '200-301', version: 'v2.0',
+    note: 'The new blueprint, tested from February 3, 2027. Study this one if you\'ll sit the exam after that date.',
+    mock: { questions: 100, minutes: 120 },
+    domains: [
+      { n: '1.0', name: 'Network Infrastructure and Connectivity', weight: 25, objectives: [
+        ['1.1', 'Diagnose interface and cable (copper and fiber) issues such as collisions, errors, mismatched duplex, speed, distance, interface, signal levels, pin out, and cable types'],
+        ['1.2', 'Describe the role and function of hypervisors, virtual machines, and containers'],
+        ['1.3', 'Troubleshoot IPv4 address configuration, assignment, and subnetting (public and private)'],
+        ['1.4', 'Troubleshoot IPv6 address configuration, assignment, and prefix sizing (unicast and modified EUI 64)'],
+        ['1.5', 'Describe wireless principles'],
+        ['1.6', 'Troubleshoot wired and wireless client connectivity (IP configuration, network reachability, and wireless security parameters on Windows, MacOS, and Linux)'],
+        ['1.7', 'Troubleshoot DHCPv4 client, server, and relay on IOS devices'],
+      ] },
+      { n: '2.0', name: 'Switching and Network Access', weight: 25, objectives: [
+        ['2.1', 'Configure network infrastructure connectivity (switch-to-switch and switch-to-router)'],
+        ['2.2', 'Configure Layer 2 switch port attributes for edge-host connectivity (VLAN, PoE, port channel, and LACP)'],
+        ['2.3', 'Validate the accuracy of network documentation using CDP and LLDP'],
+        ['2.4', 'Troubleshoot basic Layer 2/Layer 3 connectivity and device operations using show commands (including show logs), ping, extended ping, trace route, and packet capture output'],
+        ['2.5', 'Configure operations of the Rapid Per VLAN Spanning Tree Protocol (Rapid PVST+)'],
+      ] },
+      { n: '3.0', name: 'IP Routing', weight: 20, objectives: [
+        ['3.1', 'Interpret a routing table to identify the next hop for a packet (routing protocol, prefix/mask, administrative distance, metric, and default route)'],
+        ['3.2', 'Troubleshoot IPv4 and IPv6 static routing'],
+        ['3.3', 'Configure single area OSPFv2 for IPv4 and OSPFv3 for IPv6'],
+        ['3.4', 'Interpret the operational status of First Hop Redundancy Protocols (HSRP and VRRP)'],
+      ] },
+      { n: '4.0', name: 'Network Services and Security', weight: 20, objectives: [
+        ['4.1', 'Configure network devices with local usernames and as an AAA client (TACACS+ and RADIUS) for management'],
+        ['4.2', 'Manage device configuration and software files using secure file transfer operations with SFTP/SCP'],
+        ['4.3', 'Configure NAT/PAT on IOS XE routers'],
+        ['4.4', 'Diagnose issues with DNS records (A, AAAA, CNAME, MX, NS, and PTR) to support host, web application, and mail server access by name'],
+        ['4.5', 'Describe IPsec remote access and site-to-site VPNs (protocols and transport modes)'],
+        ['4.6', 'Configure IPv4 access control lists (standard, extended, numbered, and named ACLs)'],
+        ['4.7', 'Configure Layer 2 security features'],
+      ] },
+      { n: '5.0', name: 'AI, and Network Operations and Management', weight: 10, objectives: [
+        ['5.1', 'Describe the role of agentic AI in network operations'],
+        ['5.2', 'Select a prompt to send to a generative AI system to support network operations considering prompt components such as data classification, output format, persona, and instructions'],
+        ['5.3', 'Describe network management approaches (device-based, cloud-based, controller-based, automation-based, and infrastructure as code)'],
+        ['5.4', 'Describe the function of SNMP in network operations'],
+        ['5.5', 'Use configuration management mechanisms such as Ansible to execute commands'],
+        ['5.6', 'Interpret syslog message content, severity levels, and facilities'],
+      ] },
+    ],
+  },
+  {
+    id: 'ccna-v11', exam: 'ccna', vendor: 'Cisco', name: 'CCNA', code: '200-301', version: 'v1.1',
+    note: 'The current blueprint, tested until February 2, 2027.',
+    mock: { questions: 100, minutes: 120 },
+    domains: [
+      { n: '1.0', name: 'Network Fundamentals', weight: 20, objectives: [
+        ['1.1', 'Explain the role and function of network components'],
+        ['1.2', 'Describe characteristics of network topology architectures'],
+        ['1.3', 'Compare physical interface and cabling types'],
+        ['1.4', 'Identify interface and cable issues (collisions, errors, mismatch duplex, and/or speed)'],
+        ['1.5', 'Compare TCP to UDP'],
+        ['1.6', 'Configure and verify IPv4 addressing and subnetting'],
+        ['1.7', 'Describe private IPv4 addressing'],
+        ['1.8', 'Configure and verify IPv6 addressing and prefix'],
+        ['1.9', 'Describe IPv6 address types'],
+        ['1.10', 'Verify IP parameters for Client OS (Windows, Mac OS, Linux)'],
+        ['1.11', 'Describe wireless principles'],
+        ['1.12', 'Explain virtualization fundamentals (server virtualization, containers, and VRFs)'],
+        ['1.13', 'Describe switching concepts'],
+      ] },
+      { n: '2.0', name: 'Network Access', weight: 20, objectives: [
+        ['2.1', 'Configure and verify VLANs (normal range) spanning multiple switches'],
+        ['2.2', 'Configure and verify interswitch connectivity'],
+        ['2.3', 'Configure and verify Layer 2 discovery protocols (Cisco Discovery Protocol and LLDP)'],
+        ['2.4', 'Configure and verify (Layer 2 / Layer 3) EtherChannel (LACP)'],
+        ['2.5', 'Interpret basic operations of Rapid PVST+ Spanning Tree Protocol'],
+        ['2.6', 'Describe Wireless Architectures and AP modes'],
+        ['2.7', 'Describe physical infrastructure connections of WLAN components (AP, WLC, access/trunk ports, and LAG)'],
+        ['2.8', 'Describe network device management access (Telnet, SSH, HTTP, HTTPS, console, TACACS+/RADIUS, and cloud managed)'],
+        ['2.9', 'Interpret the wireless LAN GUI configuration for client connectivity, such as WLAN creation, security settings, QoS profiles, and advanced settings'],
+      ] },
+      { n: '3.0', name: 'IP Connectivity', weight: 25, objectives: [
+        ['3.1', 'Interpret the components of routing table'],
+        ['3.2', 'Determine how a router makes a forwarding decision by default'],
+        ['3.3', 'Configure and verify IPv4 and IPv6 static routing'],
+        ['3.4', 'Configure and verify single area OSPFv2'],
+        ['3.5', 'Describe the purpose, functions, and concepts of first hop redundancy protocols'],
+      ] },
+      { n: '4.0', name: 'IP Services', weight: 10, objectives: [
+        ['4.1', 'Configure and verify inside source NAT using static and pools'],
+        ['4.2', 'Configure and verify NTP operating in a client and server mode'],
+        ['4.3', 'Explain the role of DHCP and DNS within the network'],
+        ['4.4', 'Explain the function of SNMP in network operations'],
+        ['4.5', 'Describe the use of syslog features including facilities and levels'],
+        ['4.6', 'Configure and verify DHCP client and relay'],
+        ['4.7', 'Explain the forwarding per-hop behavior (PHB) for QoS, such as classification, marking, queuing, congestion, policing, and shaping'],
+        ['4.8', 'Configure network devices for remote access using SSH'],
+        ['4.9', 'Describe the capabilities and functions of TFTP/FTP in the network'],
+      ] },
+      { n: '5.0', name: 'Security Fundamentals', weight: 15, objectives: [
+        ['5.1', 'Define key security concepts (threats, vulnerabilities, exploits, and mitigation techniques)'],
+        ['5.2', 'Describe security program elements (user awareness, training, and physical access control)'],
+        ['5.3', 'Configure and verify device access control using local passwords'],
+        ['5.4', 'Describe security password policies elements, such as management, complexity, and password alternatives (multifactor authentication, certificates, and biometrics)'],
+        ['5.5', 'Describe IPsec remote access and site-to-site VPNs'],
+        ['5.6', 'Configure and verify access control lists'],
+        ['5.7', 'Configure and verify Layer 2 security features (DHCP snooping, dynamic ARP inspection, and port security)'],
+        ['5.8', 'Compare authentication, authorization, and accounting concepts'],
+        ['5.9', 'Describe wireless security protocols (WPA, WPA2, and WPA3)'],
+        ['5.10', 'Configure and verify WLAN within the GUI using WPA2 PSK'],
+      ] },
+      { n: '6.0', name: 'Automation and Programmability', weight: 10, objectives: [
+        ['6.1', 'Explain how automation impacts network management'],
+        ['6.2', 'Compare traditional networks with controller-based networking'],
+        ['6.3', 'Describe controller-based, software defined architecture (overlay, underlay, and fabric)'],
+        ['6.4', 'Explain AI (generative and predictive) and machine learning in network operations'],
+        ['6.5', 'Describe characteristics of REST-based APIs (authentication types, CRUD, HTTP verbs, and data encoding)'],
+        ['6.6', 'Recognize the capabilities of configuration management mechanisms, such as Ansible and Terraform'],
+        ['6.7', 'Recognize components of JSON-encoded data'],
+      ] },
     ],
   },
 ];
