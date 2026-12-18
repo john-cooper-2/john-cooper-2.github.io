@@ -115,7 +115,8 @@
         const a = el('a', null, label);
         a.href = href;
         frag.appendChild(a);
-      } else if (part.startsWith('[')) {
+      } else if (/^\[[^\]]+\]\(#[\w-]+\)$/.test(part)) {
+        // Only a whole [label](#topic) link; other text that starts with [, like a JSON array, stays text.
         const [, label, id] = part.match(/^\[([^\]]+)\]\(#([\w-]+)\)$/);
         const target = TOPICS.find((t) => t.id === id);
         if (target && isReady(target)) {
@@ -178,13 +179,13 @@
   const filters = Object.assign({}, NO_FILTER, saved.get(FILTER_KEY, {}));
   const EXAMS = window.STUDY_EXAMS || [];
   const FORMATS = window.STUDY_FORMATS || [];
-  // The exam filter lists the CompTIA tracks (tracks.js), then the other exams topics are tagged with
-  // (CCNA, Linux). Picking a track shows the sidebar as that track's domains and objectives.
+  // The exam filter lists the tracks (tracks.js), grouped by vendor, then the other exams topics are
+  // tagged with (Linux). Picking a track shows the sidebar as that track's domains and objectives.
   const TRACKS = window.STUDY_TRACKS || [];
   const trackOf = (id) => TRACKS.find((t) => t.id === id) || null;
   const objOf = (topic, track) => (topic.obj || {})[track.id] || [];
   // Filters saved before the tracks existed named the exam alone; they open its current version.
-  const LEGACY_EXAM = { aplus: 'aplus-1201', netplus: 'netplus-009', secplus: 'secplus-801' };
+  const LEGACY_EXAM = { aplus: 'aplus-1201', netplus: 'netplus-009', secplus: 'secplus-801', ccna: 'ccna-v2' };
   if (LEGACY_EXAM[filters.exam]) filters.exam = LEGACY_EXAM[filters.exam];
   // In a track, the section filter doesn't apply: domains take the sections' place.
   const filtering = () => !!(filters.q.trim() || (filters.exam && !trackOf(filters.exam)) || (filters.section && !trackOf(filters.exam))
@@ -218,15 +219,20 @@
       select.appendChild(opt);
     }
   }
-  // The exam list: All topics, the CompTIA tracks, then the other exams.
+  // The exam list: All topics, the tracks under each vendor, then the other exams.
   els.filterExam.replaceChildren(el('option', null, 'All topics'));
   els.filterExam.firstChild.value = '';
-  const comptia = el('optgroup');
-  comptia.label = 'CompTIA, by objective';
+  const vendorGroups = new Map();
   for (const t of TRACKS) {
+    const vendor = t.vendor || 'CompTIA';
+    if (!vendorGroups.has(vendor)) {
+      const g = el('optgroup');
+      g.label = `${vendor}, by objective`;
+      vendorGroups.set(vendor, g);
+    }
     const o = el('option', null, t.kind === 'course' ? `${t.name} (${t.version})` : `${t.name} ${t.version} (${t.code})`);
     o.value = t.id;
-    comptia.appendChild(o);
+    vendorGroups.get(vendor).appendChild(o);
   }
   const others = el('optgroup');
   others.label = 'Other';
@@ -235,7 +241,7 @@
     o.value = x.id;
     others.appendChild(o);
   }
-  els.filterExam.append(comptia, others);
+  els.filterExam.append(...vendorGroups.values(), others);
   fillSelect(els.filterSection, 'All sections', SECTIONS);
   fillSelect(els.filterFormat, 'Any format', FORMATS);
 
@@ -1154,7 +1160,7 @@
   }
 
   // ---------- 10b. Objective pages ----------
-  // study.html#secplus-801/1.1 shows one CompTIA objective (objectives.js) in place of the window.
+  // study.html#secplus-801/1.1 shows one exam objective (objectives.js) in place of the window.
   // Opening one also picks its track in the exam filter, so the sidebar shows where it sits.
   const objectives = window.StudyObjectives ? window.StudyObjectives.create(els.objectivePanel, {
     tracks: TRACKS,
