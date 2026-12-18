@@ -1,8 +1,8 @@
 // study/objectives.js
-// The objective page (StudyObjectives): one CompTIA objective in place of the window, at
+// The objective page (StudyObjectives): one exam objective in place of the window, at
 // study.html#<track>/<objective>, for example study.html#secplus-801/1.1. It shows where the
 // objective sits (track, domain and its weight), the topics that cover it, its explanation, and then
-// its practice questions with the answer key after them, the way CompTIA's sample pages are laid out.
+// its practice questions with the answer key after them, the way the vendors' sample pages are laid out.
 //
 // The explanation and questions come from the track's data file, study/data/track-<id>.js, which
 // registers itself with StudyData.addTrack({ id, objectives: { '1.1': { notes, caveats, questions } } }).
@@ -73,6 +73,9 @@
     return !m[1] || track.domains.some((d) => domainNum(d) === m[1]);
   }
   const MOCK = { questions: 90, minutes: 90 };
+  // A track can set its own length and time (tracks.js mock), as the CCNA's 120 minutes.
+  const mockOf = (track) => Object.assign({}, MOCK, track.mock);
+  const vendorOf = (track) => track.vendor || 'CompTIA';
 
   // Every objective of a track in order, for Previous / Next.
   const allObjectives = (track) => track.domains.flatMap((d) => d.objectives.map(([n]) => n));
@@ -496,13 +499,13 @@
         panel.append(byObj, byDomain);
         if (track.samples) {
           const official = el('section', 'obj-mode');
-          official.appendChild(el('h3', null, 'CompTIA\'s own samples'));
+          official.appendChild(el('h3', null, `${vendorOf(track)}'s own samples`));
           const p = el('p');
-          const a = el('a', null, `${track.name} ${track.code} practice questions on comptia.org`);
+          const a = el('a', null, `${track.name} ${track.code} practice questions on ${new URL(track.samples).hostname.replace(/^www\./, '')}`);
           a.href = track.samples;
           a.target = '_blank';
           a.rel = 'noopener';
-          p.append('Every question here is written for this site. For questions from CompTIA itself, see its official ', a, '.');
+          p.append(`Every question here is written for this site. For questions from ${vendorOf(track)} itself, see its official `, a, '.');
           official.appendChild(p);
           panel.appendChild(official);
         }
@@ -510,10 +513,14 @@
         if (!course) {
           const mock = el('section', 'obj-mode');
           mock.appendChild(el('h3', null, 'Mock exam'));
-          const plan = mockPlan(track, pool, MOCK.questions);
+          const m = mockOf(track);
+          const plan = mockPlan(track, pool, m.questions);
           const total = plan.reduce((x, p) => x + p.want, 0);
-          mock.appendChild(el('p', null, `${total} questions in ${MOCK.minutes} minutes, drawn from each domain in proportion to its weight on the real exam: ${plan.map((p) => `${p.want} from ${p.d.n}`).join(', ')}. Performance-based questions come first, as they usually do on the real exam. Your score is a plain percentage; CompTIA reports a scaled score instead, so the two don't line up exactly.`));
-          if (total < MOCK.questions) mock.appendChild(el('p', 'muted', `There aren't enough questions yet for a full ${MOCK.questions}, so this uses every one available for the smaller domains.`));
+          const shares = plan.map((p) => `${p.want} from ${p.d.n}`).join(', ');
+          mock.appendChild(el('p', null, vendorOf(track) === 'Cisco'
+            ? `${total} questions in ${m.minutes} minutes, the length of the real exam, drawn from each domain in proportion to its weight: ${shares}. Cisco doesn't publish how many questions the exam has, so ${m.questions} is a round middle figure. Drag-and-drop style questions come first here; on the real exam they're mixed in, and you can't go back to an earlier question, which you can here. Your score is a plain percentage; Cisco reports a scaled score instead, so the two don't line up exactly.`
+            : `${total} questions in ${m.minutes} minutes, drawn from each domain in proportion to its weight on the real exam: ${shares}. Performance-based questions come first, as they usually do on the real exam. Your score is a plain percentage; CompTIA reports a scaled score instead, so the two don't line up exactly.`));
+          if (total < m.questions) mock.appendChild(el('p', 'muted', `There aren't enough questions yet for a full ${m.questions}, so this uses every one available for the smaller domains.`));
           const go = el('a', 'btn btn-primary', 'Start the mock exam');
           go.href = `#${track.id}/mock`;
           mock.appendChild(go);
@@ -536,7 +543,8 @@
 
       // The mock exam.
       const pool = trackQuestions(track, data);
-      const plan = mockPlan(track, pool, MOCK.questions);
+      const m = mockOf(track);
+      const plan = mockPlan(track, pool, m.questions);
       let set = [];
       for (const p of plan) set = set.concat(shuffle(pool.filter((x) => x.domain === p.d)).slice(0, p.want));
       set = shuffle(set);
@@ -549,7 +557,7 @@
         panel.appendChild(practice(set.map((x) => x.q), {
           title: `${set.length} questions`,
           tags: set.map((x) => x.n),
-          minutes: MOCK.minutes,
+          minutes: m.minutes,
           checkText: 'End exam',
         }));
       }
